@@ -1,0 +1,17 @@
+# Local emulators only. Nothing here needs a cloud account or a credential.
+# The Cosmos DB Linux emulator image is x64 only (linux/amd64).
+
+services:
+  cosmos:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123-amd64
+    platform: linux/amd64
+    ports:
+      - "8081:8081"
+      - "1234:1234"
+
+  firebase-auth:
+    build:
+      context: .
+      dockerfile: docker/firebase-emulators/Dockerfile
+    ports:
+      - "9099:9099"
