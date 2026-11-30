@@ -61,6 +61,10 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddHealthChecks();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<GiftoOpenApiDocumentTransformer>();
+});
 
 var app = builder.Build();
 

@@ -1,0 +1,6 @@
+extends:
+  - spectral:oas
+rules:
+  # No public server URL or contact until the domain decision (D2).
+  oas3-api-servers: off
+  info-contact: off

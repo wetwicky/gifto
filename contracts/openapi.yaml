@@ -1,0 +1,27 @@
+openapi: 3.1.1
+info:
+  title: gifto API
+  version: 0.1.0
+  description: gifto HTTP API.
+tags:
+  - name: health
+    description: Liveness
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      description: Liveness.
+      tags:
+        - health
+      responses:
+        "200":
+          description: Liveness
+      security: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
