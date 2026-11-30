@@ -31,7 +31,7 @@
     </PropertyGroup>
     <Exec
       Command="$(_GiftoGetDocument)"
-      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=Production;Auth__Issuer=https://example.invalid/gifto;Auth__Audience=gifto;Auth__ProjectId=gifto"
+      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=Production;Auth__Issuer=https://example.invalid/gifto;Auth__Audience=gifto;Auth__ProjectId=gifto;FIREBASE_AUTH_EMULATOR_HOST="
       WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 
