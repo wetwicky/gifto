@@ -1,0 +1,48 @@
+# Generic ignores only. The application stack is not decided yet;
+# tighten this file once a stack is chosen.
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors and IDEs
+*~
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+.idea/
+.vscode/
+*.code-workspace
+.cursor/
+
+# Common dependency and build directories
+node_modules/
+dist/
+build/
+out/
+coverage/
+target/
+.next/
+.nuxt/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+vendor/
