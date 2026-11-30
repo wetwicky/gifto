@@ -64,6 +64,14 @@ jobs:
           sudo mv oasdiff /usr/local/bin/oasdiff
       - name: Compare generated document to the contract
         run: oasdiff diff contracts/openapi.yaml services/api/Gifto.Api/obj/Gifto.Api.json --fail-on-diff
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Regenerate the Dart client and fail on drift
+        run: |
+          bash tool/generate-client.sh
+          git diff --exit-code -- clients/dart
 
   security:
     runs-on: ubuntu-latest
