@@ -2,6 +2,8 @@
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
+This repo uses the single-context layout.
+
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root, or
