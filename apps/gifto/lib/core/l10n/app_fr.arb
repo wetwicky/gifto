@@ -1,0 +1,11 @@
+{
+  "@@locale": "fr",
+  "appTitle": "gifto",
+  "@appTitle": {
+    "description": "Application title"
+  },
+  "homeTitle": "gifto",
+  "@homeTitle": {
+    "description": "Title of the placeholder home screen"
+  }
+}
