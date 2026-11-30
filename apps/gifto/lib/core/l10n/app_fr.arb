@@ -7,5 +7,9 @@
   "homeTitle": "gifto",
   "@homeTitle": {
     "description": "Title of the placeholder home screen"
+  },
+  "offlineBanner": "Hors ligne",
+  "@offlineBanner": {
+    "description": "Banner shown when the API is unreachable"
   }
 }

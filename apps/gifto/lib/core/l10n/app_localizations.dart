@@ -105,6 +105,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'gifto'**
   String get homeTitle;
+
+  /// Banner shown when the API is unreachable
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne'**
+  String get offlineBanner;
 }
 
 class _AppLocalizationsDelegate

@@ -14,4 +14,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeTitle => 'gifto';
+
+  @override
+  String get offlineBanner => 'Hors ligne';
 }
