@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import 'connection_failure_stub.dart'
+    if (dart.library.io) 'connection_failure_io.dart';
+
 /// Result of one attempt to call the API.
 class ApiCallResult {
   const ApiCallResult({
@@ -37,8 +40,11 @@ class HttpApiTransport implements ApiTransport {
       return ApiCallResult(statusCode: response.statusCode);
     } on TimeoutException {
       return const ApiCallResult(timedOut: true);
-    } on http.ClientException {
-      return const ApiCallResult(connectionError: true);
+    } catch (error) {
+      if (isConnectionFailure(error)) {
+        return const ApiCallResult(connectionError: true);
+      }
+      rethrow;
     }
   }
 }
