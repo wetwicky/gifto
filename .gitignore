@@ -1,5 +1,5 @@
-# Generic ignores only. The application stack is not decided yet;
-# tighten this file once a stack is chosen.
+# Flutter + .NET. The Flutter app keeps its own apps/gifto/.gitignore
+# (tool caches, build/, and platform build output).
 
 # Secrets and environment
 .env
@@ -7,6 +7,10 @@
 !.env.example
 *.pem
 *.key
+*.jks
+*.keystore
+*.p8
+key.properties
 
 # Logs
 *.log
@@ -29,7 +33,9 @@ Desktop.ini
 .idea/
 .vscode/
 *.code-workspace
-.cursor/
+.cursor/*
+!.cursor/rules/
+!.cursor/skills/
 
 # Common dependency and build directories
 node_modules/
@@ -46,3 +52,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 vendor/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+*.trx

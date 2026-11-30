@@ -12,7 +12,9 @@ The repo already has these kanban status labels:
 - `status: fait`
 - `status: won't`
 
-GitHub issue **#N** is backlog item **US-GFT-NN**. There are 37 issues (`#1`–`#37`). US-GFT-34 (`#34`) is labeled `status: won't` (accounts for users under 14 are a future feature, not this release).
+Kanban `status:` labels drive the board; triage roles apply only to new, unlabeled issues; an issue with `status: backlog` counts as triaged.
+
+The `US-GFT-NN` id in the issue **title** is authoritative. Issues #1–#37 happen to match US-GFT-01..37; later ones don't (for example, US-GFT-38 is #39). US-GFT-34 (`#34`) is labeled `status: won't` (accounts for users under 14 are a future feature, not this release).
 
 ## Conventions
 

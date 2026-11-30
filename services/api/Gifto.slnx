@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../api.tests/Gifto.Api.Tests/Gifto.Api.Tests.csproj" />
+  <Project Path="Gifto.Api/Gifto.Api.csproj" />
+  <Project Path="Gifto.Domain/Gifto.Domain.csproj" />
+  <Project Path="Gifto.Infrastructure/Gifto.Infrastructure.csproj" />
+</Solution>

@@ -8,7 +8,7 @@ Issues live in GitHub Issues on `wetwicky/gifto`. See `docs/agents/issue-tracker
 
 ### Triage labels
 
-The tracker uses the default five triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+The tracker uses the default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`; the `wontfix` role maps to the existing `status: won't` label). See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

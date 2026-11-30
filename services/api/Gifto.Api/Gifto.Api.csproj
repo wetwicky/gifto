@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The package target boots the app before configuration is available.
+         Gifto generates the document after build, with throwaway auth settings. -->
+    <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/</OpenApiDocumentsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gifto.Domain\Gifto.Domain.csproj" />
+    <ProjectReference Include="..\Gifto.Infrastructure\Gifto.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.4" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <Target Name="GenerateGiftoOpenApiDocument" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_GiftoGetDocument>dotnet &quot;$(NuGetPackageRoot)microsoft.extensions.apidescription.server/10.0.4/tools/dotnet-getdocument.dll&quot; --assembly &quot;$(TargetPath)&quot; --output &quot;$(OpenApiDocumentsDirectory)&quot; --project &quot;$(MSBuildProjectName)&quot; --file-list &quot;$(IntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache&quot; --framework &quot;$(TargetFrameworkMoniker)&quot; --assets-file &quot;$(ProjectAssetsFile)&quot;</_GiftoGetDocument>
+    </PropertyGroup>
+    <Exec
+      Command="$(_GiftoGetDocument)"
+      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=Production;Auth__Issuer=https://example.invalid/gifto;Auth__Audience=gifto;Auth__ProjectId=gifto;FIREBASE_AUTH_EMULATOR_HOST="
+      WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+</Project>

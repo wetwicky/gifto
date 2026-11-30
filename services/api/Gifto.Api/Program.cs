@@ -1,0 +1,78 @@
+using Gifto.Api;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var auth = builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>() ?? new AuthOptions();
+var emulatorHost = builder.Configuration["FIREBASE_AUTH_EMULATOR_HOST"];
+
+if (!string.IsNullOrWhiteSpace(emulatorHost) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "FIREBASE_AUTH_EMULATOR_HOST is set, but unsigned Firebase tokens are refused outside Development.");
+}
+
+builder.Services
+    .AddOptions<AuthOptions>()
+    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
+    .Validate(static options => !string.IsNullOrWhiteSpace(options.Issuer), "Auth:Issuer is required.")
+    .Validate(static options => !string.IsNullOrWhiteSpace(options.Audience), "Auth:Audience is required.")
+    .Validate(static options => !string.IsNullOrWhiteSpace(options.ProjectId), "Auth:ProjectId is required.")
+    .ValidateOnStart();
+
+var skipSignatureValidation = builder.Environment.IsDevelopment()
+    && !string.IsNullOrWhiteSpace(emulatorHost)
+    && auth.ProjectId.StartsWith("demo-", StringComparison.Ordinal);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = auth.Issuer,
+            ValidateAudience = true,
+            ValidAudience = auth.Audience,
+            ValidateLifetime = true,
+            RequireSignedTokens = !skipSignatureValidation,
+        };
+
+        if (skipSignatureValidation)
+        {
+            options.TokenValidationParameters.SignatureValidator = (token, _) => new JsonWebToken(token);
+        }
+        else
+        {
+            options.Authority = auth.Issuer;
+            options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
+        }
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+builder.Services.AddHealthChecks();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<GiftoOpenApiDocumentTransformer>();
+});
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health").AllowAnonymous();
+
+app.Run();
+
+public partial class Program;

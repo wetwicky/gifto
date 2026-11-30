@@ -51,6 +51,6 @@ Events with a date and a target amount, recurring events, a date poll, and a gif
 
 ## Tracking and agent setup
 
-Work is tracked in [GitHub Issues](https://github.com/wetwicky/gifto/issues). Issue **#N** is backlog item **US-GFT-NN** (37 issues). Kanban status labels already on the repo: `status: backlog`, `status: à faire`, `status: en cours`, `status: fait`, and `status: won't`. US-GFT-34 (#34) is labeled `status: won't`.
+Work is tracked in [GitHub Issues](https://github.com/wetwicky/gifto/issues). Labels and the issue-to-backlog mapping are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
 Agent conventions are in [AGENTS.md](AGENTS.md).
