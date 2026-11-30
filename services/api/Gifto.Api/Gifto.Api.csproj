@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gifto.Domain\Gifto.Domain.csproj" />
+    <ProjectReference Include="..\Gifto.Infrastructure\Gifto.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
