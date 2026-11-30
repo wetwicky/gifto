@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/core/offline/connectivity_source.dart';
+import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 
 void main() {
@@ -10,6 +11,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          healthProbeProvider.overrideWith((ref) {}),
           connectivitySourceProvider.overrideWithValue(_WifiConnectivity()),
         ],
         child: const GiftoApp(),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/app.dart';
+import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 
 void main() {
@@ -8,6 +9,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          healthProbeProvider.overrideWith((ref) {}),
           offlineStatusProvider.overrideWith(
             () => _FixedStatus(OfflineStatus.offline),
           ),
@@ -24,6 +26,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          healthProbeProvider.overrideWith((ref) {}),
           offlineStatusProvider.overrideWith(
             () => _FixedStatus(OfflineStatus.online),
           ),
@@ -40,7 +43,10 @@ void main() {
     final status = _FixedStatus(OfflineStatus.online);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [offlineStatusProvider.overrideWith(() => status)],
+        overrides: [
+          healthProbeProvider.overrideWith((ref) {}),
+          offlineStatusProvider.overrideWith(() => status),
+        ],
         child: const GiftoApp(),
       ),
     );
