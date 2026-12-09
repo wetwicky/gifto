@@ -58,5 +58,55 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountStepTitle => 'Courriel et mot de passe';
 
   @override
-  String get accountStepPending => 'La création du compte arrive bientôt.';
+  String get emailLabel => 'Courriel';
+
+  @override
+  String get passwordLabel => 'Mot de passe';
+
+  @override
+  String get passwordHint => 'Au moins 12 caractères.';
+
+  @override
+  String get passwordTooShort =>
+      'Le mot de passe doit avoir au moins 12 caractères.';
+
+  @override
+  String get passwordRefused =>
+      'Ce mot de passe est refusé. Choisis-en un autre.';
+
+  @override
+  String get emailInvalid => 'Ce courriel n\'est pas valide.';
+
+  @override
+  String get emailAlreadyInUse =>
+      'Un compte existe déjà avec ce courriel. Connecte-toi.';
+
+  @override
+  String get accountCreationFailed =>
+      'La création du compte n’a pas abouti. Réessaie.';
+
+  @override
+  String get createAccountAction => 'Créer le compte';
+
+  @override
+  String get verifyEmailTitle => 'Vérifie ta boîte courriel';
+
+  @override
+  String get verifyEmailBody =>
+      'Nous t\'avons envoyé un lien de confirmation. Ouvre-le pour activer ton compte; cette page continue ensuite toute seule.';
+
+  @override
+  String get verifyEmailSpamHint =>
+      'Le courriel vient d\'une adresse gratuite : s\'il n\'arrive pas, regarde dans tes courriels indésirables.';
+
+  @override
+  String get onboardingFailed =>
+      'La création du compte n’a pas abouti. Nouvel essai bientôt.';
+
+  @override
+  String get legalVersionsFailed =>
+      'Impossible de charger la version de la politique et des conditions.';
+
+  @override
+  String get retryAction => 'Réessayer';
 }

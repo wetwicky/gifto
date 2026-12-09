@@ -4,11 +4,13 @@ import 'package:gifto/sign_up/account_step_screen.dart';
 import 'package:gifto/sign_up/age_screen.dart';
 import 'package:gifto/sign_up/legal_screen.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/sign_up/verify_email_screen.dart';
 import 'package:go_router/go_router.dart';
 
 const _ageRoute = '/inscription/age';
 const _legalRoute = '/inscription/conditions';
 const _accountRoute = '/inscription/compte';
+const _verifyRoute = '/inscription/verification';
 const _signUpPrefix = '/inscription/';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -24,6 +26,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: _accountRoute,
         builder: (context, state) => const AccountStepScreen(),
       ),
+      GoRoute(
+        path: _verifyRoute,
+        builder: (context, state) => const VerifyEmailScreen(),
+      ),
     ],
     redirect: (context, state) {
       final path = state.uri.path;
@@ -34,11 +40,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         return null;
       }
-      if ((path == _legalRoute || path == _accountRoute) &&
+      if ((path == _legalRoute ||
+              path == _accountRoute ||
+              path == _verifyRoute) &&
           !draft.ageAttested14Plus) {
         return _ageRoute;
       }
-      if (path == _accountRoute && !draft.legalAccepted) {
+      if ((path == _accountRoute || path == _verifyRoute) &&
+          !draft.legalAccepted) {
         return _legalRoute;
       }
       return null;
