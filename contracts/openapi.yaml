@@ -6,6 +6,8 @@ info:
 tags:
   - name: health
     description: Liveness
+  - name: onboarding
+    description: Profile creation after sign-up
 paths:
   /health:
     get:
@@ -17,7 +19,60 @@ paths:
         "200":
           description: Liveness
       security: []
+  /v1/onboarding:
+    post:
+      operationId: onboard
+      description: Create the gifto profile after the age screen and the policy and terms acknowledgement.
+      tags:
+        - onboarding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingResponse"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "409":
+          description: Conflict
 components:
+  schemas:
+    OnboardingRequest:
+      type: object
+      required:
+        - ageAttested14Plus
+        - termsVersion
+        - privacyVersion
+      properties:
+        ageAttested14Plus:
+          type: boolean
+        termsVersion:
+          type: string
+        privacyVersion:
+          type: string
+    OnboardingResponse:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: string
+        email:
+          type:
+            - "null"
+            - string
   securitySchemes:
     bearerAuth:
       type: http

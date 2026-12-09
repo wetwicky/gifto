@@ -1,4 +1,5 @@
 using Gifto.Api;
+using Gifto.Infrastructure.Cosmos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -60,6 +61,13 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
+builder.Services.AddSingleton(_ => LegalVersions.LoadEmbedded());
+builder.Services.AddHostedService<LegalVersionsStartupCheck>();
+builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IUserStore>(_ => new CosmosUserStore(
+    builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options =>
 {
@@ -72,6 +80,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapOnboarding();
 
 app.Run();
 

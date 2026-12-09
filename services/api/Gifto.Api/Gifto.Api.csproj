@@ -5,10 +5,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The package target boots the app before configuration is available.
+         Environment OpenApiBuild is not Production, where draft legal versions are refused.
          Gifto generates the document after build, with throwaway auth settings. -->
     <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/</OpenApiDocumentsDirectory>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\web-static\legal\versions.json" LogicalName="legal-versions.json" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Gifto.Domain\Gifto.Domain.csproj" />
@@ -31,7 +36,7 @@
     </PropertyGroup>
     <Exec
       Command="$(_GiftoGetDocument)"
-      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=Production;Auth__Issuer=https://example.invalid/gifto;Auth__Audience=gifto;Auth__ProjectId=gifto;FIREBASE_AUTH_EMULATOR_HOST="
+      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=OpenApiBuild;Auth__Issuer=https://example.invalid/gifto;Auth__Audience=gifto;Auth__ProjectId=gifto;FIREBASE_AUTH_EMULATOR_HOST="
       WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 

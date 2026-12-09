@@ -58,10 +58,13 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
+*OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
 
 
 ## Documentation For Models
 
+ - [OnboardingRequest](doc//OnboardingRequest.md)
+ - [OnboardingResponse](doc//OnboardingResponse.md)
 
 
 ## Documentation For Authorization

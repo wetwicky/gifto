@@ -170,6 +170,7 @@ public sealed class AuthEndpointTests
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IStartupFilter, ProtectedEndpointStartupFilter>();
+                services.AddSingleton(new LegalVersions("2026-12-01", "2026-12-01"));
                 if (_stubOidc)
                 {
                     var issuer = $"https://securetoken.google.com/{_projectId}";
