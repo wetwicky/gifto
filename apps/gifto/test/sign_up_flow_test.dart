@@ -112,6 +112,25 @@ void main() {
       expect(continueEnabled(tester), isFalse);
     });
 
+    testWidgets('offers the current year back to 120 years ago, no further', (
+      tester,
+    ) async {
+      await openAgeScreen(tester);
+      await tester.tap(find.byKey(const Key('birthYear')));
+      await tester.pumpAndSettle();
+      final menu = find.byType(Scrollable).last;
+      Finder year(int value) =>
+          find.descendant(of: menu, matching: find.text('$value'));
+
+      expect(year(2026), findsOneWidget);
+      await tester.scrollUntilVisible(year(1906), 480, scrollable: menu);
+      expect(year(1906), findsOneWidget);
+      await tester.drag(menu, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(year(1905), findsNothing);
+      expect(year(2027), findsNothing);
+    });
+
     testWidgets('under 14 sees the neutral message and no account step', (
       tester,
     ) async {
