@@ -18,8 +18,18 @@ class LegalScreen extends ConsumerStatefulWidget {
 class _LegalScreenState extends ConsumerState<LegalScreen> {
   bool _acknowledged = false;
 
-  void _open(String path) {
-    ref.read(openLinkProvider)(Uri.parse('$siteBaseUrl$path'));
+  Future<void> _open(String path) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = AppLocalizations.of(context).linkOpenFailed;
+    bool opened;
+    try {
+      opened = await ref.read(openLinkProvider)(Uri.parse('$siteBaseUrl$path'));
+    } on Object {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override

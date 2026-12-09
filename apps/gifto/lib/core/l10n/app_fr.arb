@@ -48,6 +48,10 @@
   "@legalTerms": {
     "description": "Link to the terms"
   },
+  "linkOpenFailed": "Impossible d'ouvrir le lien.",
+  "@linkOpenFailed": {
+    "description": "Shown when a policy or terms link cannot be opened"
+  },
   "legalAcknowledge": "J'ai lu et j'accepte la politique de confidentialité et les conditions d'utilisation.",
   "@legalAcknowledge": {
     "description": "Mandatory acknowledgement checkbox"

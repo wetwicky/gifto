@@ -48,6 +48,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get legalTerms => 'Conditions d\'utilisation';
 
   @override
+  String get linkOpenFailed => 'Impossible d\'ouvrir le lien.';
+
+  @override
   String get legalAcknowledge =>
       'J\'ai lu et j\'accepte la politique de confidentialité et les conditions d\'utilisation.';
 

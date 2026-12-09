@@ -166,6 +166,12 @@ abstract class AppLocalizations {
   /// **'Conditions d\'utilisation'**
   String get legalTerms;
 
+  /// Shown when a policy or terms link cannot be opened
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le lien.'**
+  String get linkOpenFailed;
+
   /// Mandatory acknowledgement checkbox
   ///
   /// In fr, this message translates to:
