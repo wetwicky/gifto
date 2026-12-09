@@ -64,6 +64,13 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddSingleton(_ => LegalVersions.LoadEmbedded());
 builder.Services.AddHostedService<LegalVersionsStartupCheck>();
 builder.Services.AddProblemDetails();
+
+// Architecture §9.1: CORS is limited to the web origin.
+var webOrigins = builder.Configuration.GetSection("Cors:WebOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(webOrigins)
+    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+    .WithHeaders("Authorization", "Content-Type", "If-Match", "If-None-Match")));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IUserStore>(_ => new CosmosUserStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
@@ -76,6 +83,7 @@ builder.Services.AddOpenApi(options =>
 
 var app = builder.Build();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
