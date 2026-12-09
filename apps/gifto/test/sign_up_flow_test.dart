@@ -220,6 +220,23 @@ void main() {
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
     });
 
+    testWidgets('leaving sign-up forgets the attestation and the acceptance', (
+      tester,
+    ) async {
+      await reachTerms(tester);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Courriel et mot de passe'), findsOneWidget);
+
+      await goTo(tester, '/');
+      await goTo(tester, '/inscription/compte');
+
+      expect(find.byKey(const Key('birthMonth')), findsOneWidget);
+      expect(find.text('Courriel et mot de passe'), findsNothing);
+    });
+
     testWidgets('the account step cannot be reached without both steps', (
       tester,
     ) async {
