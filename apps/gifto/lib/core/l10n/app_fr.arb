@@ -11,5 +11,53 @@
   "offlineBanner": "Hors ligne",
   "@offlineBanner": {
     "description": "Banner shown when the API is unreachable"
+  },
+  "signUpStart": "Créer un compte",
+  "@signUpStart": {
+    "description": "Home button that starts sign-up"
+  },
+  "ageScreenQuestion": "Quel est ton mois et ton année de naissance?",
+  "@ageScreenQuestion": {
+    "description": "Age screen question (ADR 0005); never states a threshold"
+  },
+  "ageScreenMonth": "Mois",
+  "@ageScreenMonth": {
+    "description": "Birth month selector hint"
+  },
+  "ageScreenYear": "Année",
+  "@ageScreenYear": {
+    "description": "Birth year selector hint"
+  },
+  "continueAction": "Continuer",
+  "@continueAction": {
+    "description": "Button that moves to the next sign-up step"
+  },
+  "ageScreenUnderFourteen": "Cette version de l'app n'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d'un parent ou tuteur est prévu plus tard.",
+  "@ageScreenUnderFourteen": {
+    "description": "Neutral message shown under 14 (ADR 0005, US-GFT-34)"
+  },
+  "legalTitle": "Politique et conditions",
+  "@legalTitle": {
+    "description": "Title of the policy and terms step"
+  },
+  "legalPrivacyPolicy": "Politique de confidentialité",
+  "@legalPrivacyPolicy": {
+    "description": "Link to the privacy policy"
+  },
+  "legalTerms": "Conditions d'utilisation",
+  "@legalTerms": {
+    "description": "Link to the terms"
+  },
+  "legalAcknowledge": "J'ai lu et j'accepte la politique de confidentialité et les conditions d'utilisation.",
+  "@legalAcknowledge": {
+    "description": "Mandatory acknowledgement checkbox"
+  },
+  "accountStepTitle": "Courriel et mot de passe",
+  "@accountStepTitle": {
+    "description": "Title of the account step (US-GFT-01)"
+  },
+  "accountStepPending": "La création du compte arrive bientôt.",
+  "@accountStepPending": {
+    "description": "Placeholder until US-GFT-01 adds the form"
   }
 }

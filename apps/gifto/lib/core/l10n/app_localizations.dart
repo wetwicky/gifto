@@ -111,6 +111,78 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Hors ligne'**
   String get offlineBanner;
+
+  /// Home button that starts sign-up
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un compte'**
+  String get signUpStart;
+
+  /// Age screen question (ADR 0005); never states a threshold
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel est ton mois et ton année de naissance?'**
+  String get ageScreenQuestion;
+
+  /// Birth month selector hint
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois'**
+  String get ageScreenMonth;
+
+  /// Birth year selector hint
+  ///
+  /// In fr, this message translates to:
+  /// **'Année'**
+  String get ageScreenYear;
+
+  /// Button that moves to the next sign-up step
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get continueAction;
+
+  /// Neutral message shown under 14 (ADR 0005, US-GFT-34)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette version de l\'app n\'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d\'un parent ou tuteur est prévu plus tard.'**
+  String get ageScreenUnderFourteen;
+
+  /// Title of the policy and terms step
+  ///
+  /// In fr, this message translates to:
+  /// **'Politique et conditions'**
+  String get legalTitle;
+
+  /// Link to the privacy policy
+  ///
+  /// In fr, this message translates to:
+  /// **'Politique de confidentialité'**
+  String get legalPrivacyPolicy;
+
+  /// Link to the terms
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions d\'utilisation'**
+  String get legalTerms;
+
+  /// Mandatory acknowledgement checkbox
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai lu et j\'accepte la politique de confidentialité et les conditions d\'utilisation.'**
+  String get legalAcknowledge;
+
+  /// Title of the account step (US-GFT-01)
+  ///
+  /// In fr, this message translates to:
+  /// **'Courriel et mot de passe'**
+  String get accountStepTitle;
+
+  /// Placeholder until US-GFT-01 adds the form
+  ///
+  /// In fr, this message translates to:
+  /// **'La création du compte arrive bientôt.'**
+  String get accountStepPending;
 }
 
 class _AppLocalizationsDelegate

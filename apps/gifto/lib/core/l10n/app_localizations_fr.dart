@@ -17,4 +17,43 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get offlineBanner => 'Hors ligne';
+
+  @override
+  String get signUpStart => 'Créer un compte';
+
+  @override
+  String get ageScreenQuestion =>
+      'Quel est ton mois et ton année de naissance?';
+
+  @override
+  String get ageScreenMonth => 'Mois';
+
+  @override
+  String get ageScreenYear => 'Année';
+
+  @override
+  String get continueAction => 'Continuer';
+
+  @override
+  String get ageScreenUnderFourteen =>
+      'Cette version de l\'app n\'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d\'un parent ou tuteur est prévu plus tard.';
+
+  @override
+  String get legalTitle => 'Politique et conditions';
+
+  @override
+  String get legalPrivacyPolicy => 'Politique de confidentialité';
+
+  @override
+  String get legalTerms => 'Conditions d\'utilisation';
+
+  @override
+  String get legalAcknowledge =>
+      'J\'ai lu et j\'accepte la politique de confidentialité et les conditions d\'utilisation.';
+
+  @override
+  String get accountStepTitle => 'Courriel et mot de passe';
+
+  @override
+  String get accountStepPending => 'La création du compte arrive bientôt.';
 }
