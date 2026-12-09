@@ -8,6 +8,7 @@ import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_router.dart';
+import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 
 final _now = DateTime(2026, 12, 9, 15, 30);
@@ -21,11 +22,13 @@ void main() {
   late _MemoryAgeBlockStore blockStore;
   late List<Uri> openedLinks;
   late Future<bool> Function() linkOutcome;
+  late _FakeVersions versions;
 
   setUp(() {
     blockStore = _MemoryAgeBlockStore();
     openedLinks = [];
     linkOutcome = () async => true;
+    versions = _FakeVersions();
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -38,6 +41,7 @@ void main() {
           ),
           clockProvider.overrideWithValue(() => _now),
           ageBlockStoreProvider.overrideWithValue(blockStore),
+          legalVersionsSourceProvider.overrideWithValue(versions),
           openLinkProvider.overrideWithValue((uri) async {
             openedLinks.add(uri);
             return linkOutcome();
@@ -240,6 +244,42 @@ void main() {
       expect(find.text("Impossible d'ouvrir le lien."), findsOneWidget);
     });
 
+    testWidgets('the versions are fetched when the screen opens', (
+      tester,
+    ) async {
+      await reachTerms(tester);
+
+      expect(versions.fetches, 1);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(continueEnabled(tester), isTrue);
+    });
+
+    testWidgets('if the versions cannot be fetched the box stays disabled', (
+      tester,
+    ) async {
+      versions.failing = true;
+      await reachTerms(tester);
+
+      expect(
+        find.text(
+          'Impossible de charger la version de la politique et des conditions.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(Checkbox), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(continueEnabled(tester), isFalse);
+
+      versions.failing = false;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(versions.fetches, 2);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(continueEnabled(tester), isTrue);
+    });
+
     testWidgets('the account step needs the acknowledgement', (tester) async {
       await reachTerms(tester);
       expect(continueEnabled(tester), isFalse);
@@ -307,6 +347,21 @@ class _MemoryAgeBlockStore implements AgeBlockStore {
   Future<void> write(DateTime value) async {
     if (failing) throw StateError('storage unavailable');
     until = value;
+  }
+}
+
+class _FakeVersions implements LegalVersionsSource {
+  int fetches = 0;
+  bool failing = false;
+
+  @override
+  Future<LegalVersions> fetch() async {
+    fetches++;
+    if (failing) throw StateError('site unreachable');
+    return const LegalVersions(
+      termsVersion: 'v-test-1',
+      privacyVersion: 'v-test-1',
+    );
   }
 }
 
