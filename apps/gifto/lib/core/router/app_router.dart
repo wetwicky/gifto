@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 const _ageRoute = '/inscription/age';
 const _legalRoute = '/inscription/conditions';
 const _accountRoute = '/inscription/compte';
+const _signUpPrefix = '/inscription/';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -25,8 +26,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
     redirect: (context, state) {
-      final draft = ref.read(signUpDraftProvider);
       final path = state.uri.path;
+      final draft = ref.read(signUpDraftProvider);
+      if (!path.startsWith(_signUpPrefix)) {
+        if (draft.ageAttested14Plus) {
+          ref.read(signUpDraftProvider.notifier).reset();
+        }
+        return null;
+      }
       if ((path == _legalRoute || path == _accountRoute) &&
           !draft.ageAttested14Plus) {
         return _ageRoute;

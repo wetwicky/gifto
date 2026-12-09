@@ -26,6 +26,10 @@ class SignUpDraftController extends Notifier<SignUpDraft> {
 
   void withdrawAge() => state = const SignUpDraft();
 
+  /// Leaving sign-up forgets both steps, so the next person on the device
+  /// starts again at the age screen (ADR 0005).
+  void reset() => state = const SignUpDraft();
+
   void acceptLegal() {
     if (state.ageAttested14Plus) {
       state = const SignUpDraft(ageAttested14Plus: true, legalAccepted: true);
