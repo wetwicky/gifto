@@ -20,10 +20,12 @@ const _underFourteenMessage =
 void main() {
   late _MemoryAgeBlockStore blockStore;
   late List<Uri> openedLinks;
+  late Future<bool> Function() linkOutcome;
 
   setUp(() {
     blockStore = _MemoryAgeBlockStore();
     openedLinks = [];
+    linkOutcome = () async => true;
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -38,6 +40,7 @@ void main() {
           ageBlockStoreProvider.overrideWithValue(blockStore),
           openLinkProvider.overrideWithValue((uri) async {
             openedLinks.add(uri);
+            return linkOutcome();
           }),
         ],
         child: const GiftoApp(),
@@ -196,6 +199,26 @@ void main() {
         Uri.parse('$siteBaseUrl/confidentialite'),
         Uri.parse('$siteBaseUrl/conditions'),
       ]);
+    });
+
+    testWidgets('a link that does not open says so', (tester) async {
+      linkOutcome = () async => false;
+      await reachTerms(tester);
+
+      await tester.tap(find.text('Politique de confidentialité'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Impossible d'ouvrir le lien."), findsOneWidget);
+    });
+
+    testWidgets('a link opener that throws says so too', (tester) async {
+      linkOutcome = () async => throw StateError('no browser');
+      await reachTerms(tester);
+
+      await tester.tap(find.text("Conditions d'utilisation"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Impossible d'ouvrir le lien."), findsOneWidget);
     });
 
     testWidgets('the account step needs the acknowledgement', (tester) async {
