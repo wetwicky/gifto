@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/app.dart';
@@ -13,6 +15,7 @@ import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _alreadyExists = 'Un compte existe déjà avec ce courriel. Connecte-toi.';
+const _homeAccount = 'Compte : marie@example.com';
 const _inboxTitle = 'Vérifie ta boîte courriel';
 const _spamHint =
     "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, "
@@ -167,7 +170,7 @@ void main() {
         ),
       ]);
       expect(find.text(_inboxTitle), findsNothing);
-      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.text(_homeAccount), findsOneWidget);
 
       final container = ProviderScope.containerOf(
         tester.element(find.byType(GiftoApp)),
@@ -207,7 +210,7 @@ void main() {
       expect(onboarding.calls.last.termsVersion, 'v-test-2');
       expect(onboarding.calls.last.privacyVersion, 'v-test-2');
       expect(auth.created, hasLength(1));
-      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.text(_homeAccount), findsOneWidget);
     });
 
     testWidgets('a failed profile creation says so and tries again', (
@@ -230,7 +233,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(onboarding.calls, hasLength(2));
-      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.text(_homeAccount), findsOneWidget);
     });
   });
 }
@@ -247,6 +250,8 @@ class _FakeAuthGateway implements AuthGateway {
   final created = <(String, String)>[];
   bool verified = false;
   int verificationChecks = 0;
+  SignedInUser? _user;
+  final _changes = StreamController<SignedInUser?>.broadcast();
 
   @override
   Future<CreateAccountOutcome> createAccount({
@@ -254,8 +259,22 @@ class _FakeAuthGateway implements AuthGateway {
     required String password,
   }) async {
     created.add((email, password));
+    if (outcome == CreateAccountOutcome.created) {
+      // Like Firebase, a created account is signed in.
+      _user = SignedInUser(email: email);
+      _changes.add(_user);
+    }
     return outcome;
   }
+
+  @override
+  Stream<SignedInUser?> signedInUser() async* {
+    yield _user;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> signOut() => throw UnimplementedError();
 
   @override
   Future<bool> reloadEmailVerified() async {
