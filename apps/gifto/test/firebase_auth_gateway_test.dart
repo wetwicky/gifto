@@ -45,6 +45,29 @@ void main() {
     });
   });
 
+  group('signedInUser', () {
+    test('follows Firebase: the account while signed in, null after', () async {
+      auth.states = Stream.fromIterable([
+        _FakeUser(email: 'marie@example.com'),
+        null,
+      ]);
+
+      final users = await gateway.signedInUser().toList();
+
+      expect(users, hasLength(2));
+      expect(users.first?.email, 'marie@example.com');
+      expect(users.last, isNull);
+    });
+  });
+
+  group('signOut', () {
+    test('ends the Firebase session', () async {
+      await gateway.signOut();
+
+      expect(auth.signOuts, 1);
+    });
+  });
+
   group('createAccount', () {
     test('creates the account and sends the verification email', () async {
       final user = _FakeUser();
@@ -91,6 +114,14 @@ class _FakeAuth implements FirebaseAuth {
   _FakeUser? created;
   FirebaseAuthException? createError;
   String? createdWith;
+  Stream<_FakeUser?> states = const Stream.empty();
+  var signOuts = 0;
+
+  @override
+  Stream<User?> authStateChanges() => states;
+
+  @override
+  Future<void> signOut() async => signOuts++;
 
   @override
   Future<UserCredential> createUserWithEmailAndPassword({
@@ -125,7 +156,14 @@ class _FakeCredential implements UserCredential {
 }
 
 class _FakeUser implements User {
-  _FakeUser({this.token = 'token', this.verifiedAfterReload = false});
+  _FakeUser({
+    this.token = 'token',
+    this.verifiedAfterReload = false,
+    this.email,
+  });
+
+  @override
+  final String? email;
 
   final String token;
   final bool verifiedAfterReload;

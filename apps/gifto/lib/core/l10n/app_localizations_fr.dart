@@ -22,6 +22,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signUpStart => 'Créer un compte';
 
   @override
+  String homeAccount(String email) {
+    return 'Compte : $email';
+  }
+
+  @override
+  String get signOut => 'Se déconnecter';
+
+  @override
   String get ageScreenQuestion =>
       'Quel est ton mois et ton année de naissance?';
 

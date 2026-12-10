@@ -1,25 +1,23 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gifto/app.dart';
-import 'package:gifto/core/config/config_error_app.dart';
+import 'package:gifto/bootstrap.dart';
 import 'package:gifto/core/config/firebase_config.dart';
-import 'package:gifto/core/config/release_config_guard.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final refusal = startupRefusal(
-    isRelease: kReleaseMode,
-    projectId: firebaseOptions.projectId,
-    authEmulatorHost: firebaseAuthEmulatorHost,
+  runApp(
+    await bootstrapApp(
+      isRelease: kReleaseMode,
+      projectId: firebaseOptions.projectId,
+      authEmulatorHost: firebaseAuthEmulatorHost,
+      startFirebase: _startFirebase,
+    ),
   );
-  if (refusal != null) {
-    // Before Firebase and before the app: show why, and go no further.
-    runApp(ConfigErrorApp(message: refusal));
-    return;
-  }
+}
+
+Future<void> _startFirebase() async {
   await Firebase.initializeApp(options: firebaseOptions);
   if (firebaseAuthEmulatorHost.isNotEmpty) {
     final separator = firebaseAuthEmulatorHost.lastIndexOf(':');
@@ -28,5 +26,4 @@ Future<void> main() async {
       int.parse(firebaseAuthEmulatorHost.substring(separator + 1)),
     );
   }
-  runApp(const ProviderScope(child: GiftoApp()));
 }

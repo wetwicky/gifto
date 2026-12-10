@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/home/home_screen.dart';
 import 'package:gifto/sign_up/account_step_screen.dart';
 import 'package:gifto/sign_up/age_screen.dart';
@@ -14,7 +15,10 @@ const _verifyRoute = '/inscription/verification';
 const _signUpPrefix = '/inscription/';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final startedBySignOut = ref.watch(startedBySignOutProvider);
   final router = GoRouter(
+    initialLocation: startedBySignOut ? '/' : null,
+    overridePlatformDefaultLocation: startedBySignOut,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
       GoRoute(path: _ageRoute, builder: (context, state) => const AgeScreen()),

@@ -118,6 +118,18 @@ abstract class AppLocalizations {
   /// **'Créer un compte'**
   String get signUpStart;
 
+  /// Home line naming the signed-in account (US-GFT-04)
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte : {email}'**
+  String homeAccount(String email);
+
+  /// Home button that signs out (US-GFT-04)
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter'**
+  String get signOut;
+
   /// Age screen question (ADR 0005); never states a threshold
   ///
   /// In fr, this message translates to:

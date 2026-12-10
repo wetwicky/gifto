@@ -9,6 +9,14 @@ enum CreateAccountOutcome {
   failed,
 }
 
+/// The person signed in on this device. [email] can be null for some
+/// providers; being signed in does not depend on it.
+class SignedInUser {
+  const SignedInUser({required this.email});
+
+  final String? email;
+}
+
 /// The app's door to Firebase Authentication (architecture §4.1).
 abstract class AuthGateway {
   /// Creates an email and password account, then sends the verification
@@ -23,10 +31,21 @@ abstract class AuthGateway {
 
   /// A newly issued ID token, so `email_verified` is current.
   Future<String> freshIdToken();
+
+  /// Who is signed in now, or null, then every change.
+  Stream<SignedInUser?> signedInUser();
+
+  /// Ends the session on this device, including the one kept for the next
+  /// start.
+  Future<void> signOut();
 }
 
 final authGatewayProvider = Provider<AuthGateway>(
   (ref) => FirebaseAuthGateway(FirebaseAuth.instance),
+);
+
+final signedInUserProvider = StreamProvider<SignedInUser?>(
+  (ref) => ref.watch(authGatewayProvider).signedInUser(),
 );
 
 class FirebaseAuthGateway implements AuthGateway {
@@ -75,4 +94,12 @@ class FirebaseAuthGateway implements AuthGateway {
     }
     return token;
   }
+
+  @override
+  Stream<SignedInUser?> signedInUser() => _auth.authStateChanges().map(
+    (user) => user == null ? null : SignedInUser(email: user.email),
+  );
+
+  @override
+  Future<void> signOut() => _auth.signOut();
 }
