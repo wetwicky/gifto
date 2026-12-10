@@ -72,6 +72,84 @@ public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTe
     }
 
     [Fact]
+    public async Task TokenWithoutFirebaseClaim_AndUnverifiedEmail_Returns403_AndCreatesNothing()
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientForToken(Token(authUid, emailVerified: false, signInProvider: null));
+
+        var refused = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("email_unverified", await ProblemCode(refused));
+        await AssertNothingWasCreated(authUid);
+    }
+
+    [Fact]
+    public async Task TokenWithoutFirebaseClaim_EvenWithVerifiedEmail_Returns403_AndCreatesNothing()
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientForToken(Token(authUid, emailVerified: true, signInProvider: null));
+
+        var refused = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("email_unverified", await ProblemCode(refused));
+        await AssertNothingWasCreated(authUid);
+    }
+
+    [Fact]
+    public async Task TokenWithoutEmailVerifiedClaim_Returns403_AndCreatesNothing()
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientForToken(Token(authUid, emailVerified: null, signInProvider: "password"));
+
+        var refused = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("email_unverified", await ProblemCode(refused));
+        await AssertNothingWasCreated(authUid);
+    }
+
+    [Theory]
+    [InlineData("google.com")]
+    [InlineData("apple.com")]
+    [InlineData("anonymous")]
+    [InlineData("custom")]
+    public async Task ProviderOutsideTheAllowList_WithUnverifiedEmail_Returns403(string provider)
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientForToken(Token(authUid, emailVerified: false, signInProvider: provider));
+
+        var refused = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("email_unverified", await ProblemCode(refused));
+        await AssertNothingWasCreated(authUid);
+    }
+
+    [Fact]
+    public async Task ProviderOutsideTheAllowList_WithVerifiedEmail_Returns201()
+    {
+        using var client = ClientForToken(Token(NewAuthUid(), emailVerified: true, signInProvider: "google.com"));
+
+        var response = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Facebook_MayLackAVerifiedEmail_ButThenKeepsNoEmail()
+    {
+        using var client = ClientForToken(Token(NewAuthUid(), emailVerified: false, signInProvider: "facebook.com"));
+
+        var response = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var profile = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, profile.RootElement.GetProperty("email").ValueKind);
+    }
+
+    [Fact]
     public async Task WithoutAgeAttestation_Returns400_AndCreatesNothing()
     {
         var authUid = NewAuthUid();
@@ -195,6 +273,24 @@ public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTe
             "Bearer",
             UnsignedTokens.EmailAccount(ProjectId, authUid, email, emailVerified));
         return client;
+    }
+
+    private static string Token(string authUid, bool? emailVerified, string? signInProvider) =>
+        UnsignedTokens.Account(ProjectId, authUid, "probe@example.com", emailVerified, signInProvider);
+
+    private HttpClient ClientForToken(string token)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    /// <summary>A refused call leaves no profile: the same account can still onboard.</summary>
+    private async Task AssertNothingWasCreated(string authUid)
+    {
+        using var verified = ClientFor(authUid, "probe@example.com", emailVerified: true);
+        var response = await verified.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     private static async Task<string?> ProblemCode(HttpResponseMessage response)

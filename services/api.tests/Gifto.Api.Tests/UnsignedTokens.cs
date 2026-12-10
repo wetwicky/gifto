@@ -13,22 +13,45 @@ internal static class UnsignedTokens
     /// <summary>A Firebase Auth emulator token for an email and password account.</summary>
     public static string EmailAccount(string projectId, string authUid, string email, bool emailVerified)
     {
+        return Account(projectId, authUid, email, emailVerified, "password");
+    }
+
+    /// <summary>
+    /// A token as the Auth emulator issues it. A null <paramref name="emailVerified"/> leaves the
+    /// claim out; a null <paramref name="signInProvider"/> leaves the whole firebase claim out.
+    /// </summary>
+    public static string Account(
+        string projectId,
+        string authUid,
+        string email,
+        bool? emailVerified,
+        string? signInProvider)
+    {
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = authUid,
+            ["user_id"] = authUid,
+            ["email"] = email,
+        };
+        if (emailVerified is { } verified)
+        {
+            claims["email_verified"] = verified;
+        }
+
+        if (signInProvider is not null)
+        {
+            claims["firebase"] = new Dictionary<string, object>
+            {
+                ["identities"] = new Dictionary<string, object> { ["email"] = new[] { email } },
+                ["sign_in_provider"] = signInProvider,
+            };
+        }
+
         return Create(
             $"https://securetoken.google.com/{projectId}",
             projectId,
             DateTimeOffset.UtcNow.AddMinutes(10),
-            new Dictionary<string, object>
-            {
-                ["sub"] = authUid,
-                ["user_id"] = authUid,
-                ["email"] = email,
-                ["email_verified"] = emailVerified,
-                ["firebase"] = new Dictionary<string, object>
-                {
-                    ["identities"] = new Dictionary<string, object> { ["email"] = new[] { email } },
-                    ["sign_in_provider"] = "password",
-                },
-            });
+            claims);
     }
 
     private static string Create(
