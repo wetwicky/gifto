@@ -10,6 +10,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
+import 'package:gifto/sign_up/sign_up_draft.dart';
 
 final _now = DateTime(2026, 12, 9, 15, 30);
 
@@ -315,6 +316,33 @@ void main() {
       await goTo(tester, '/');
       await goTo(tester, '/inscription/compte');
 
+      expect(find.byKey(const Key('birthMonth')), findsOneWidget);
+      expect(find.text('Courriel et mot de passe'), findsNothing);
+    });
+
+    testWidgets('the system Back out of sign-up forgets the attestation and '
+        'the acceptance', (tester) async {
+      await reachTerms(tester);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Courriel et mot de passe'), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GiftoApp)),
+      );
+
+      // Android's Back button or gesture: the platform pops the route, which
+      // does not go through the router's redirect.
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(handled, isTrue);
+      expect(find.text('Créer un compte'), findsOneWidget);
+      final draft = container.read(signUpDraftProvider);
+      expect(draft.ageAttested14Plus, isFalse);
+      expect(draft.legalAccepted, isFalse);
+      await goTo(tester, '/inscription/compte');
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
       expect(find.text('Courriel et mot de passe'), findsNothing);
     });
