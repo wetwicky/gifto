@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using Gifto.Domain;
 using Gifto.Infrastructure.Cosmos;
 
 namespace Gifto.Api;
@@ -75,7 +76,7 @@ internal static class OnboardingEndpoints
         var now = time.GetUtcNow();
         var email = emailVerified ? user.FindFirstValue("email")?.Trim().ToLowerInvariant() : null;
         var profile = new UserDocument(
-            Id: Ulid.New(now),
+            Id: UserIds.ForAuthUid(authUid),
             AuthUid: authUid,
             Email: email,
             DisplayName: null,

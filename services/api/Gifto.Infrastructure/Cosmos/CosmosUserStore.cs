@@ -31,20 +31,9 @@ public sealed class CosmosUserStore : IUserStore, IDisposable
     {
         var container = await ContainerAsync(cancellationToken);
 
-        // Unique key /authUid is scoped to one logical partition (/id), so it
-        // can't stop a second profile on its own: look the account up first.
-        var query = new QueryDefinition("SELECT VALUE COUNT(1) FROM c WHERE c.authUid = @authUid")
-            .WithParameter("@authUid", user.AuthUid);
-        using var iterator = container.GetItemQueryIterator<int>(query);
-        while (iterator.HasMoreResults)
-        {
-            var page = await iterator.ReadNextAsync(cancellationToken);
-            if (page.Any(count => count > 0))
-            {
-                return false;
-            }
-        }
-
+        // The id is derived from the authUid (ADR 0009), so one CreateItem is
+        // the uniqueness check: Cosmos answers 409 for the same (id, /id) pair,
+        // atomically, even for parallel calls.
         try
         {
             await container.CreateItemAsync(user, new PartitionKey(user.Id), cancellationToken: cancellationToken);
@@ -86,10 +75,7 @@ public sealed class CosmosUserStore : IUserStore, IDisposable
                 Database database = await _client.Value.CreateDatabaseIfNotExistsAsync(
                     _options.Database,
                     cancellationToken: cancellationToken);
-                var properties = new ContainerProperties(ContainerName, "/id")
-                {
-                    UniqueKeyPolicy = new UniqueKeyPolicy { UniqueKeys = { new UniqueKey { Paths = { "/authUid" } } } },
-                };
+                var properties = new ContainerProperties(ContainerName, "/id");
                 _container = await database.CreateContainerIfNotExistsAsync(
                     properties,
                     cancellationToken: cancellationToken);
