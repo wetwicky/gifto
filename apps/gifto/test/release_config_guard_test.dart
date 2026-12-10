@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/core/config/config_error_app.dart';
 import 'package:gifto/core/config/firebase_config.dart';
 import 'package:gifto/core/config/release_config_guard.dart';
 
@@ -103,5 +104,14 @@ void main() {
         isNull,
       );
     });
+  });
+
+  testWidgets('the refusal is shown as plain text, with no app behind it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ConfigErrorApp(message: 'FIREBASE_X'));
+
+    expect(find.textContaining('did not start'), findsOneWidget);
+    expect(find.textContaining('FIREBASE_X'), findsOneWidget);
   });
 }
