@@ -18,6 +18,11 @@ flutter run --dart-define=FIREBASE_AUTH_EMULATOR_HOST=10.0.2.2:9099
 `FIREBASE_PROJECT_ID` defaults to `demo-gifto`, the project the emulator
 serves. Other defines: `API_BASE_URL`, `SITE_BASE_URL`.
 
+If your local Cosmos emulator has a `gifto` database from before `e0ff957`,
+delete its `users` container once: profile ids are now derived from the
+Firebase uid (ADR 0009), and an old profile would sit beside a new one. The
+API recreates the container on first use; nothing needs migrating.
+
 A **release** build refuses to start, and shows an error instead of the app,
 when `FIREBASE_AUTH_EMULATOR_HOST` is set or when `FIREBASE_PROJECT_ID` is
 empty or starts with `demo-`. Release builds therefore need
