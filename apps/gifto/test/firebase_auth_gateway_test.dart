@@ -1,0 +1,162 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+
+void main() {
+  late _FakeAuth auth;
+  late FirebaseAuthGateway gateway;
+
+  setUp(() {
+    auth = _FakeAuth();
+    gateway = FirebaseAuthGateway(auth);
+  });
+
+  group('freshIdToken', () {
+    test('forces a refresh, so email_verified is current', () async {
+      auth.currentUser = _FakeUser(token: 'fresh-token');
+
+      final token = await gateway.freshIdToken();
+
+      expect(token, 'fresh-token');
+      expect(auth.currentUser!.forceRefreshRequests, [true]);
+    });
+
+    test('without a signed-in user it throws', () async {
+      expect(gateway.freshIdToken(), throwsStateError);
+    });
+  });
+
+  group('reloadEmailVerified', () {
+    test('reloads the user, then reads the flag', () async {
+      auth.currentUser = _FakeUser(verifiedAfterReload: true);
+
+      expect(await gateway.reloadEmailVerified(), isTrue);
+      expect(auth.currentUser!.reloads, 1);
+    });
+
+    test('is false while the email is not verified', () async {
+      auth.currentUser = _FakeUser();
+
+      expect(await gateway.reloadEmailVerified(), isFalse);
+    });
+
+    test('is false without a signed-in user', () async {
+      expect(await gateway.reloadEmailVerified(), isFalse);
+    });
+  });
+
+  group('createAccount', () {
+    test('creates the account and sends the verification email', () async {
+      final user = _FakeUser();
+      auth.created = user;
+
+      final outcome = await gateway.createAccount(
+        email: 'a@example.test',
+        password: 'long enough password',
+      );
+
+      expect(outcome, CreateAccountOutcome.created);
+      expect(auth.createdWith, 'a@example.test');
+      expect(user.verificationEmails, 1);
+    });
+
+    const codes = {
+      'email-already-in-use': CreateAccountOutcome.emailAlreadyInUse,
+      'invalid-email': CreateAccountOutcome.invalidEmail,
+      'weak-password': CreateAccountOutcome.weakPassword,
+      'password-does-not-meet-requirements': CreateAccountOutcome.weakPassword,
+      'network-request-failed': CreateAccountOutcome.failed,
+      'too-many-requests': CreateAccountOutcome.failed,
+    };
+    codes.forEach((code, expected) {
+      test('maps $code to ${expected.name}', () async {
+        auth.createError = FirebaseAuthException(code: code);
+
+        final outcome = await gateway.createAccount(
+          email: 'a@example.test',
+          password: 'x',
+        );
+
+        expect(outcome, expected);
+      });
+    });
+  });
+}
+
+/// Only what [FirebaseAuthGateway] touches; anything else is a test error.
+class _FakeAuth implements FirebaseAuth {
+  @override
+  _FakeUser? currentUser;
+
+  _FakeUser? created;
+  FirebaseAuthException? createError;
+  String? createdWith;
+
+  @override
+  Future<UserCredential> createUserWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final error = createError;
+    if (error != null) {
+      throw error;
+    }
+    createdWith = email;
+    currentUser = created;
+    return _FakeCredential(created);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _FakeCredential implements UserCredential {
+  _FakeCredential(this._user);
+
+  final _FakeUser? _user;
+
+  @override
+  User? get user => _user;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _FakeUser implements User {
+  _FakeUser({this.token = 'token', this.verifiedAfterReload = false});
+
+  final String token;
+  final bool verifiedAfterReload;
+  final forceRefreshRequests = <bool>[];
+  var reloads = 0;
+  var verificationEmails = 0;
+  var _emailVerified = false;
+
+  @override
+  bool get emailVerified => _emailVerified;
+
+  @override
+  Future<void> reload() async {
+    reloads++;
+    _emailVerified = verifiedAfterReload;
+  }
+
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) async {
+    forceRefreshRequests.add(forceRefresh);
+    return token;
+  }
+
+  @override
+  Future<void> sendEmailVerification([
+    ActionCodeSettings? actionCodeSettings,
+  ]) async {
+    verificationEmails++;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
