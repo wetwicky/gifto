@@ -48,6 +48,10 @@
   "@legalTerms": {
     "description": "Link to the terms"
   },
+  "linkOpenFailed": "Impossible d'ouvrir le lien.",
+  "@linkOpenFailed": {
+    "description": "Shown when a policy or terms link cannot be opened"
+  },
   "legalAcknowledge": "J'ai lu et j'accepte la politique de confidentialité et les conditions d'utilisation.",
   "@legalAcknowledge": {
     "description": "Mandatory acknowledgement checkbox"
@@ -56,8 +60,64 @@
   "@accountStepTitle": {
     "description": "Title of the account step (US-GFT-01)"
   },
-  "accountStepPending": "La création du compte arrive bientôt.",
-  "@accountStepPending": {
-    "description": "Placeholder until US-GFT-01 adds the form"
+  "emailLabel": "Courriel",
+  "@emailLabel": {
+    "description": "Email field label"
+  },
+  "passwordLabel": "Mot de passe",
+  "@passwordLabel": {
+    "description": "Password field label"
+  },
+  "passwordHint": "Au moins 12 caractères.",
+  "@passwordHint": {
+    "description": "Password rule (architecture §9.1: 12 characters, no composition rule)"
+  },
+  "passwordTooShort": "Le mot de passe doit avoir au moins 12 caractères.",
+  "@passwordTooShort": {
+    "description": "Shown when the password has fewer than 12 characters"
+  },
+  "passwordRefused": "Ce mot de passe est refusé. Choisis-en un autre.",
+  "@passwordRefused": {
+    "description": "Firebase refused the password"
+  },
+  "emailInvalid": "Ce courriel n'est pas valide.",
+  "@emailInvalid": {
+    "description": "Firebase refused the email address"
+  },
+  "emailAlreadyInUse": "Un compte existe déjà avec ce courriel. Connecte-toi.",
+  "@emailAlreadyInUse": {
+    "description": "US-GFT-01 AC2 (architecture §5.1, flag F3)"
+  },
+  "accountCreationFailed": "La création du compte n’a pas abouti. Réessaie.",
+  "@accountCreationFailed": {
+    "description": "Any other account creation error"
+  },
+  "createAccountAction": "Créer le compte",
+  "@createAccountAction": {
+    "description": "Button that creates the account"
+  },
+  "verifyEmailTitle": "Vérifie ta boîte courriel",
+  "@verifyEmailTitle": {
+    "description": "Title of the email verification wait screen"
+  },
+  "verifyEmailBody": "Nous t'avons envoyé un lien de confirmation. Ouvre-le pour activer ton compte; cette page continue ensuite toute seule.",
+  "@verifyEmailBody": {
+    "description": "Email verification wait screen text"
+  },
+  "verifyEmailSpamHint": "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, regarde dans tes courriels indésirables.",
+  "@verifyEmailSpamHint": {
+    "description": "US-GFT-01 help text about the spam folder (flag F17)"
+  },
+  "onboardingFailed": "La création du compte n’a pas abouti. Nouvel essai bientôt.",
+  "@onboardingFailed": {
+    "description": "POST /v1/onboarding failed; the screen retries on the next check"
+  },
+  "legalVersionsFailed": "Impossible de charger la version de la politique et des conditions.",
+  "@legalVersionsFailed": {
+    "description": "The legal versions file could not be fetched; the checkbox stays disabled"
+  },
+  "retryAction": "Réessayer",
+  "@retryAction": {
+    "description": "Retry button"
   }
 }

@@ -21,6 +21,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         document.Tags = new HashSet<OpenApiTag>
         {
             new() { Name = "health", Description = "Liveness" },
+            new() { Name = "onboarding", Description = "Profile creation after sign-up" },
         };
 
         document.Components ??= new OpenApiComponents();

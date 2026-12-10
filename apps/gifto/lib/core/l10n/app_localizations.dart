@@ -166,6 +166,12 @@ abstract class AppLocalizations {
   /// **'Conditions d\'utilisation'**
   String get legalTerms;
 
+  /// Shown when a policy or terms link cannot be opened
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le lien.'**
+  String get linkOpenFailed;
+
   /// Mandatory acknowledgement checkbox
   ///
   /// In fr, this message translates to:
@@ -178,11 +184,95 @@ abstract class AppLocalizations {
   /// **'Courriel et mot de passe'**
   String get accountStepTitle;
 
-  /// Placeholder until US-GFT-01 adds the form
+  /// Email field label
   ///
   /// In fr, this message translates to:
-  /// **'La création du compte arrive bientôt.'**
-  String get accountStepPending;
+  /// **'Courriel'**
+  String get emailLabel;
+
+  /// Password field label
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get passwordLabel;
+
+  /// Password rule (architecture §9.1: 12 characters, no composition rule)
+  ///
+  /// In fr, this message translates to:
+  /// **'Au moins 12 caractères.'**
+  String get passwordHint;
+
+  /// Shown when the password has fewer than 12 characters
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe doit avoir au moins 12 caractères.'**
+  String get passwordTooShort;
+
+  /// Firebase refused the password
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce mot de passe est refusé. Choisis-en un autre.'**
+  String get passwordRefused;
+
+  /// Firebase refused the email address
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce courriel n\'est pas valide.'**
+  String get emailInvalid;
+
+  /// US-GFT-01 AC2 (architecture §5.1, flag F3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Un compte existe déjà avec ce courriel. Connecte-toi.'**
+  String get emailAlreadyInUse;
+
+  /// Any other account creation error
+  ///
+  /// In fr, this message translates to:
+  /// **'La création du compte n’a pas abouti. Réessaie.'**
+  String get accountCreationFailed;
+
+  /// Button that creates the account
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer le compte'**
+  String get createAccountAction;
+
+  /// Title of the email verification wait screen
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifie ta boîte courriel'**
+  String get verifyEmailTitle;
+
+  /// Email verification wait screen text
+  ///
+  /// In fr, this message translates to:
+  /// **'Nous t\'avons envoyé un lien de confirmation. Ouvre-le pour activer ton compte; cette page continue ensuite toute seule.'**
+  String get verifyEmailBody;
+
+  /// US-GFT-01 help text about the spam folder (flag F17)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le courriel vient d\'une adresse gratuite : s\'il n\'arrive pas, regarde dans tes courriels indésirables.'**
+  String get verifyEmailSpamHint;
+
+  /// POST /v1/onboarding failed; the screen retries on the next check
+  ///
+  /// In fr, this message translates to:
+  /// **'La création du compte n’a pas abouti. Nouvel essai bientôt.'**
+  String get onboardingFailed;
+
+  /// The legal versions file could not be fetched; the checkbox stays disabled
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger la version de la politique et des conditions.'**
+  String get legalVersionsFailed;
+
+  /// Retry button
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get retryAction;
 }
 
 class _AppLocalizationsDelegate
