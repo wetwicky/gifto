@@ -13,6 +13,15 @@ internal static class OnboardingEndpoints
 {
     private const int MaxVersionLength = 64;
 
+    // Deny by default: the email must be verified (§9.1), except for the sign-in
+    // providers listed here, whose tokens carry no verified email. Their profile
+    // keeps no email. facebook.com is the only one (US-GFT-02); add a provider
+    // here only with its own test.
+    private static readonly HashSet<string> ProvidersWithoutVerifiedEmail = new(StringComparer.Ordinal)
+    {
+        "facebook.com",
+    };
+
     public static void MapOnboarding(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapPost("/v1/onboarding", OnboardAsync)
@@ -52,7 +61,8 @@ internal static class OnboardingEndpoints
         }
 
         var emailVerified = string.Equals(user.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase);
-        if (SignInProvider(user) == "password" && !emailVerified)
+        var provider = SignInProvider(user);
+        if (provider is null || (!emailVerified && !ProvidersWithoutVerifiedEmail.Contains(provider)))
         {
             return Problem(StatusCodes.Status403Forbidden, "email_unverified", "Verify the email address first.");
         }
