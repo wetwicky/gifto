@@ -1,10 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using Gifto.Infrastructure.Cosmos;
+using Microsoft.Azure.Cosmos;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Gifto.Api.Tests;
@@ -37,7 +42,7 @@ public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTe
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var profile = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Matches("^[0-9A-HJKMNP-TV-Z]{26}$", profile.RootElement.GetProperty("id").GetString());
+        Assert.Matches("^[0-9a-f]{64}$", profile.RootElement.GetProperty("id").GetString());
         Assert.Equal("marie@example.com", profile.RootElement.GetProperty("email").GetString());
     }
 
@@ -53,6 +58,50 @@ public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTe
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         Assert.Equal("profile_exists", await ProblemCode(second));
+    }
+
+    [Fact]
+    public async Task ParallelCallsForTheSameAccount_CreateExactlyOneProfile()
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientFor(authUid, "race@example.com", emailVerified: true);
+        using var start = new ManualResetEventSlim(false);
+
+        var calls = Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            start.Wait();
+            return await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+        })).ToArray();
+        start.Set();
+        var responses = await Task.WhenAll(calls);
+
+        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        var refused = responses.Where(r => r.StatusCode != HttpStatusCode.Created).ToArray();
+        Assert.Equal(7, refused.Length);
+        foreach (var response in refused)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("profile_exists", await ProblemCode(response));
+        }
+
+        Assert.Single(await StoredProfileIds(authUid));
+    }
+
+    [Fact]
+    public async Task TheProfileIdIsTheSha256HexOfTheTokenSubject()
+    {
+        var authUid = NewAuthUid();
+        using var client = ClientFor(authUid, "hash@example.com", emailVerified: true);
+
+        var response = await client.PostAsJsonAsync("/v1/onboarding", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var expectedId = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(authUid)));
+        using var profile = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(expectedId, profile.RootElement.GetProperty("id").GetString());
+        Assert.Equal([expectedId], await StoredProfileIds(authUid));
+        var stored = await ReadProfile(expectedId);
+        Assert.Equal(authUid, stored.AuthUid);
     }
 
     [Fact]
@@ -292,6 +341,40 @@ public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTe
         var response = await verified.PostAsJsonAsync("/v1/onboarding", ValidRequest());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
+
+    private Container UsersContainer()
+    {
+        var options = _factory.Services.GetRequiredService<IConfiguration>()
+            .GetSection(CosmosOptions.SectionName).Get<CosmosOptions>()!;
+        var cosmos = new CosmosClient(
+            options.Endpoint,
+            options.Key,
+            new CosmosClientOptions
+            {
+                ConnectionMode = ConnectionMode.Gateway,
+                LimitToEndpoint = true,
+                UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            });
+        return cosmos.GetContainer(options.Database, "users");
+    }
+
+    /// <summary>The ids of every profile document that holds this Firebase uid.</summary>
+    private async Task<IReadOnlyList<string>> StoredProfileIds(string authUid)
+    {
+        var query = new QueryDefinition("SELECT VALUE c.id FROM c WHERE c.authUid = @authUid")
+            .WithParameter("@authUid", authUid);
+        using var iterator = UsersContainer().GetItemQueryIterator<string>(query);
+        var ids = new List<string>();
+        while (iterator.HasMoreResults)
+        {
+            ids.AddRange(await iterator.ReadNextAsync());
+        }
+
+        return ids;
+    }
+
+    private async Task<UserDocument> ReadProfile(string id) =>
+        (await UsersContainer().ReadItemAsync<UserDocument>(id, new PartitionKey(id))).Resource;
 
     private static async Task<string?> ProblemCode(HttpResponseMessage response)
     {
