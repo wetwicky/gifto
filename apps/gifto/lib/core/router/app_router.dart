@@ -35,9 +35,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       final draft = ref.read(signUpDraftProvider);
       if (!path.startsWith(_signUpPrefix)) {
-        if (draft.ageAttested14Plus) {
-          ref.read(signUpDraftProvider.notifier).reset();
-        }
         return null;
       }
       if ((path == _legalRoute ||
@@ -53,6 +50,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
   );
-  ref.onDispose(router.dispose);
+  // Leaving sign-up forgets every step (ADR 0005), however it happens: go(),
+  // pop() or the platform's Back (handlePopRoute). A redirect only sees the
+  // first two, so the reset follows the location the router settles on.
+  void forgetSignUpWhenLeft() {
+    final delegate = router.routerDelegate;
+    if (delegate.currentConfiguration.isEmpty) {
+      return;
+    }
+    // The state follows the top page, pushed or not; the configuration's own
+    // uri stays on the location the stack was built from.
+    final path = delegate.state.uri.path;
+    if (!path.startsWith(_signUpPrefix) &&
+        ref.read(signUpDraftProvider).ageAttested14Plus) {
+      ref.read(signUpDraftProvider.notifier).reset();
+    }
+  }
+
+  router.routerDelegate.addListener(forgetSignUpWhenLeft);
+  ref.onDispose(() {
+    router.routerDelegate.removeListener(forgetSignUpWhenLeft);
+    router.dispose();
+  });
   return router;
 });
