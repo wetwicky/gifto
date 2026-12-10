@@ -16,6 +16,19 @@
   "@signUpStart": {
     "description": "Home button that starts sign-up"
   },
+  "homeAccount": "Compte : {email}",
+  "@homeAccount": {
+    "description": "Home line naming the signed-in account (US-GFT-04)",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Se déconnecter",
+  "@signOut": {
+    "description": "Home button that signs out (US-GFT-04)"
+  },
   "ageScreenQuestion": "Quel est ton mois et ton année de naissance?",
   "@ageScreenQuestion": {
     "description": "Age screen question (ADR 0005); never states a threshold"

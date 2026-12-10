@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/core/config/config_error_app.dart';
 import 'package:gifto/core/config/release_config_guard.dart';
@@ -22,5 +22,5 @@ Future<Widget> bootstrapApp({
     return ConfigErrorApp(message: refusal);
   }
   await startFirebase();
-  return const ProviderScope(child: GiftoApp());
+  return const SessionScope(child: GiftoApp());
 }
