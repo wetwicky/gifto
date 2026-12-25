@@ -10,6 +10,8 @@ tags:
     description: Profile creation after sign-up
   - name: profile
     description: Profile of the signed-in person
+  - name: lists
+    description: Wishlists of the signed-in person
 paths:
   /health:
     get:
@@ -110,6 +112,106 @@ paths:
           description: Precondition Failed
         "428":
           description: Precondition Required
+  /v1/lists:
+    get:
+      operationId: listMyLists
+      description: The signed-in person's active wishlists, oldest first.
+      tags:
+        - lists
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: createList
+      description: Create a wishlist.
+      tags:
+        - lists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListNameRequest"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: Path of the created list.
+              schema:
+                type: string
+            ETag:
+              description: Version of the list, to send back in If-Match.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSummary"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "409":
+          description: Conflict
+  /v1/lists/{listId}:
+    patch:
+      operationId: renameList
+      description: Rename a wishlist I own.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: The etag of the list returned by the last GET /v1/lists, POST or PATCH.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListNameRequest"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: New version of the list.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSummary"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
 components:
   schemas:
     OnboardingRequest:
@@ -161,6 +263,43 @@ components:
       properties:
         displayName:
           type: string
+    ListNameRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+    ListSummary:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        - etag
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        etag:
+          type: string
+    ListCollection:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListSummary"
   securitySchemes:
     bearerAuth:
       type: http

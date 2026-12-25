@@ -29,9 +29,13 @@ part 'auth/http_basic_auth.dart';
 part 'auth/http_bearer_auth.dart';
 
 part 'api/health_api.dart';
+part 'api/lists_api.dart';
 part 'api/onboarding_api.dart';
 part 'api/profile_api.dart';
 
+part 'model/list_collection.dart';
+part 'model/list_name_request.dart';
+part 'model/list_summary.dart';
 part 'model/me_response.dart';
 part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';

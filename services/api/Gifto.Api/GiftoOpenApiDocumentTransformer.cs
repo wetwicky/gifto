@@ -19,6 +19,12 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         },
     };
 
+    private static OpenApiHeader StringHeader(string description) => new()
+    {
+        Description = description,
+        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+    };
+
     public Task TransformAsync(
         OpenApiDocument document,
         OpenApiDocumentTransformerContext context,
@@ -37,6 +43,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
             new() { Name = "health", Description = "Liveness" },
             new() { Name = "onboarding", Description = "Profile creation after sign-up" },
             new() { Name = "profile", Description = "Profile of the signed-in person" },
+            new() { Name = "lists", Description = "Wishlists of the signed-in person" },
         };
 
         document.Components ??= new OpenApiComponents();
@@ -91,6 +98,47 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
                     In = ParameterLocation.Header,
                     Required = true,
                     Description = "The ETag returned by the last GET or PATCH /v1/me.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+        }
+
+        // Response headers and the path and If-Match parameters of the list
+        // routes are not described by the endpoint metadata (US-GFT-14, design §4.7).
+        if (document.Paths.TryGetValue("/v1/lists", out var lists))
+        {
+            var created = lists.Operations![HttpMethod.Post].Responses!["201"]!;
+            lists.Operations[HttpMethod.Post].Responses["201"] = new OpenApiResponse
+            {
+                Description = created.Description,
+                Content = created.Content,
+                Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Location"] = StringHeader("Path of the created list."),
+                    ["ETag"] = StringHeader("Version of the list, to send back in If-Match."),
+                },
+            };
+        }
+
+        if (document.Paths.TryGetValue("/v1/lists/{listId}", out var list))
+        {
+            var patch = list.Operations![HttpMethod.Patch];
+            patch.Responses!["200"] = WithETag(patch.Responses["200"]!, "New version of the list.");
+            patch.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "listId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+                new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description = "The etag of the list returned by the last GET /v1/lists, POST or PATCH.",
                     Schema = new OpenApiSchema { Type = JsonSchemaType.String },
                 },
             ];
