@@ -285,6 +285,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Réessayer'**
   String get retryAction;
+
+  /// Start screen button that opens sign-in (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get signInStart;
+
+  /// Start screen message when the session could not be read (Review of PR #48, Q3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de lire la session.'**
+  String get sessionUnreadable;
 }
 
 class _AppLocalizationsDelegate

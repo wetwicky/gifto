@@ -117,4 +117,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get retryAction => 'Réessayer';
+
+  @override
+  String get signInStart => 'Se connecter';
+
+  @override
+  String get sessionUnreadable => 'Impossible de lire la session.';
 }

@@ -132,5 +132,13 @@
   "retryAction": "Réessayer",
   "@retryAction": {
     "description": "Retry button"
+  },
+  "signInStart": "Se connecter",
+  "@signInStart": {
+    "description": "Start screen button that opens sign-in (US-GFT-45)"
+  },
+  "sessionUnreadable": "Impossible de lire la session.",
+  "@sessionUnreadable": {
+    "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"
   }
 }
