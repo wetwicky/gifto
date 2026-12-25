@@ -64,7 +64,7 @@ public sealed class DisplayNameTests
     [Fact]
     public void AFamilyEmoji_CountsAsOneCharacter()
     {
-        var fifty = string.Concat(Enumerable.Repeat("a", 46)) + " " + Family;
+        var fifty = string.Concat(Enumerable.Repeat("a", 48)) + " " + Family;
         Assert.Equal(50, new StringInfo(fifty).LengthInTextElements);
         Assert.True(DisplayName.Normalize(fifty).IsValid);
 
