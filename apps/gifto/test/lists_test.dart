@@ -230,6 +230,22 @@ void main() {
       },
     );
 
+    testWidgets(
+      'onboarding_required on the lists applies the US-GFT-05 routing',
+      (tester) async {
+        me.onboardingRequiredAfterFirstLoad = true;
+        lists.loads.add(const ListsLoadOnboardingRequired());
+        await pumpApp(tester);
+
+        expect(location(tester), '/inscription/finaliser');
+        expect(
+          find.text('Impossible de charger tes listes. Réessaie.'),
+          findsNothing,
+        );
+        expect(find.text('Réessayer'), findsNothing);
+      },
+    );
+
     testWidgets('offline with cached lists shows them read-only', (
       tester,
     ) async {
@@ -662,11 +678,23 @@ class _FakeMe implements MeClient {
   bool onboardingRequired = false;
 
   @override
-  Future<MeLoadOutcome> get(String idToken) async => onboardingRequired
-      ? const MeLoadOnboardingRequired()
-      : MeLoaded(
-          MeProfile(id: 'abc', email: _email, displayName: name, etag: '"v1"'),
-        );
+  bool onboardingRequiredAfterFirstLoad = false;
+  var loads = 0;
+
+  @override
+  Future<MeLoadOutcome> get(String idToken) async {
+    loads++;
+    return onboardingRequired || (onboardingRequiredAfterFirstLoad && loads > 1)
+        ? const MeLoadOnboardingRequired()
+        : MeLoaded(
+            MeProfile(
+              id: 'abc',
+              email: _email,
+              displayName: name,
+              etag: '"v1"',
+            ),
+          );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
