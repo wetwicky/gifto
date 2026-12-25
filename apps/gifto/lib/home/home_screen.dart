@@ -44,6 +44,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _reloadIfSignedIn() {
+    // Offline, a reload can only fail and would replace the cached lists
+    // and profile; coming back online reloads them (design §6.6).
+    if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
     if (_signedIn && mounted) {
       unawaited(ref.read(meProfileProvider.notifier).reload());
       if (ref.read(myListsProvider).hasValue) {
