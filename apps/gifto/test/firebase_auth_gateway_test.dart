@@ -68,6 +68,94 @@ void main() {
     });
   });
 
+  group('signIn', () {
+    test('signs in with the email and password, reloads, and reports a '
+        'verified email', () async {
+      final user = _FakeUser(verifiedAfterReload: true);
+      auth.signedIn = user;
+
+      final outcome = await gateway.signIn(
+        email: 'marie@example.com',
+        password: 'correct horse battery',
+      );
+
+      expect(outcome, SignInOutcome.signedInVerified);
+      expect(auth.signedInWith, ('marie@example.com', 'correct horse battery'));
+      expect(user.reloads, 1);
+    });
+
+    test('reports an email that is not verified yet', () async {
+      auth.signedIn = _FakeUser();
+
+      final outcome = await gateway.signIn(
+        email: 'marie@example.com',
+        password: 'correct horse battery',
+      );
+
+      expect(outcome, SignInOutcome.signedInUnverified);
+    });
+
+    test('when the reload fails, falls back to the cached flag', () async {
+      auth.signedIn = _FakeUser(
+        reloadError: FirebaseAuthException(code: 'network-request-failed'),
+      );
+
+      expect(
+        await gateway.signIn(email: 'a@example.test', password: 'x'),
+        SignInOutcome.signedInUnverified,
+      );
+    });
+
+    const codes = {
+      'invalid-credential': SignInOutcome.invalidCredentials,
+      'INVALID_LOGIN_CREDENTIALS': SignInOutcome.invalidCredentials,
+      'wrong-password': SignInOutcome.invalidCredentials,
+      'user-not-found': SignInOutcome.invalidCredentials,
+      'user-disabled': SignInOutcome.invalidCredentials,
+      'invalid-email': SignInOutcome.invalidEmail,
+      'too-many-requests': SignInOutcome.tooManyRequests,
+      'network-request-failed': SignInOutcome.networkFailed,
+      'operation-not-allowed': SignInOutcome.failed,
+      'internal-error': SignInOutcome.failed,
+    };
+    codes.forEach((code, expected) {
+      test('maps $code to ${expected.name}', () async {
+        auth.signInError = FirebaseAuthException(code: code);
+
+        final outcome = await gateway.signIn(
+          email: 'a@example.test',
+          password: 'x',
+        );
+
+        expect(outcome, expected);
+      });
+    });
+
+    test('maps an error that is not from Firebase to failed', () async {
+      auth.signInError = StateError('channel closed');
+
+      expect(
+        await gateway.signIn(email: 'a@example.test', password: 'x'),
+        SignInOutcome.failed,
+      );
+    });
+  });
+
+  group('resendVerificationEmail', () {
+    test('sends the verification email again to the signed-in user', () async {
+      final user = _FakeUser();
+      auth.currentUser = user;
+
+      await gateway.resendVerificationEmail();
+
+      expect(user.verificationEmails, 1);
+    });
+
+    test('without a signed-in user it throws', () async {
+      expect(gateway.resendVerificationEmail(), throwsStateError);
+    });
+  });
+
   group('createAccount', () {
     test('creates the account and sends the verification email', () async {
       final user = _FakeUser();
@@ -114,6 +202,9 @@ class _FakeAuth implements FirebaseAuth {
   _FakeUser? created;
   FirebaseAuthException? createError;
   String? createdWith;
+  _FakeUser? signedIn;
+  Object? signInError;
+  (String, String)? signedInWith;
   Stream<_FakeUser?> states = const Stream.empty();
   var signOuts = 0;
 
@@ -122,6 +213,20 @@ class _FakeAuth implements FirebaseAuth {
 
   @override
   Future<void> signOut() async => signOuts++;
+
+  @override
+  Future<UserCredential> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final error = signInError;
+    if (error != null) {
+      throw error;
+    }
+    signedInWith = (email, password);
+    currentUser = signedIn;
+    return _FakeCredential(signedIn);
+  }
 
   @override
   Future<UserCredential> createUserWithEmailAndPassword({
@@ -160,7 +265,10 @@ class _FakeUser implements User {
     this.token = 'token',
     this.verifiedAfterReload = false,
     this.email,
+    this.reloadError,
   });
+
+  final Object? reloadError;
 
   @override
   final String? email;
@@ -177,6 +285,10 @@ class _FakeUser implements User {
 
   @override
   Future<void> reload() async {
+    final error = reloadError;
+    if (error != null) {
+      throw error;
+    }
     reloads++;
     _emailVerified = verifiedAfterReload;
   }
