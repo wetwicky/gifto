@@ -7,6 +7,7 @@ git_push.sh
 lib/api.dart
 lib/api/health_api.dart
 lib/api/onboarding_api.dart
+lib/api/profile_api.dart
 lib/api_client.dart
 lib/api_exception.dart
 lib/api_helper.dart
@@ -15,6 +16,8 @@ lib/auth/authentication.dart
 lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
+lib/model/me_response.dart
 lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
+lib/model/update_me_request.dart
 pubspec.yaml

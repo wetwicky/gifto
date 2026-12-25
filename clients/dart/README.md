@@ -59,12 +59,16 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
+*ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
+*ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
 
 
 ## Documentation For Models
 
+ - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [UpdateMeRequest](doc//UpdateMeRequest.md)
 
 
 ## Documentation For Authorization
