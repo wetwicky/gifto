@@ -54,7 +54,11 @@ void main() {
     );
 
     test('letters, punctuation, emoji and joiners are allowed', () {
-      for (final raw in ['Zo\u00E9 $family', 'O\u2019Neil-Roy', '\u674E\u96F7']) {
+      for (final raw in [
+        'Zo\u00E9 $family',
+        'O\u2019Neil-Roy',
+        '\u674E\u96F7',
+      ]) {
         expect(checkListName(raw), isA<ListNameValid>(), reason: raw);
       }
     });
