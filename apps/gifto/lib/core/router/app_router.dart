@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/home/home_screen.dart';
+import 'package:gifto/profile/display_name_screen.dart';
 import 'package:gifto/sign_in/sign_in_screen.dart';
 import 'package:gifto/sign_up/account_step_screen.dart';
 import 'package:gifto/sign_up/finish_sign_up_screen.dart';
@@ -17,6 +18,7 @@ const _accountRoute = '/inscription/compte';
 const _verifyRoute = '/inscription/verification';
 const _finishRoute = '/inscription/finaliser';
 const _signUpPrefix = '/inscription/';
+const _displayNameRoute = '/profil/nom';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final startedBySignOut = ref.watch(startedBySignOutProvider);
@@ -25,6 +27,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     overridePlatformDefaultLocation: startedBySignOut,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: _displayNameRoute,
+        builder: (context, state) => const DisplayNameScreen(),
+      ),
       GoRoute(
         path: '/connexion',
         builder: (context, state) => const SignInScreen(),
@@ -50,6 +56,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final path = state.uri.path;
       final draft = ref.read(signUpDraftProvider);
+      if (path == _displayNameRoute) {
+        final session = ref.read(signedInUserProvider);
+        final signedOut =
+            session is AsyncData<SignedInUser?> && session.value == null ||
+            session is AsyncError<SignedInUser?>;
+        return signedOut ? '/' : null;
+      }
       if (!path.startsWith(_signUpPrefix)) {
         return null;
       }

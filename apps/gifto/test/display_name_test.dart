@@ -41,7 +41,13 @@ void main() {
       SessionScope(
         overrides: [
           healthProbeProvider.overrideWith((ref) {}),
-          offlineStatusProvider.overrideWith(() => status),
+          offlineStatusProvider.overrideWith(() {
+            if (status.used) {
+              status = _Status(status.initial);
+            }
+            status.used = true;
+            return status;
+          }),
           ageBlockStoreProvider.overrideWithValue(_NoBlock()),
           legalVersionsSourceProvider.overrideWithValue(_Versions()),
           authGatewayProvider.overrideWithValue(auth),
@@ -76,7 +82,9 @@ void main() {
   }
 
   group('US-GFT-05 home', () {
-    testWidgets('shows the display name and a way to change it', (tester) async {
+    testWidgets('shows the display name and a way to change it', (
+      tester,
+    ) async {
       me.loads.add(MeLoaded(_profile('Marie')));
       await pumpApp(tester);
 
@@ -86,18 +94,21 @@ void main() {
       expect(me.getTokens, ['fresh-token']);
     });
 
-    testWidgets('without a display name, offers to add one and keeps the email', (
+    testWidgets(
+      'without a display name, offers to add one and keeps the email',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile(null)));
+        await pumpApp(tester);
+
+        expect(find.text('Aucun nom affiché'), findsOneWidget);
+        expect(find.text('Ajouter un nom'), findsOneWidget);
+        expect(find.text(_homeAccount), findsOneWidget);
+      },
+    );
+
+    testWidgets('keeps the profile in memory between visits to home', (
       tester,
     ) async {
-      me.loads.add(MeLoaded(_profile(null)));
-      await pumpApp(tester);
-
-      expect(find.text('Aucun nom affiché'), findsOneWidget);
-      expect(find.text('Ajouter un nom'), findsOneWidget);
-      expect(find.text(_homeAccount), findsOneWidget);
-    });
-
-    testWidgets('keeps the profile in memory between visits to home', (tester) async {
       me.loads.add(MeLoaded(_profile('Marie')));
       await pumpApp(tester);
       await openEditor(tester, 'Modifier le nom');
@@ -112,7 +123,10 @@ void main() {
       me.loads.addAll([const MeLoadFailed(), MeLoaded(_profile('Marie'))]);
       await pumpApp(tester);
 
-      expect(find.text('Impossible de charger ton profil. Réessaie.'), findsOneWidget);
+      expect(
+        find.text('Impossible de charger ton profil. Réessaie.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
 
@@ -141,11 +155,17 @@ void main() {
         find.widgetWithText(TextButton, 'Modifier le nom'),
       );
       expect(edit.onPressed, isNull);
-      expect(find.text('Hors ligne : le nom ne peut pas être modifié.'), findsOneWidget);
+      expect(
+        find.text('Hors ligne : le nom ne peut pas être modifié.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('coming back online reloads the profile', (tester) async {
-      me.loads.addAll([MeLoaded(_profile('Marie')), MeLoaded(_profile('Lucie'))]);
+      me.loads.addAll([
+        MeLoaded(_profile('Marie')),
+        MeLoaded(_profile('Lucie')),
+      ]);
       await pumpApp(tester);
       status.set(OfflineStatus.offline);
       await tester.pumpAndSettle();
@@ -157,86 +177,111 @@ void main() {
       expect(me.getTokens, hasLength(2));
     });
 
-    testWidgets('offline with nothing cached says the profile cannot be loaded', (
-      tester,
-    ) async {
-      status = _Status(OfflineStatus.offline);
-      me.loads.add(const MeLoadFailed());
-      await pumpApp(tester);
+    testWidgets(
+      'offline with nothing cached says the profile cannot be loaded',
+      (tester) async {
+        status = _Status(OfflineStatus.offline);
+        me.loads.add(const MeLoadFailed());
+        await pumpApp(tester);
 
-      expect(find.text('Impossible de charger ton profil. Réessaie.'), findsOneWidget);
-      expect(find.text(_homeAccount), findsOneWidget);
-      expect(find.text(_signOut), findsOneWidget);
-    });
+        expect(
+          find.text('Impossible de charger ton profil. Réessaie.'),
+          findsOneWidget,
+        );
+        expect(find.text(_homeAccount), findsOneWidget);
+        expect(find.text(_signOut), findsOneWidget);
+      },
+    );
 
-    testWidgets('after signing out, the next person does not see the previous name', (
-      tester,
-    ) async {
-      me.loads.addAll([MeLoaded(_profile('Marie')), MeLoaded(_profile('Lucie'))]);
-      await pumpApp(tester);
-      expect(find.text('Nom affiché : Marie'), findsOneWidget);
+    testWidgets(
+      'after signing out, the next person does not see the previous name',
+      (tester) async {
+        me.loads.addAll([
+          MeLoaded(_profile('Marie')),
+          MeLoaded(_profile('Lucie')),
+        ]);
+        await pumpApp(tester);
+        expect(find.text('Nom affiché : Marie'), findsOneWidget);
 
-      await tester.tap(find.text(_signOut));
-      await tester.pumpAndSettle();
-      auth.signInAs('lucie@example.com');
-      await tester.pumpAndSettle();
+        await tester.tap(find.text(_signOut));
+        await tester.pumpAndSettle();
+        auth.signInAs('lucie@example.com');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Nom affiché : Marie'), findsNothing);
-      expect(find.text('Nom affiché : Lucie'), findsOneWidget);
-    });
+        expect(find.text('Nom affiché : Marie'), findsNothing);
+        expect(find.text('Nom affiché : Lucie'), findsOneWidget);
+      },
+    );
   });
 
   group('US-GFT-05 edit the display name', () {
-    testWidgets('saves the trimmed name with the loaded ETag and shows it on home', (
+    testWidgets(
+      'saves the trimmed name with the loaded ETag and shows it on home',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile('Marie')));
+        me.saves.add(MeSaved(_profile('Lucie Roy', etag: '"v2"')));
+        await pumpApp(tester);
+        await openEditor(tester, 'Modifier le nom');
+
+        expect(location(tester), '/profil/nom');
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('displayName')))
+              .controller!
+              .text,
+          'Marie',
+        );
+        await type(tester, '  Lucie Roy ');
+        expect(find.text('9/50'), findsOneWidget);
+        await save(tester);
+
+        expect(me.updates, [(ifMatch: '"v1"', displayName: 'Lucie Roy')]);
+        expect(location(tester), '/');
+        expect(find.text('Nom affiché : Lucie Roy'), findsOneWidget);
+        expect(find.text('Nom affiché enregistré.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('adding a first name starts from an empty field', (
       tester,
     ) async {
-      me.loads.add(MeLoaded(_profile('Marie')));
-      me.saves.add(MeSaved(_profile('Lucie Roy', etag: '"v2"')));
-      await pumpApp(tester);
-      await openEditor(tester, 'Modifier le nom');
-
-      expect(location(tester), '/profil/nom');
-      expect(
-        tester.widget<TextField>(find.byKey(const Key('displayName'))).controller!.text,
-        'Marie',
-      );
-      await type(tester, '  Lucie Roy ');
-      expect(find.text('9/50'), findsOneWidget);
-      await save(tester);
-
-      expect(me.updates, [(ifMatch: '"v1"', displayName: 'Lucie Roy')]);
-      expect(location(tester), '/');
-      expect(find.text('Nom affiché : Lucie Roy'), findsOneWidget);
-      expect(find.text('Nom affiché enregistré.'), findsOneWidget);
-    });
-
-    testWidgets('adding a first name starts from an empty field', (tester) async {
       me.loads.add(MeLoaded(_profile(null)));
       await pumpApp(tester);
       await openEditor(tester, 'Ajouter un nom');
 
       expect(
-        tester.widget<TextField>(find.byKey(const Key('displayName'))).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const Key('displayName')))
+            .controller!
+            .text,
         '',
       );
     });
 
-    testWidgets('client checks refuse a name without calling the API', (tester) async {
+    testWidgets('client checks refuse a name without calling the API', (
+      tester,
+    ) async {
       me.loads.add(MeLoaded(_profile(null)));
       await pumpApp(tester);
       await openEditor(tester, 'Ajouter un nom');
 
       await type(tester, 'a' * 51);
       await save(tester);
-      expect(find.text('Le nom affiché doit avoir au plus 50 caractères.'), findsOneWidget);
+      expect(
+        find.text('Le nom affiché doit avoir au plus 50 caractères.'),
+        findsOneWidget,
+      );
 
       await type(tester, '   ');
       await save(tester);
       expect(find.text('Entre un nom affiché.'), findsOneWidget);
 
-      await type(tester, 'Ma\nrie');
+      await type(tester, 'Marie\u202E');
       await save(tester);
-      expect(find.text('Ce nom contient des caractères qui ne sont pas permis.'), findsOneWidget);
+      expect(
+        find.text('Ce nom contient des caractères qui ne sont pas permis.'),
+        findsOneWidget,
+      );
 
       expect(me.updates, isEmpty);
     });
@@ -261,24 +306,40 @@ void main() {
       await openEditor(tester, 'Modifier le nom');
       await save(tester);
 
-      expect(find.text('Ce nom contient des caractères qui ne sont pas permis.'), findsOneWidget);
+      expect(
+        find.text('Ce nom contient des caractères qui ne sont pas permis.'),
+        findsOneWidget,
+      );
       expect(location(tester), '/profil/nom');
     });
 
-    testWidgets('412 reloads the stored name and asks to check it', (tester) async {
-      me.loads.addAll([MeLoaded(_profile('Marie')), MeLoaded(_profile('Lucie', etag: '"v3"'))]);
-      me.saves.addAll([const MeSaveConflict(), MeSaved(_profile('Anne', etag: '"v4"'))]);
+    testWidgets('412 reloads the stored name and asks to check it', (
+      tester,
+    ) async {
+      me.loads.addAll([
+        MeLoaded(_profile('Marie')),
+        MeLoaded(_profile('Lucie', etag: '"v3"')),
+      ]);
+      me.saves.addAll([
+        const MeSaveConflict(),
+        MeSaved(_profile('Anne', etag: '"v4"')),
+      ]);
       await pumpApp(tester);
       await openEditor(tester, 'Modifier le nom');
       await type(tester, 'Anne');
       await save(tester);
 
       expect(
-        find.text('Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.'),
+        find.text(
+          'Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.',
+        ),
         findsOneWidget,
       );
       expect(
-        tester.widget<TextField>(find.byKey(const Key('displayName'))).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const Key('displayName')))
+            .controller!
+            .text,
         'Lucie',
       );
 
@@ -295,7 +356,10 @@ void main() {
 
       await tester.tap(find.byKey(const Key('saveDisplayName')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('saveDisplayName')), warnIfMissed: false);
+      await tester.tap(
+        find.byKey(const Key('saveDisplayName')),
+        warnIfMissed: false,
+      );
       await tester.pump();
       me.holdSave!.complete();
       await tester.pumpAndSettle();
@@ -303,7 +367,9 @@ void main() {
       expect(me.updates, hasLength(1));
     });
 
-    testWidgets('a save that gets no response keeps the typed text', (tester) async {
+    testWidgets('a save that gets no response keeps the typed text', (
+      tester,
+    ) async {
       me.loads.add(MeLoaded(_profile('Marie')));
       me.saves.add(const MeSaveFailed());
       await pumpApp(tester);
@@ -311,15 +377,26 @@ void main() {
       await type(tester, 'Lucie');
       await save(tester);
 
-      expect(find.text("Le nom n'a pas été enregistré. Réessaie."), findsOneWidget);
       expect(
-        tester.widget<TextField>(find.byKey(const Key('displayName'))).controller!.text,
+        find.text("Le nom n'a pas été enregistré. Réessaie."),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('displayName')))
+            .controller!
+            .text,
         'Lucie',
       );
     });
 
-    testWidgets('403 onboarding_required on save goes back to home', (tester) async {
-      me.loads.addAll([MeLoaded(_profile('Marie')), const MeLoadOnboardingRequired()]);
+    testWidgets('403 onboarding_required on save goes back to home', (
+      tester,
+    ) async {
+      me.loads.addAll([
+        MeLoaded(_profile('Marie')),
+        const MeLoadOnboardingRequired(),
+      ]);
       me.saves.add(const MeSaveOnboardingRequired());
       await pumpApp(tester);
       await openEditor(tester, 'Modifier le nom');
@@ -351,26 +428,32 @@ void main() {
   });
 
   group('US-GFT-05 onboarding_required', () {
-    testWidgets('a verified password account finishes its sign-up, then sees home', (
+    testWidgets(
+      'a verified password account finishes its sign-up, then sees home',
+      (tester) async {
+        me.loads.addAll([
+          const MeLoadOnboardingRequired(),
+          MeLoaded(_profile(null)),
+        ]);
+        await pumpApp(tester);
+
+        expect(location(tester), '/inscription/finaliser');
+        expect(find.text(_finishTitle), findsOneWidget);
+
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Continuer'));
+        await tester.pumpAndSettle();
+
+        expect(location(tester), '/');
+        expect(find.text('Aucun nom affiché'), findsOneWidget);
+        expect(me.getTokens, hasLength(2));
+      },
+    );
+
+    testWidgets('an unverified email goes to the verification screen', (
       tester,
     ) async {
-      me.loads.addAll([const MeLoadOnboardingRequired(), MeLoaded(_profile(null))]);
-      await pumpApp(tester);
-
-      expect(location(tester), '/inscription/finaliser');
-      expect(find.text(_finishTitle), findsOneWidget);
-
-      await tester.tap(find.byType(CheckboxListTile));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Continuer'));
-      await tester.pumpAndSettle();
-
-      expect(location(tester), '/');
-      expect(find.text('Aucun nom affiché'), findsOneWidget);
-      expect(me.getTokens, hasLength(2));
-    });
-
-    testWidgets('an unverified email goes to the verification screen', (tester) async {
       auth.emailVerified = false;
       me.loads.add(const MeLoadOnboardingRequired());
       await pumpApp(tester);
@@ -389,25 +472,29 @@ void main() {
       expect(find.text(_signOut), findsOneWidget);
     });
 
-    testWidgets('a second onboarding_required in a row shows retry instead of looping', (
-      tester,
-    ) async {
-      me.loads.addAll([
-        const MeLoadOnboardingRequired(),
-        const MeLoadOnboardingRequired(),
-      ]);
-      onboarding.outcome = OnboardingOutcome.alreadyExists;
-      await pumpApp(tester);
-      expect(location(tester), '/inscription/finaliser');
+    testWidgets(
+      'a second onboarding_required in a row shows retry instead of looping',
+      (tester) async {
+        me.loads.addAll([
+          const MeLoadOnboardingRequired(),
+          const MeLoadOnboardingRequired(),
+        ]);
+        onboarding.outcome = OnboardingOutcome.alreadyExists;
+        await pumpApp(tester);
+        expect(location(tester), '/inscription/finaliser');
 
-      await tester.tap(find.byType(CheckboxListTile));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Continuer'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Continuer'));
+        await tester.pumpAndSettle();
 
-      expect(location(tester), '/');
-      expect(find.text('Impossible de charger ton profil. Réessaie.'), findsOneWidget);
-    });
+        expect(location(tester), '/');
+        expect(
+          find.text('Impossible de charger ton profil. Réessaie.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
 
@@ -507,12 +594,13 @@ class _NoBlock implements AgeBlockStore {
 }
 
 class _Status extends OfflineStatusController {
-  _Status(this._initial);
+  _Status(this.initial);
 
-  final OfflineStatus _initial;
+  final OfflineStatus initial;
+  bool used = false;
 
   @override
-  OfflineStatus build() => _initial;
+  OfflineStatus build() => initial;
 
   void set(OfflineStatus status) => state = status;
 }

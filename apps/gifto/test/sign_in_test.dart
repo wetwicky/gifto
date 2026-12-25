@@ -707,6 +707,11 @@ class _FakeAuthGateway implements AuthGateway {
   }
 
   @override
+  Future<SessionAccount?> currentAccount() async => _user == null
+      ? null
+      : const SessionAccount(emailVerified: true, providerIds: {'password'});
+
+  @override
   Future<CreateAccountOutcome> createAccount({
     required String email,
     required String password,

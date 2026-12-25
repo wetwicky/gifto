@@ -33,11 +33,24 @@ void main() {
       expect(checkDisplayName('   '), isA<DisplayNameRequired>());
     });
 
-    test('line breaks, tabs and bidi overrides are refused, even at the edges', () {
-      for (final raw in ['Ma\nrie', 'Marie\t', '\tMarie', 'Marie\u202E', 'Marie\u2028']) {
-        expect(checkDisplayName(raw), isA<DisplayNameInvalidCharacters>(), reason: raw.codeUnits.toString());
-      }
-    });
+    test(
+      'line breaks, tabs and bidi overrides are refused, even at the edges',
+      () {
+        for (final raw in [
+          'Ma\nrie',
+          'Marie\t',
+          '\tMarie',
+          'Marie\u202E',
+          'Marie\u2028',
+        ]) {
+          expect(
+            checkDisplayName(raw),
+            isA<DisplayNameInvalidCharacters>(),
+            reason: raw.codeUnits.toString(),
+          );
+        }
+      },
+    );
 
     test('letters, punctuation, emoji and joiners are allowed', () {
       for (final raw in ['Zoé $family', 'O’Neil-Roy', '李雷', 'Ann\u200CMarie']) {
