@@ -483,6 +483,31 @@ void main() {
       expect(fieldText(tester), 'No\u00EBl');
     });
 
+    testWidgets('offline, the keyboard done action creates nothing', (
+      tester,
+    ) async {
+      lists.creates.add(ListWritten(_anniv));
+      await pumpApp(tester);
+      await openCreate(tester);
+      await type(tester, 'Anniversaire');
+
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('submitListName')))
+            .onPressed,
+        isNull,
+      );
+      await tester.showKeyboard(find.byKey(const Key('listName')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(lists.created, isEmpty);
+      expect(location(tester), '/listes/nouvelle');
+      expect(fieldText(tester), 'Anniversaire');
+    });
+
     testWidgets('cancel goes back to the lists without creating', (
       tester,
     ) async {
@@ -602,6 +627,24 @@ void main() {
       expect(location(tester), '/');
       expect(find.text("Cette liste n'est plus disponible."), findsOneWidget);
       expect(shownNames(tester), ['Anniversaire']);
+    });
+
+    testWidgets('offline, the keyboard done action renames nothing', (
+      tester,
+    ) async {
+      lists.renames.add(ListWritten(_list('l-noel', 'Fêtes')));
+      await pumpApp(tester);
+      await openRename(tester, _noel);
+      await type(tester, 'Fêtes');
+
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      await tester.showKeyboard(find.byKey(const Key('listName')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(lists.renamed, isEmpty);
+      expect(location(tester), '/listes/l-noel/renommer');
     });
 
     testWidgets('a deep link to a list that is not loaded goes to /', (
