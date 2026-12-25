@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 const _email = 'marie@example.com';
 const _signIn = 'Se connecter';
 const _password = 'correct horse battery';
+const _inboxTitle = 'Vérifie ta boîte courriel';
 const _ageQuestion = 'Quel est ton mois et ton année de naissance?';
 const _signUp = 'Créer un compte';
 const _signOut = 'Se déconnecter';
@@ -380,6 +381,256 @@ void main() {
 
       expect(find.byKey(const Key('password')), findsOneWidget);
       expect(find.widgetWithText(AppBar, _signIn), findsOneWidget);
+    });
+  });
+
+  group('US-GFT-45 unfinished email sign-up resumed by signing in', () {
+    const finishTitle = 'Termine la création de ton compte';
+    const finishBody =
+        'Ton adresse courriel est confirmée. Accepte la politique et les '
+        'conditions pour terminer.';
+
+    Future<void> signInUnverified(WidgetTester tester) async {
+      auth.signInOutcome = SignInOutcome.signedInUnverified;
+      await openSignIn(tester);
+      await fill(tester, _email, _password);
+      await submitSignIn(tester);
+    }
+
+    Future<void> verify(WidgetTester tester) async {
+      auth.verified = true;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> acceptAndContinue(WidgetTester tester) async {
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> goTo(WidgetTester tester, String location) async {
+      container(tester).read(routerProvider).go(location);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an unverified email can sign in and lands on « Vérifie ta '
+        'boîte courriel », with « Se déconnecter »', (tester) async {
+      await signInUnverified(tester);
+
+      expect(find.text(_inboxTitle), findsOneWidget);
+      expect(find.text(_ageQuestion), findsNothing);
+      expect(find.text(_signOut), findsOneWidget);
+      expect(find.text('Renvoyer le courriel'), findsOneWidget);
+
+      await tester.tap(find.text(_signOut));
+      await tester.pumpAndSettle();
+
+      expect(auth.signOuts, 1);
+      expect(find.byKey(const Key('signInStart')), findsOneWidget);
+      expect(find.textContaining(_email), findsNothing);
+    });
+
+    testWidgets('« Renvoyer le courriel » sends it again, then waits 60 s', (
+      tester,
+    ) async {
+      await signInUnverified(tester);
+
+      await tester.tap(find.text('Renvoyer le courriel'));
+      await tester.pumpAndSettle();
+      expect(auth.resends, 1);
+      final button = tester.widget<ButtonStyleButton>(
+        find.ancestor(
+          of: find.text('Renvoyer le courriel'),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        ),
+      );
+      expect(button.onPressed, isNull);
+
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Renvoyer le courriel'));
+      await tester.pumpAndSettle();
+      expect(auth.resends, 2);
+    });
+
+    testWidgets('a failed resend says so', (tester) async {
+      await signInUnverified(tester);
+      auth.resendError = StateError('throttled');
+
+      await tester.tap(find.text('Renvoyer le courriel'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('L\'envoi n\'a pas abouti. Réessaie plus tard.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('once verified with no draft, « Termine la création de ton '
+        'compte » asks the legal acceptance, not the age', (tester) async {
+      await signInUnverified(tester);
+      await verify(tester);
+
+      expect(find.text(finishTitle), findsOneWidget);
+      expect(find.text(finishBody), findsOneWidget);
+      expect(find.byType(Checkbox), findsOneWidget);
+      expect(find.text(_ageQuestion), findsNothing);
+      expect(find.text(_signOut), findsOneWidget);
+      expect(onboarding.calls, isEmpty);
+    });
+
+    testWidgets('accepting creates the profile with the attestation and the '
+        'versions shown, then opens home', (tester) async {
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await acceptAndContinue(tester);
+
+      expect(onboarding.calls, [
+        (
+          idToken: 'fresh-token',
+          ageAttested14Plus: true,
+          termsVersion: 'v-test-1',
+          privacyVersion: 'v-test-1',
+        ),
+      ]);
+      expect(find.text(_homeAccount), findsOneWidget);
+      expect(find.text(_signOut), findsOneWidget);
+    });
+
+    testWidgets('« Continuer » waits for the checkbox', (tester) async {
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+
+      expect(onboarding.calls, isEmpty);
+      expect(find.text(finishTitle), findsOneWidget);
+    });
+
+    testWidgets('when the profile already exists (409 profile_exists), home '
+        'opens', (tester) async {
+      onboarding.outcomes = [OnboardingOutcome.alreadyExists];
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await acceptAndContinue(tester);
+
+      expect(find.text(_homeAccount), findsOneWidget);
+    });
+
+    testWidgets('outdated versions are loaded again and accepted again', (
+      tester,
+    ) async {
+      onboarding.outcomes = [OnboardingOutcome.legalOutdated];
+      await signInUnverified(tester);
+      await verify(tester);
+      final fetches = versions.fetches;
+
+      await acceptAndContinue(tester);
+
+      expect(find.text(finishTitle), findsOneWidget);
+      expect(versions.fetches, fetches + 1);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+
+      await acceptAndContinue(tester);
+      expect(onboarding.calls, hasLength(2));
+      expect(find.text(_homeAccount), findsOneWidget);
+    });
+
+    testWidgets('403 email_unverified goes back to the verification screen', (
+      tester,
+    ) async {
+      onboarding.outcomes = [OnboardingOutcome.emailUnverified];
+      await signInUnverified(tester);
+      await verify(tester);
+      auth.verified = false;
+
+      await acceptAndContinue(tester);
+
+      expect(find.text(_inboxTitle), findsOneWidget);
+    });
+
+    testWidgets('401 signs out', (tester) async {
+      onboarding.outcomes = [OnboardingOutcome.unauthorized];
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await acceptAndContinue(tester);
+
+      expect(auth.signOuts, 1);
+      expect(find.byKey(const Key('signInStart')), findsOneWidget);
+    });
+
+    testWidgets('a failed profile creation says so and can be retried', (
+      tester,
+    ) async {
+      onboarding.outcomes = [OnboardingOutcome.failed];
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await acceptAndContinue(tester);
+
+      expect(
+        find.text('La création du compte n\'a pas abouti. Réessaie.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      expect(onboarding.calls, hasLength(2));
+      expect(find.text(_homeAccount), findsOneWidget);
+    });
+
+    testWidgets('« Se déconnecter » on the finish screen returns to the '
+        'start screen', (tester) async {
+      await signInUnverified(tester);
+      await verify(tester);
+
+      await tester.tap(find.text(_signOut));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('signInStart')), findsOneWidget);
+    });
+
+    testWidgets('/inscription/verification with a signed-in user and an '
+        'empty draft stays there; signed out, it goes to the age screen', (
+      tester,
+    ) async {
+      auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
+      await pumpApp(tester);
+      await goTo(tester, '/inscription/verification');
+      expect(find.text(_inboxTitle), findsOneWidget);
+
+      auth = _FakeAuthGateway();
+      await pumpApp(tester);
+      await goTo(tester, '/inscription/verification');
+      expect(find.text(_ageQuestion), findsOneWidget);
+      expect(find.text(_inboxTitle), findsNothing);
+    });
+
+    testWidgets('/inscription/finaliser signed out goes to the start screen; '
+        'signed in, it opens even with an empty draft', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '/inscription/finaliser');
+      expect(find.byKey(const Key('signInStart')), findsOneWidget);
+      expect(find.text(finishTitle), findsNothing);
+
+      auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
+      await pumpApp(tester);
+      await goTo(tester, '/inscription/finaliser');
+      expect(find.text(finishTitle), findsOneWidget);
+    });
+
+    testWidgets('/connexion opened while signed in with an unverified email '
+        'ends on the verification screen', (tester) async {
+      auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
+      await pumpApp(tester);
+      await goTo(tester, '/connexion');
+
+      expect(find.text(_inboxTitle), findsOneWidget);
     });
   });
 }
