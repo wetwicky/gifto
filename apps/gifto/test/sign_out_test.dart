@@ -63,6 +63,7 @@ void main() {
       expect(find.textContaining(_email), findsNothing);
       expect(find.text(_signOut), findsNothing);
       expect(find.text(_signUp), findsOneWidget);
+      expect(find.text('Se connecter'), findsOneWidget);
     });
 
     testWidgets('signing out drops everything the app kept in memory', (
@@ -93,13 +94,13 @@ void main() {
       expect(find.text(_ageQuestion), findsNothing);
     });
 
-    testWidgets('a person who is not signed in is offered sign-up only', (
-      tester,
-    ) async {
+    testWidgets('a person who is not signed in is offered sign-in and '
+        'sign-up', (tester) async {
       auth = _FakeAuthGateway(null);
       await pumpApp(tester);
 
       expect(find.text(_signUp), findsOneWidget);
+      expect(find.text('Se connecter'), findsOneWidget);
       expect(find.text(_signOut), findsNothing);
     });
   });
