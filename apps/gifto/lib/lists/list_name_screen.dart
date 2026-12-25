@@ -76,7 +76,7 @@ class _ListNameScreenState extends ConsumerState<ListNameScreen> {
   }
 
   Future<void> _submit() async {
-    if (_saving) {
+    if (_saving || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
     final l10n = AppLocalizations.of(context);
