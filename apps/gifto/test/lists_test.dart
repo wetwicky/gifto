@@ -69,6 +69,20 @@ void main() {
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
 
+  Future<void> resume(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
   String location(WidgetTester tester) =>
       container(tester).read(routerProvider).state.uri.path;
 
@@ -245,6 +259,28 @@ void main() {
             )
             .onPressed,
         isNull,
+      );
+    });
+
+    testWidgets('resuming while offline keeps the cached lists read-only', (
+      tester,
+    ) async {
+      lists.loads.add(ListsLoaded([_noel, _anniv]));
+      await pumpApp(tester);
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      lists.loads.add(const ListsLoadFailed());
+
+      await resume(tester);
+
+      expect(shownNames(tester), ['No\u00EBl', 'Anniversaire']);
+      expect(
+        find.text('Hors ligne : tes listes ne peuvent pas être modifiées.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Impossible de charger tes listes. Réessaie.'),
+        findsNothing,
       );
     });
 
