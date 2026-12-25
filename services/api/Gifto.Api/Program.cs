@@ -89,6 +89,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOnboarding();
+app.MapMe();
 
 app.Run();
 

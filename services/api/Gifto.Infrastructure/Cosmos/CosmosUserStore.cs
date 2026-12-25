@@ -45,6 +45,39 @@ public sealed class CosmosUserStore : IUserStore, IDisposable
         }
     }
 
+    public async Task<StoredUser?> FindAsync(string id, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        try
+        {
+            var response = await container.ReadItemAsync<UserDocument>(id, new PartitionKey(id), cancellationToken: cancellationToken);
+            return new StoredUser(response.Resource, response.ETag);
+        }
+        catch (CosmosException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    public async Task<StoredUser?> TryReplaceAsync(UserDocument user, string ifMatchETag, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        try
+        {
+            var response = await container.ReplaceItemAsync(
+                user,
+                user.Id,
+                new PartitionKey(user.Id),
+                new ItemRequestOptions { IfMatchEtag = ifMatchETag },
+                cancellationToken);
+            return new StoredUser(response.Resource, response.ETag);
+        }
+        catch (CosmosException exception) when (exception.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            return null;
+        }
+    }
+
     public void Dispose()
     {
         if (_client.IsValueCreated)
