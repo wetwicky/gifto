@@ -122,5 +122,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInStart => 'Se connecter';
 
   @override
+  String get signInTitle => 'Se connecter';
+
+  @override
+  String get signInAction => 'Se connecter';
+
+  @override
+  String get signInInvalidCredentials =>
+      'Le courriel ou le mot de passe n\'est pas correct.';
+
+  @override
+  String get signInInvalidEmail => 'Ce courriel n\'est pas valide.';
+
+  @override
+  String get signInEmailRequired => 'Entre ton courriel.';
+
+  @override
+  String get signInPasswordRequired => 'Entre ton mot de passe.';
+
+  @override
+  String get signInTooManyRequests => 'Trop de tentatives. Réessaie plus tard.';
+
+  @override
+  String get signInNetworkFailed =>
+      'Pas de connexion. Vérifie ton réseau et réessaie.';
+
+  @override
+  String get signInFailed => 'La connexion n\'a pas abouti. Réessaie.';
+
+  @override
+  String get signInNoAccount => 'Pas encore de compte? Créer un compte';
+
+  @override
+  String get showPassword => 'Afficher le mot de passe';
+
+  @override
+  String get hidePassword => 'Masquer le mot de passe';
+
+  @override
+  String get goToSignIn => 'Se connecter';
+
+  @override
   String get sessionUnreadable => 'Impossible de lire la session.';
 }

@@ -137,6 +137,58 @@
   "@signInStart": {
     "description": "Start screen button that opens sign-in (US-GFT-45)"
   },
+  "signInTitle": "Se connecter",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen (US-GFT-45)"
+  },
+  "signInAction": "Se connecter",
+  "@signInAction": {
+    "description": "Button that signs in (US-GFT-45)"
+  },
+  "signInInvalidCredentials": "Le courriel ou le mot de passe n'est pas correct.",
+  "@signInInvalidCredentials": {
+    "description": "Wrong password, unknown email or disabled account: never says which (enumeration protection, ADR 0004)"
+  },
+  "signInInvalidEmail": "Ce courriel n'est pas valide.",
+  "@signInInvalidEmail": {
+    "description": "The email address is not well formed (format only)"
+  },
+  "signInEmailRequired": "Entre ton courriel.",
+  "@signInEmailRequired": {
+    "description": "The email field is empty on sign-in"
+  },
+  "signInPasswordRequired": "Entre ton mot de passe.",
+  "@signInPasswordRequired": {
+    "description": "The password field is empty on sign-in"
+  },
+  "signInTooManyRequests": "Trop de tentatives. Réessaie plus tard.",
+  "@signInTooManyRequests": {
+    "description": "Firebase throttled repeated sign-in attempts"
+  },
+  "signInNetworkFailed": "Pas de connexion. Vérifie ton réseau et réessaie.",
+  "@signInNetworkFailed": {
+    "description": "Sign-in could not reach Firebase"
+  },
+  "signInFailed": "La connexion n'a pas abouti. Réessaie.",
+  "@signInFailed": {
+    "description": "Any other sign-in error"
+  },
+  "signInNoAccount": "Pas encore de compte? Créer un compte",
+  "@signInNoAccount": {
+    "description": "Link from sign-in to sign-up"
+  },
+  "showPassword": "Afficher le mot de passe",
+  "@showPassword": {
+    "description": "Password visibility toggle, when the password is hidden"
+  },
+  "hidePassword": "Masquer le mot de passe",
+  "@hidePassword": {
+    "description": "Password visibility toggle, when the password is shown"
+  },
+  "goToSignIn": "Se connecter",
+  "@goToSignIn": {
+    "description": "Button under the sign-up message that an account already exists"
+  },
   "sessionUnreadable": "Impossible de lire la session.",
   "@sessionUnreadable": {
     "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"
