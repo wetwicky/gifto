@@ -285,6 +285,126 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Réessayer'**
   String get retryAction;
+
+  /// Start screen button that opens sign-in (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get signInStart;
+
+  /// Title of the sign-in screen (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get signInTitle;
+
+  /// Button that signs in (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get signInAction;
+
+  /// Wrong password, unknown email or disabled account: never says which (enumeration protection, ADR 0004)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le courriel ou le mot de passe n\'est pas correct.'**
+  String get signInInvalidCredentials;
+
+  /// The email address is not well formed (format only)
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce courriel n\'est pas valide.'**
+  String get signInInvalidEmail;
+
+  /// The email field is empty on sign-in
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre ton courriel.'**
+  String get signInEmailRequired;
+
+  /// The password field is empty on sign-in
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre ton mot de passe.'**
+  String get signInPasswordRequired;
+
+  /// Firebase throttled repeated sign-in attempts
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de tentatives. Réessaie plus tard.'**
+  String get signInTooManyRequests;
+
+  /// Sign-in could not reach Firebase
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. Vérifie ton réseau et réessaie.'**
+  String get signInNetworkFailed;
+
+  /// Any other sign-in error
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion n\'a pas abouti. Réessaie.'**
+  String get signInFailed;
+
+  /// Link from sign-in to sign-up
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de compte? Créer un compte'**
+  String get signInNoAccount;
+
+  /// Password visibility toggle, when the password is hidden
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher le mot de passe'**
+  String get showPassword;
+
+  /// Password visibility toggle, when the password is shown
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer le mot de passe'**
+  String get hidePassword;
+
+  /// Button under the sign-up message that an account already exists
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get goToSignIn;
+
+  /// Verification screen button that sends the verification email again (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer le courriel'**
+  String get resendVerification;
+
+  /// Sending the verification email again failed
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'envoi n\'a pas abouti. Réessaie plus tard.'**
+  String get resendVerificationFailed;
+
+  /// Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Termine la création de ton compte'**
+  String get finishSignUpTitle;
+
+  /// Finish sign-up screen text
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.'**
+  String get finishSignUpBody;
+
+  /// Finishing the sign-up failed; the person can try again
+  ///
+  /// In fr, this message translates to:
+  /// **'La création du compte n\'a pas abouti. Réessaie.'**
+  String get finishSignUpFailed;
+
+  /// Start screen message when the session could not be read (Review of PR #48, Q3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de lire la session.'**
+  String get sessionUnreadable;
 }
 
 class _AppLocalizationsDelegate

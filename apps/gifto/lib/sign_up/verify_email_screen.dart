@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
@@ -9,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const verificationCheckInterval = Duration(seconds: 5);
+const resendCooldown = Duration(seconds: 60);
 
 /// US-GFT-01: "Vérifie ta boîte courriel" (architecture §5.1 steps 4 and 5).
 ///
@@ -28,6 +30,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   late final AppLifecycleListener _lifecycle;
   bool _checking = false;
   bool _failed = false;
+  Timer? _resendCooldown;
+  bool _resendFailed = false;
 
   @override
   void initState() {
@@ -45,6 +49,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   @override
   void dispose() {
     _stop();
+    _resendCooldown?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -72,6 +77,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       final draft = ref.read(signUpDraftProvider);
       final legal = draft.acceptedLegal;
       if (legal == null) {
+        // Signed in earlier with an unverified email, so the draft is gone:
+        // the legal acceptance is asked again, not the age (US-GFT-45).
+        _stop();
+        if (mounted) {
+          context.go('/inscription/finaliser');
+        }
         return;
       }
       final outcome = await ref
@@ -95,6 +106,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           context.go('/inscription/conditions');
         case OnboardingOutcome.emailUnverified:
           break;
+        case OnboardingOutcome.unauthorized:
+          _stop();
+          await signOut(ref);
         case OnboardingOutcome.failed:
           setState(() => _failed = true);
       }
@@ -107,9 +121,46 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     }
   }
 
+  Future<void> _resend() async {
+    setState(() => _resendFailed = false);
+    try {
+      await ref.read(authGatewayProvider).resendVerificationEmail();
+      if (mounted) {
+        setState(() {
+          _resendCooldown = Timer(resendCooldown, () {
+            if (mounted) {
+              setState(() => _resendCooldown = null);
+            }
+          });
+        });
+      }
+    } on Object {
+      if (mounted) {
+        setState(() => _resendFailed = true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final session = ref.watch(signedInUserProvider);
+    final draft = ref.watch(signUpDraftProvider);
+    // Allowed through while the session was loading: signed out and without
+    // the sign-up steps, this screen is not for this person.
+    if (!draft.legalAccepted &&
+        (session is AsyncData<SignedInUser?> && session.value == null ||
+            session is AsyncError<SignedInUser?>)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.go(
+            draft.ageAttested14Plus
+                ? '/inscription/conditions'
+                : '/inscription/age',
+          );
+        }
+      });
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.verifyEmailTitle)),
       body: ListView(
@@ -125,6 +176,20 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
+          const SizedBox(height: 24),
+          OutlinedButton(
+            onPressed: _resendCooldown == null ? _resend : null,
+            child: Text(l10n.resendVerification),
+          ),
+          if (_resendFailed) ...[
+            const SizedBox(height: 16),
+            Text(
+              l10n.resendVerificationFailed,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          const SizedBox(height: 8),
+          TextButton(onPressed: () => signOut(ref), child: Text(l10n.signOut)),
         ],
       ),
     );

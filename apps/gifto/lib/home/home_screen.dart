@@ -27,14 +27,52 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-          // Not signed in, or the session could not be read: show no account.
-          AsyncData() || AsyncError() => FilledButton(
-            onPressed: () => context.push('/inscription/age'),
-            child: Text(l10n.signUpStart),
+          AsyncData() => _StartButtons(l10n: l10n),
+          // The session could not be read: say so, and still offer a way out
+          // on a shared device (Review of PR #48, Q3).
+          AsyncError() => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.sessionUnreadable),
+              const SizedBox(height: 16),
+              _StartButtons(l10n: l10n),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => signOut(ref),
+                child: Text(l10n.signOut),
+              ),
+            ],
           ),
           AsyncLoading() => const CircularProgressIndicator(),
         },
       ),
+    );
+  }
+}
+
+/// Signed out: « Se connecter » (filled) and « Créer un compte » (outlined).
+/// Signing in asks neither the age nor the legal texts (US-GFT-45).
+class _StartButtons extends StatelessWidget {
+  const _StartButtons({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FilledButton(
+          key: const Key('signInStart'),
+          onPressed: () => context.push('/connexion'),
+          child: Text(l10n.signInStart),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => context.push('/inscription/age'),
+          child: Text(l10n.signUpStart),
+        ),
+      ],
     );
   }
 }

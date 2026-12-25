@@ -1,6 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+enum SignInOutcome {
+  signedInVerified,
+  signedInUnverified,
+  invalidCredentials,
+  invalidEmail,
+  tooManyRequests,
+  networkFailed,
+  failed,
+}
+
 enum CreateAccountOutcome {
   created,
   emailAlreadyInUse,
@@ -38,6 +48,16 @@ abstract class AuthGateway {
   /// Ends the session on this device, including the one kept for the next
   /// start.
   Future<void> signOut();
+
+  /// Signs in with an email address and password (US-GFT-45). The password
+  /// goes straight to Firebase; it is never kept.
+  Future<SignInOutcome> signIn({
+    required String email,
+    required String password,
+  });
+
+  /// Sends the verification email again to the signed-in, unverified user.
+  Future<void> resendVerificationEmail();
 }
 
 final authGatewayProvider = Provider<AuthGateway>(
@@ -101,5 +121,55 @@ class FirebaseAuthGateway implements AuthGateway {
   );
 
   @override
+  @override
   Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<SignInOutcome> signIn({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
+    } on FirebaseAuthException catch (error) {
+      // Enumeration protection answers a wrong password and an unknown email
+      // alike; the older codes and a disabled account get the same outcome,
+      // so nothing tells whether the email has an account (ADR 0004).
+      return switch (error.code) {
+        'invalid-credential' ||
+        'INVALID_LOGIN_CREDENTIALS' ||
+        'wrong-password' ||
+        'user-not-found' ||
+        'user-disabled' => SignInOutcome.invalidCredentials,
+        'invalid-email' => SignInOutcome.invalidEmail,
+        'too-many-requests' => SignInOutcome.tooManyRequests,
+        'network-request-failed' => SignInOutcome.networkFailed,
+        _ => SignInOutcome.failed,
+      };
+    } on Object {
+      return SignInOutcome.failed;
+    }
+    final user = _auth.currentUser;
+    var verified = user?.emailVerified ?? false;
+    try {
+      // The cached record can still say unverified after the link was
+      // opened on another device.
+      await user?.reload();
+      verified = _auth.currentUser?.emailVerified ?? verified;
+    } on Object {
+      // Offline right after sign-in: keep the cached flag.
+    }
+    return verified
+        ? SignInOutcome.signedInVerified
+        : SignInOutcome.signedInUnverified;
+  }
+
+  @override
+  Future<void> resendVerificationEmail() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('No signed-in user.');
+    }
+    await user.sendEmailVerification();
+  }
 }

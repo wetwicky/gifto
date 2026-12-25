@@ -96,6 +96,11 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
+          if (error == l10n.emailAlreadyInUse)
+            TextButton(
+              onPressed: () => context.push('/connexion'),
+              child: Text(l10n.goToSignIn),
+            ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _busy ? null : _submit,
