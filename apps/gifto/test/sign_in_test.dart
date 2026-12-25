@@ -6,6 +6,7 @@ import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/clock.dart';
+import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
@@ -16,6 +17,8 @@ import 'package:material_ui/material_ui.dart';
 
 const _email = 'marie@example.com';
 const _signIn = 'Se connecter';
+const _password = 'correct horse battery';
+const _ageQuestion = 'Quel est ton mois et ton année de naissance?';
 const _signUp = 'Créer un compte';
 const _signOut = 'Se déconnecter';
 const _homeAccount = 'Compte : marie@example.com';
@@ -51,6 +54,31 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  Future<void> openSignIn(WidgetTester tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('signInStart')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fill(WidgetTester tester, String email, String password) async {
+    await tester.enterText(find.byKey(const Key('email')), email);
+    await tester.enterText(find.byKey(const Key('password')), password);
+  }
+
+  Future<void> submitSignIn(WidgetTester tester) async {
+    await tester.tap(find.widgetWithText(FilledButton, _signIn));
+    await tester.pumpAndSettle();
+  }
+
+  bool passwordObscured(WidgetTester tester) => tester
+      .widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const Key('password')),
+          matching: find.byType(EditableText),
+        ),
+      )
+      .obscureText;
 
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
@@ -108,6 +136,250 @@ void main() {
 
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.text(_signIn), findsNothing);
+    });
+  });
+
+  group('US-GFT-45 sign in with an email address and password', () {
+    const invalid = 'Le courriel ou le mot de passe n\'est pas correct.';
+
+    testWidgets('« Se connecter » opens the sign-in screen, without the age '
+        'question', (tester) async {
+      await openSignIn(tester);
+
+      expect(find.widgetWithText(AppBar, _signIn), findsOneWidget);
+      expect(find.byKey(const Key('email')), findsOneWidget);
+      expect(find.byKey(const Key('password')), findsOneWidget);
+      expect(find.text(_ageQuestion), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.text('Mot de passe oublié?'), findsNothing);
+    });
+
+    testWidgets('the password is hidden by default, and the toggle reveals '
+        'it', (tester) async {
+      await openSignIn(tester);
+
+      expect(passwordObscured(tester), isTrue);
+      await tester.tap(find.byTooltip('Afficher le mot de passe'));
+      await tester.pumpAndSettle();
+      expect(passwordObscured(tester), isFalse);
+      await tester.tap(find.byTooltip('Masquer le mot de passe'));
+      await tester.pumpAndSettle();
+      expect(passwordObscured(tester), isTrue);
+    });
+
+    testWidgets('an empty email is refused before Firebase', (tester) async {
+      await openSignIn(tester);
+
+      await fill(tester, '   ', _password);
+      await submitSignIn(tester);
+
+      expect(find.text('Entre ton courriel.'), findsOneWidget);
+      expect(auth.signIns, isEmpty);
+    });
+
+    testWidgets('an email that is not one is refused before Firebase', (
+      tester,
+    ) async {
+      await openSignIn(tester);
+
+      for (final email in ['marie', 'marie@', '@example.com']) {
+        await fill(tester, email, _password);
+        await submitSignIn(tester);
+        expect(find.text('Ce courriel n\'est pas valide.'), findsOneWidget);
+      }
+      expect(auth.signIns, isEmpty);
+    });
+
+    testWidgets('an empty password is refused before Firebase', (tester) async {
+      await openSignIn(tester);
+
+      await fill(tester, _email, '');
+      await submitSignIn(tester);
+
+      expect(find.text('Entre ton mot de passe.'), findsOneWidget);
+      expect(auth.signIns, isEmpty);
+    });
+
+    testWidgets('the right email and password sign in to the account, '
+        'without asking the age or the legal texts again', (tester) async {
+      await openSignIn(tester);
+
+      await fill(tester, '  marie@example.com ', _password);
+      await submitSignIn(tester);
+
+      expect(auth.signIns, [(_email, _password)]);
+      expect(find.text(_homeAccount), findsOneWidget);
+      expect(find.text(_signOut), findsOneWidget);
+      expect(find.text(_ageQuestion), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byKey(const Key('password')), findsNothing);
+    });
+
+    testWidgets('a short password is sent as is: the 12-character rule is '
+        'for account creation', (tester) async {
+      auth.signInOutcome = SignInOutcome.invalidCredentials;
+      await openSignIn(tester);
+
+      await fill(tester, _email, 'short');
+      await submitSignIn(tester);
+
+      expect(auth.signIns, [(_email, 'short')]);
+    });
+
+    testWidgets('a wrong password or an unknown email gets the same message, '
+        'and the password is cleared', (tester) async {
+      auth.signInOutcome = SignInOutcome.invalidCredentials;
+      await openSignIn(tester);
+
+      await fill(tester, _email, 'wrong password here');
+      await submitSignIn(tester);
+
+      expect(find.text(invalid), findsOneWidget);
+      expect(find.text(_homeAccount), findsNothing);
+      expect(find.byKey(const Key('email')), findsOneWidget);
+      final password = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const Key('password')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(password.controller.text, isEmpty);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('email')))
+            .controller!
+            .text,
+        _email,
+      );
+    });
+
+    const failures = {
+      SignInOutcome.invalidEmail: 'Ce courriel n\'est pas valide.',
+      SignInOutcome.tooManyRequests: 'Trop de tentatives. Réessaie plus tard.',
+      SignInOutcome.networkFailed:
+          'Pas de connexion. Vérifie ton réseau et réessaie.',
+      SignInOutcome.failed: 'La connexion n\'a pas abouti. Réessaie.',
+    };
+    failures.forEach((outcome, message) {
+      testWidgets('${outcome.name} shows its message and signs nobody in', (
+        tester,
+      ) async {
+        auth.signInOutcome = outcome;
+        await openSignIn(tester);
+
+        await fill(tester, _email, _password);
+        await submitSignIn(tester);
+
+        expect(find.text(message), findsOneWidget);
+        expect(find.text(_homeAccount), findsNothing);
+      });
+    });
+
+    testWidgets('the error is announced to screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      auth.signInOutcome = SignInOutcome.invalidCredentials;
+      await openSignIn(tester);
+
+      await fill(tester, _email, _password);
+      await submitSignIn(tester);
+
+      expect(
+        tester.getSemantics(find.text(invalid)),
+        matchesSemantics(label: invalid, isLiveRegion: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('while signing in, the button is disabled and a second tap '
+        'does nothing', (tester) async {
+      auth.holdSignIn = Completer<void>();
+      await openSignIn(tester);
+      await fill(tester, _email, _password);
+
+      await tester.tap(find.widgetWithText(FilledButton, _signIn));
+      await tester.pump();
+      final button = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(button.onPressed, isNull);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.byType(FilledButton), warnIfMissed: false);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(auth.signIns, hasLength(1));
+
+      auth.holdSignIn!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_homeAccount), findsOneWidget);
+    });
+
+    testWidgets('« Pas encore de compte? Créer un compte » opens the age '
+        'screen', (tester) async {
+      await openSignIn(tester);
+
+      await tester.tap(find.text('Pas encore de compte? Créer un compte'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_ageQuestion), findsOneWidget);
+    });
+
+    testWidgets('Back returns to the start screen', (tester) async {
+      await openSignIn(tester);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('signInStart')), findsOneWidget);
+    });
+
+    testWidgets('/connexion opened while signed in ends on home', (
+      tester,
+    ) async {
+      auth = _FakeAuthGateway(user: const SignedInUser(email: _email))
+        ..verified = true;
+      await pumpApp(tester);
+      container(tester).read(routerProvider).go('/connexion');
+      await tester.pumpAndSettle();
+
+      expect(find.text(_homeAccount), findsOneWidget);
+      expect(find.byKey(const Key('password')), findsNothing);
+    });
+
+    testWidgets('the sign-up message « Un compte existe déjà » offers '
+        '« Se connecter », which opens sign-in', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.text(_signUp));
+      await tester.pumpAndSettle();
+      for (final (key, item) in [
+        (const Key('birthMonth'), 'mai'),
+        (const Key('birthYear'), '1990'),
+      ]) {
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+        final menu = find.byType(Scrollable).last;
+        final menuItem = find.descendant(of: menu, matching: find.text(item));
+        await tester.scrollUntilVisible(menuItem, 48, scrollable: menu);
+        await tester.pumpAndSettle();
+        await tester.tap(menuItem);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      await fill(tester, _email, '123456789012');
+      await tester.tap(find.text('Créer le compte'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Un compte existe déjà avec ce courriel. Connecte-toi.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(TextButton, _signIn));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('password')), findsOneWidget);
+      expect(find.widgetWithText(AppBar, _signIn), findsOneWidget);
     });
   });
 }
