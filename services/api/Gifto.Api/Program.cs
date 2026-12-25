@@ -74,6 +74,8 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IUserStore>(_ => new CosmosUserStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+builder.Services.AddSingleton<IListStore>(_ => new CosmosListStore(
+    builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options =>
@@ -90,6 +92,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOnboarding();
 app.MapMe();
+app.MapLists();
 
 app.Run();
 

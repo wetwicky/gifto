@@ -219,7 +219,7 @@ public sealed class ListEndpointTests : IDisposable
     [InlineData("{\"name\":42}", "required")]
     [InlineData("[\"No\u00EBl\"]", "required")]
     [InlineData("not json", "required")]
-    [InlineData("{\"name\":\"No\ne\u0308l\"}", "invalid_characters")]
+    [InlineData("{\"name\":\"No\\ne\u0308l\"}", "invalid_characters")]
     [InlineData("{\"name\":\"No\u00EBl\\t\"}", "invalid_characters")]
     [InlineData("{\"name\":\"No\u00EBl\\u202E\"}", "invalid_characters")]
     public async Task Post_InvalidBody_Returns400ValidationError_AndCreatesNothing(string body, string reason)
