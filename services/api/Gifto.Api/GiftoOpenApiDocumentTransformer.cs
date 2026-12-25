@@ -108,7 +108,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         if (document.Paths.TryGetValue("/v1/lists", out var lists))
         {
             var created = lists.Operations![HttpMethod.Post].Responses!["201"]!;
-            lists.Operations[HttpMethod.Post].Responses["201"] = new OpenApiResponse
+            lists.Operations![HttpMethod.Post].Responses!["201"] = new OpenApiResponse
             {
                 Description = created.Description,
                 Content = created.Content,
