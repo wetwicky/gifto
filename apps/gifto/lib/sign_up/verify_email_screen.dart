@@ -5,6 +5,7 @@ import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
+import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,6 +100,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       switch (outcome) {
         case OnboardingOutcome.created || OnboardingOutcome.alreadyExists:
           _stop();
+          ref.read(meProfileProvider.notifier).profileCreated();
           context.go('/');
         case OnboardingOutcome.legalOutdated:
           _stop();

@@ -183,10 +183,14 @@ class ApiClient {
           return valueString == 'true' || valueString == '1';
         case 'DateTime':
           return value is DateTime ? value : DateTime.tryParse(value);
+        case 'MeResponse':
+          return MeResponse.fromJson(value);
         case 'OnboardingRequest':
           return OnboardingRequest.fromJson(value);
         case 'OnboardingResponse':
           return OnboardingResponse.fromJson(value);
+        case 'UpdateMeRequest':
+          return UpdateMeRequest.fromJson(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {

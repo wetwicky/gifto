@@ -8,6 +8,8 @@ tags:
     description: Liveness
   - name: onboarding
     description: Profile creation after sign-up
+  - name: profile
+    description: Profile of the signed-in person
 paths:
   /health:
     get:
@@ -46,6 +48,68 @@ paths:
           description: Forbidden
         "409":
           description: Conflict
+  /v1/me:
+    get:
+      operationId: getMe
+      description: The signed-in person's gifto profile.
+      tags:
+        - profile
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: Version of the profile, to send back in If-Match.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    patch:
+      operationId: updateMe
+      description: Change the signed-in person's display name.
+      tags:
+        - profile
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: The ETag returned by the last GET or PATCH /v1/me.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: New version of the profile.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
 components:
   schemas:
     OnboardingRequest:
@@ -73,6 +137,30 @@ components:
           type:
             - "null"
             - string
+    MeResponse:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+      properties:
+        id:
+          type: string
+        email:
+          type:
+            - "null"
+            - string
+        displayName:
+          type:
+            - "null"
+            - string
+    UpdateMeRequest:
+      type: object
+      required:
+        - displayName
+      properties:
+        displayName:
+          type: string
   securitySchemes:
     bearerAuth:
       type: http

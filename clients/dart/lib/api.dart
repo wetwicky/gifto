@@ -30,9 +30,12 @@ part 'auth/http_bearer_auth.dart';
 
 part 'api/health_api.dart';
 part 'api/onboarding_api.dart';
+part 'api/profile_api.dart';
 
+part 'model/me_response.dart';
 part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
+part 'model/update_me_request.dart';
 
 
 /// An [ApiClient] instance that uses the default values obtained from

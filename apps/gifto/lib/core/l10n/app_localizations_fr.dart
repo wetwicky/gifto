@@ -182,4 +182,62 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sessionUnreadable => 'Impossible de lire la session.';
+
+  @override
+  String homeDisplayName(String name) {
+    return 'Nom affiché : $name';
+  }
+
+  @override
+  String get homeDisplayNameNotSet => 'Aucun nom affiché';
+
+  @override
+  String get editDisplayName => 'Modifier le nom';
+
+  @override
+  String get addDisplayName => 'Ajouter un nom';
+
+  @override
+  String get displayNameTitle => 'Nom affiché';
+
+  @override
+  String get displayNameLabel => 'Nom affiché';
+
+  @override
+  String get displayNameHint => 'Au plus 50 caractères.';
+
+  @override
+  String get displayNameRequired => 'Entre un nom affiché.';
+
+  @override
+  String get displayNameTooLong =>
+      'Le nom affiché doit avoir au plus 50 caractères.';
+
+  @override
+  String get displayNameInvalidCharacters =>
+      'Ce nom contient des caractères qui ne sont pas permis.';
+
+  @override
+  String get saveAction => 'Enregistrer';
+
+  @override
+  String get cancelAction => 'Annuler';
+
+  @override
+  String get displayNameSaved => 'Nom affiché enregistré.';
+
+  @override
+  String get displayNameSaveFailed =>
+      'Le nom n\'a pas été enregistré. Réessaie.';
+
+  @override
+  String get displayNameConflict =>
+      'Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.';
+
+  @override
+  String get displayNameOffline =>
+      'Hors ligne : le nom ne peut pas être modifié.';
+
+  @override
+  String get profileLoadFailed => 'Impossible de charger ton profil. Réessaie.';
 }

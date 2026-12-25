@@ -58,6 +58,20 @@ abstract class AuthGateway {
 
   /// Sends the verification email again to the signed-in, unverified user.
   Future<void> resendVerificationEmail();
+
+  /// The signed-in person's email state and sign-in providers (provider ids
+  /// such as 'password', 'google.com', 'facebook.com'), or null if signed out.
+  Future<SessionAccount?> currentAccount();
+}
+
+class SessionAccount {
+  const SessionAccount({
+    required this.emailVerified,
+    required this.providerIds,
+  });
+
+  final bool emailVerified;
+  final Set<String> providerIds;
 }
 
 final authGatewayProvider = Provider<AuthGateway>(
@@ -121,7 +135,6 @@ class FirebaseAuthGateway implements AuthGateway {
   );
 
   @override
-  @override
   Future<void> signOut() => _auth.signOut();
 
   @override
@@ -171,5 +184,17 @@ class FirebaseAuthGateway implements AuthGateway {
       throw StateError('No signed-in user.');
     }
     await user.sendEmailVerification();
+  }
+
+  @override
+  Future<SessionAccount?> currentAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return null;
+    }
+    return SessionAccount(
+      emailVerified: user.emailVerified,
+      providerIds: user.providerData.map((p) => p.providerId).toSet(),
+    );
   }
 }

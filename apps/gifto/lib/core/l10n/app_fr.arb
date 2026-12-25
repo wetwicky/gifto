@@ -212,5 +212,78 @@
   "sessionUnreadable": "Impossible de lire la session.",
   "@sessionUnreadable": {
     "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"
+  },
+  "homeDisplayName": "Nom affiché : {name}",
+  "@homeDisplayName": {
+    "description": "Home line with the display name (US-GFT-05)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDisplayNameNotSet": "Aucun nom affiché",
+  "@homeDisplayNameNotSet": {
+    "description": "Home line when no display name is set (US-GFT-05)"
+  },
+  "editDisplayName": "Modifier le nom",
+  "@editDisplayName": {
+    "description": "Home button that opens the display name screen"
+  },
+  "addDisplayName": "Ajouter un nom",
+  "@addDisplayName": {
+    "description": "Home button that opens the display name screen when no name is set"
+  },
+  "displayNameTitle": "Nom affiché",
+  "@displayNameTitle": {
+    "description": "Title of the display name screen"
+  },
+  "displayNameLabel": "Nom affiché",
+  "@displayNameLabel": {
+    "description": "Display name field label"
+  },
+  "displayNameHint": "Au plus 50 caractères.",
+  "@displayNameHint": {
+    "description": "Display name field helper"
+  },
+  "displayNameRequired": "Entre un nom affiché.",
+  "@displayNameRequired": {
+    "description": "Empty display name"
+  },
+  "displayNameTooLong": "Le nom affiché doit avoir au plus 50 caractères.",
+  "@displayNameTooLong": {
+    "description": "Display name over 50 characters"
+  },
+  "displayNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
+  "@displayNameInvalidCharacters": {
+    "description": "Display name with forbidden characters"
+  },
+  "saveAction": "Enregistrer",
+  "@saveAction": {
+    "description": "Button that saves the display name"
+  },
+  "cancelAction": "Annuler",
+  "@cancelAction": {
+    "description": "Button that leaves the display name screen without saving"
+  },
+  "displayNameSaved": "Nom affiché enregistré.",
+  "@displayNameSaved": {
+    "description": "Confirmation after saving the display name"
+  },
+  "displayNameSaveFailed": "Le nom n'a pas été enregistré. Réessaie.",
+  "@displayNameSaveFailed": {
+    "description": "Saving the display name failed"
+  },
+  "displayNameConflict": "Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.",
+  "@displayNameConflict": {
+    "description": "The display name changed on another device (412)"
+  },
+  "displayNameOffline": "Hors ligne : le nom ne peut pas être modifié.",
+  "@displayNameOffline": {
+    "description": "Shown when offline, editing is disabled"
+  },
+  "profileLoadFailed": "Impossible de charger ton profil. Réessaie.",
+  "@profileLoadFailed": {
+    "description": "The profile could not be loaded"
   }
 }

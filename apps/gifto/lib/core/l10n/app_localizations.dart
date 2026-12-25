@@ -405,6 +405,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de lire la session.'**
   String get sessionUnreadable;
+
+  /// Home line with the display name (US-GFT-05)
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché : {name}'**
+  String homeDisplayName(String name);
+
+  /// Home line when no display name is set (US-GFT-05)
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun nom affiché'**
+  String get homeDisplayNameNotSet;
+
+  /// Home button that opens the display name screen
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le nom'**
+  String get editDisplayName;
+
+  /// Home button that opens the display name screen when no name is set
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un nom'**
+  String get addDisplayName;
+
+  /// Title of the display name screen
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché'**
+  String get displayNameTitle;
+
+  /// Display name field label
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché'**
+  String get displayNameLabel;
+
+  /// Display name field helper
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus 50 caractères.'**
+  String get displayNameHint;
+
+  /// Empty display name
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre un nom affiché.'**
+  String get displayNameRequired;
+
+  /// Display name over 50 characters
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom affiché doit avoir au plus 50 caractères.'**
+  String get displayNameTooLong;
+
+  /// Display name with forbidden characters
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  String get displayNameInvalidCharacters;
+
+  /// Button that saves the display name
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get saveAction;
+
+  /// Button that leaves the display name screen without saving
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get cancelAction;
+
+  /// Confirmation after saving the display name
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché enregistré.'**
+  String get displayNameSaved;
+
+  /// Saving the display name failed
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom n\'a pas été enregistré. Réessaie.'**
+  String get displayNameSaveFailed;
+
+  /// The display name changed on another device (412)
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.'**
+  String get displayNameConflict;
+
+  /// Shown when offline, editing is disabled
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne : le nom ne peut pas être modifié.'**
+  String get displayNameOffline;
+
+  /// The profile could not be loaded
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger ton profil. Réessaie.'**
+  String get profileLoadFailed;
 }
 
 class _AppLocalizationsDelegate

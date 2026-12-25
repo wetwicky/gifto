@@ -5,6 +5,20 @@ namespace Gifto.Api;
 
 internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransformer
 {
+    private static OpenApiResponse WithETag(IOpenApiResponse response, string description) => new()
+    {
+        Description = response.Description,
+        Content = response.Content,
+        Headers = new Dictionary<string, IOpenApiHeader>
+        {
+            ["ETag"] = new OpenApiHeader
+            {
+                Description = description,
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+            },
+        },
+    };
+
     public Task TransformAsync(
         OpenApiDocument document,
         OpenApiDocumentTransformerContext context,
@@ -22,6 +36,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         {
             new() { Name = "health", Description = "Liveness" },
             new() { Name = "onboarding", Description = "Profile creation after sign-up" },
+            new() { Name = "profile", Description = "Profile of the signed-in person" },
         };
 
         document.Components ??= new OpenApiComponents();
@@ -59,6 +74,27 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
                 },
             });
         document.Paths["/health"] = health;
+
+        // The ETag of the profile and the If-Match header are not described by
+        // the endpoint metadata (US-GFT-05, design §3.6).
+        if (document.Paths.TryGetValue("/v1/me", out var me))
+        {
+            var getOk = me.Operations![HttpMethod.Get].Responses!["200"]!;
+            me.Operations[HttpMethod.Get].Responses!["200"] = WithETag(getOk, "Version of the profile, to send back in If-Match.");
+            var patch = me.Operations[HttpMethod.Patch];
+            patch.Responses!["200"] = WithETag(patch.Responses["200"]!, "New version of the profile.");
+            patch.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description = "The ETag returned by the last GET or PATCH /v1/me.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+        }
 
         return Task.CompletedTask;
     }

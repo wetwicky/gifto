@@ -6,6 +6,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
+import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -91,6 +92,7 @@ class _FinishSignUpScreenState extends ConsumerState<FinishSignUpScreen> {
     }
     switch (outcome) {
       case OnboardingOutcome.created || OnboardingOutcome.alreadyExists:
+        ref.read(meProfileProvider.notifier).profileCreated();
         context.go('/');
       case OnboardingOutcome.legalOutdated:
         setState(() {
