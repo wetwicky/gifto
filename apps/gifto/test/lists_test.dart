@@ -677,7 +677,6 @@ class _FakeMe implements MeClient {
   String? name;
   bool onboardingRequired = false;
 
-  @override
   bool onboardingRequiredAfterFirstLoad = false;
   var loads = 0;
 

@@ -6,6 +6,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
+import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,11 @@ class ListsView extends ConsumerWidget {
       if (next is AsyncData<ListsState> && next.value is ListsSignedOut) {
         unawaited(signOut(ref));
       }
+      // The profile decides the US-GFT-05 routing (design §7.2).
+      if (next is AsyncData<ListsState> &&
+          next.value is ListsOnboardingRequired) {
+        unawaited(ref.read(meProfileProvider.notifier).reload());
+      }
     });
 
     if (offline && value is ListsReady) {
@@ -35,7 +41,10 @@ class ListsView extends ConsumerWidget {
     }
     return switch (value) {
       ListsReady(:final lists) => _Lists(lists: lists, offline: offline),
-      ListsUnavailable() || ListsOnboardingRequired() => Center(
+      ListsOnboardingRequired() => const Center(
+        child: CircularProgressIndicator(),
+      ),
+      ListsUnavailable() => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
