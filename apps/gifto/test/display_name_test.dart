@@ -23,6 +23,12 @@ const _verifyTitle = 'Vérifie ta boîte courriel';
 MeProfile _profile(String? name, {String etag = '"v1"'}) =>
     MeProfile(id: 'abc', email: _email, displayName: name, etag: etag);
 
+/// US-GFT-14: the display name, the account and « Se déconnecter » are on /profil.
+Future<void> openProfile(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('profileButton')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late _FakeAuth auth;
   late _FakeMe me;
@@ -67,6 +73,7 @@ void main() {
       container(tester).read(routerProvider).state.uri.path;
 
   Future<void> openEditor(WidgetTester tester, String button) async {
+    await openProfile(tester);
     await tester.tap(find.text(button));
     await tester.pumpAndSettle();
   }
@@ -88,6 +95,7 @@ void main() {
       me.loads.add(MeLoaded(_profile('Marie')));
       await pumpApp(tester);
 
+      await openProfile(tester);
       expect(find.text('Nom affiché : Marie'), findsOneWidget);
       expect(find.text('Modifier le nom'), findsOneWidget);
       expect(find.text(_homeAccount), findsOneWidget);
@@ -100,6 +108,7 @@ void main() {
         me.loads.add(MeLoaded(_profile(null)));
         await pumpApp(tester);
 
+        await openProfile(tester);
         expect(find.text('Aucun nom affiché'), findsOneWidget);
         expect(find.text('Ajouter un nom'), findsOneWidget);
         expect(find.text(_homeAccount), findsOneWidget);
@@ -130,6 +139,7 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
 
+      await openProfile(tester);
       expect(find.text('Nom affiché : Marie'), findsOneWidget);
     });
 
@@ -150,6 +160,7 @@ void main() {
       status.set(OfflineStatus.offline);
       await tester.pumpAndSettle();
 
+      await openProfile(tester);
       expect(find.text('Nom affiché : Marie'), findsOneWidget);
       final edit = tester.widget<TextButton>(
         find.widgetWithText(TextButton, 'Modifier le nom'),
@@ -173,6 +184,7 @@ void main() {
       status.set(OfflineStatus.online);
       await tester.pumpAndSettle();
 
+      await openProfile(tester);
       expect(find.text('Nom affiché : Lucie'), findsOneWidget);
       expect(me.getTokens, hasLength(2));
     });
@@ -188,6 +200,7 @@ void main() {
           find.text('Impossible de charger ton profil. Réessaie.'),
           findsOneWidget,
         );
+        await openProfile(tester);
         expect(find.text(_homeAccount), findsOneWidget);
         expect(find.text(_signOut), findsOneWidget);
       },
@@ -201,12 +214,14 @@ void main() {
           MeLoaded(_profile('Lucie')),
         ]);
         await pumpApp(tester);
+        await openProfile(tester);
         expect(find.text('Nom affiché : Marie'), findsOneWidget);
 
         await tester.tap(find.text(_signOut));
         await tester.pumpAndSettle();
         auth.signInAs('lucie@example.com');
         await tester.pumpAndSettle();
+        await openProfile(tester);
 
         expect(find.text('Nom affiché : Marie'), findsNothing);
         expect(find.text('Nom affiché : Lucie'), findsOneWidget);
@@ -236,7 +251,7 @@ void main() {
         await save(tester);
 
         expect(me.updates, [(ifMatch: '"v1"', displayName: 'Lucie Roy')]);
-        expect(location(tester), '/');
+        expect(location(tester), '/profil');
         expect(find.text('Nom affiché : Lucie Roy'), findsOneWidget);
         expect(find.text('Nom affiché enregistré.'), findsOneWidget);
       },
@@ -446,6 +461,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(location(tester), '/');
+        await openProfile(tester);
         expect(find.text('Aucun nom affiché'), findsOneWidget);
         expect(me.getTokens, hasLength(2));
       },
@@ -468,6 +484,7 @@ void main() {
       await pumpApp(tester);
 
       expect(location(tester), '/');
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.text(_signOut), findsOneWidget);
     });

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/home/home_screen.dart';
+import 'package:gifto/lists/list_name_screen.dart';
+import 'package:gifto/profile/profile_screen.dart';
 import 'package:gifto/profile/display_name_screen.dart';
 import 'package:gifto/sign_in/sign_in_screen.dart';
 import 'package:gifto/sign_up/account_step_screen.dart';
@@ -19,6 +21,9 @@ const _verifyRoute = '/inscription/verification';
 const _finishRoute = '/inscription/finaliser';
 const _signUpPrefix = '/inscription/';
 const _displayNameRoute = '/profil/nom';
+const _profileRoute = '/profil';
+const _newListRoute = '/listes/nouvelle';
+const _renameListRoute = '/listes/:listId/renommer';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final startedBySignOut = ref.watch(startedBySignOutProvider);
@@ -30,6 +35,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _displayNameRoute,
         builder: (context, state) => const DisplayNameScreen(),
+      ),
+      GoRoute(
+        path: _profileRoute,
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: _newListRoute,
+        builder: (context, state) => const ListNameScreen(),
+      ),
+      GoRoute(
+        path: _renameListRoute,
+        builder: (context, state) =>
+            ListNameScreen(listId: state.pathParameters['listId']),
       ),
       GoRoute(
         path: '/connexion',
@@ -56,7 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final path = state.uri.path;
       final draft = ref.read(signUpDraftProvider);
-      if (path == _displayNameRoute) {
+      if (path == _displayNameRoute ||
+          path == _profileRoute ||
+          path == _newListRoute ||
+          path.startsWith('/listes/')) {
         final session = ref.read(signedInUserProvider);
         final signedOut =
             session is AsyncData<SignedInUser?> && session.value == null ||

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/account/sign_out.dart';
@@ -14,6 +16,12 @@ const _email = 'marie@example.com';
 const _signOut = 'Se déconnecter';
 const _signUp = 'Créer un compte';
 const _ageQuestion = 'Quel est ton mois et ton année de naissance?';
+
+/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+Future<void> openProfile(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('profileButton')));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   late _FakeAuthGateway auth;
@@ -45,6 +53,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
+      await openProfile(tester);
 
       expect(find.textContaining(_email), findsOneWidget);
       expect(find.text(_signOut), findsOneWidget);
@@ -56,6 +65,7 @@ void main() {
     ) async {
       await pumpApp(tester);
 
+      await openProfile(tester);
       await tester.tap(find.text(_signOut));
       await tester.pumpAndSettle();
 
@@ -72,6 +82,7 @@ void main() {
       await pumpApp(tester);
       container(tester).read(_loaded.notifier).keep("Marie's lists");
 
+      await openProfile(tester);
       await tester.tap(find.text(_signOut));
       await tester.pumpAndSettle();
 
@@ -87,6 +98,7 @@ void main() {
       container(tester).read(routerProvider).go('/');
       await tester.pumpAndSettle();
 
+      await openProfile(tester);
       await tester.tap(find.text(_signOut));
       await tester.pumpAndSettle();
 

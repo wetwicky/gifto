@@ -240,4 +240,76 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileLoadFailed => 'Impossible de charger ton profil. Réessaie.';
+
+  @override
+  String get listsTitle => 'Mes listes';
+
+  @override
+  String get profileTooltip => 'Profil';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get listsEmpty => 'Tu n\'as pas encore de liste.';
+
+  @override
+  String get createListAction => 'Créer une liste';
+
+  @override
+  String get createListTitle => 'Nouvelle liste';
+
+  @override
+  String get createListSubmit => 'Créer';
+
+  @override
+  String get renameListTitle => 'Renommer la liste';
+
+  @override
+  String renameListTooltip(String name) {
+    return 'Renommer « $name »';
+  }
+
+  @override
+  String get listNameLabel => 'Nom de la liste';
+
+  @override
+  String get listNameHint => 'Au plus 80 caractères.';
+
+  @override
+  String get listNameRequired => 'Entre un nom de liste.';
+
+  @override
+  String get listNameTooLong =>
+      'Le nom de la liste doit avoir au plus 80 caractères.';
+
+  @override
+  String get listNameInvalidCharacters =>
+      'Ce nom contient des caractères qui ne sont pas permis.';
+
+  @override
+  String get listCreated => 'Liste créée.';
+
+  @override
+  String get listRenamed => 'Liste renommée.';
+
+  @override
+  String get listLimitReached => 'Tu as déjà 50 listes.';
+
+  @override
+  String get listSaveFailed => 'La liste n\'a pas été enregistrée. Réessaie.';
+
+  @override
+  String get listRenameConflict =>
+      'Cette liste a été modifiée ailleurs. Vérifie son nom et enregistre de nouveau.';
+
+  @override
+  String get listGone => 'Cette liste n\'est plus disponible.';
+
+  @override
+  String get listsLoadFailed => 'Impossible de charger tes listes. Réessaie.';
+
+  @override
+  String get listsOffline =>
+      'Hors ligne : tes listes ne peuvent pas être modifiées.';
 }

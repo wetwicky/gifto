@@ -507,6 +507,138 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de charger ton profil. Réessaie.'**
   String get profileLoadFailed;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes listes'**
+  String get listsTitle;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get profileTooltip;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get profileTitle;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu n\'as pas encore de liste.'**
+  String get listsEmpty;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer une liste'**
+  String get createListAction;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle liste'**
+  String get createListTitle;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get createListSubmit;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer la liste'**
+  String get renameListTitle;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer « {name} »'**
+  String renameListTooltip(String name);
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la liste'**
+  String get listNameLabel;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus 80 caractères.'**
+  String get listNameHint;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre un nom de liste.'**
+  String get listNameRequired;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom de la liste doit avoir au plus 80 caractères.'**
+  String get listNameTooLong;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  String get listNameInvalidCharacters;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste créée.'**
+  String get listCreated;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste renommée.'**
+  String get listRenamed;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as déjà 50 listes.'**
+  String get listLimitReached;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'La liste n\'a pas été enregistrée. Réessaie.'**
+  String get listSaveFailed;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste a été modifiée ailleurs. Vérifie son nom et enregistre de nouveau.'**
+  String get listRenameConflict;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste n\'est plus disponible.'**
+  String get listGone;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger tes listes. Réessaie.'**
+  String get listsLoadFailed;
+
+  /// US-GFT-14
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne : tes listes ne peuvent pas être modifiées.'**
+  String get listsOffline;
 }
 
 class _AppLocalizationsDelegate
