@@ -370,6 +370,36 @@ abstract class AppLocalizations {
   /// **'Se connecter'**
   String get goToSignIn;
 
+  /// Verification screen button that sends the verification email again (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer le courriel'**
+  String get resendVerification;
+
+  /// Sending the verification email again failed
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'envoi n\'a pas abouti. Réessaie plus tard.'**
+  String get resendVerificationFailed;
+
+  /// Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)
+  ///
+  /// In fr, this message translates to:
+  /// **'Termine la création de ton compte'**
+  String get finishSignUpTitle;
+
+  /// Finish sign-up screen text
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.'**
+  String get finishSignUpBody;
+
+  /// Finishing the sign-up failed; the person can try again
+  ///
+  /// In fr, this message translates to:
+  /// **'La création du compte n\'a pas abouti. Réessaie.'**
+  String get finishSignUpFailed;
+
   /// Start screen message when the session could not be read (Review of PR #48, Q3)
   ///
   /// In fr, this message translates to:

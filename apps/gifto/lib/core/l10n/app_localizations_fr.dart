@@ -163,5 +163,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get goToSignIn => 'Se connecter';
 
   @override
+  String get resendVerification => 'Renvoyer le courriel';
+
+  @override
+  String get resendVerificationFailed =>
+      'L\'envoi n\'a pas abouti. Réessaie plus tard.';
+
+  @override
+  String get finishSignUpTitle => 'Termine la création de ton compte';
+
+  @override
+  String get finishSignUpBody =>
+      'Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.';
+
+  @override
+  String get finishSignUpFailed =>
+      'La création du compte n\'a pas abouti. Réessaie.';
+
+  @override
   String get sessionUnreadable => 'Impossible de lire la session.';
 }

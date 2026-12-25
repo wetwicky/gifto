@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
+import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/home/home_screen.dart';
 import 'package:gifto/sign_in/sign_in_screen.dart';
 import 'package:gifto/sign_up/account_step_screen.dart';
+import 'package:gifto/sign_up/finish_sign_up_screen.dart';
 import 'package:gifto/sign_up/age_screen.dart';
 import 'package:gifto/sign_up/legal_screen.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
@@ -13,6 +15,7 @@ const _ageRoute = '/inscription/age';
 const _legalRoute = '/inscription/conditions';
 const _accountRoute = '/inscription/compte';
 const _verifyRoute = '/inscription/verification';
+const _finishRoute = '/inscription/finaliser';
 const _signUpPrefix = '/inscription/';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -39,6 +42,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: _verifyRoute,
         builder: (context, state) => const VerifyEmailScreen(),
       ),
+      GoRoute(
+        path: _finishRoute,
+        builder: (context, state) => const FinishSignUpScreen(),
+      ),
     ],
     redirect: (context, state) {
       final path = state.uri.path;
@@ -46,14 +53,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!path.startsWith(_signUpPrefix)) {
         return null;
       }
+      // The session is read, not watched: the router must not be rebuilt on
+      // every auth change. While it loads, the target screen decides.
+      final session = ref.read(signedInUserProvider);
+      final signedOut =
+          session is AsyncData<SignedInUser?> && session.value == null ||
+          session is AsyncError<SignedInUser?>;
+      if (path == _finishRoute) {
+        // Reached with no draft: it only needs a signed-in person.
+        return signedOut ? '/' : null;
+      }
+      // Someone who signed in with an unverified email has no draft: the
+      // verification screen stays open for them (US-GFT-45).
+      final resumed = path == _verifyRoute && !signedOut;
       if ((path == _legalRoute ||
               path == _accountRoute ||
               path == _verifyRoute) &&
-          !draft.ageAttested14Plus) {
+          !draft.ageAttested14Plus &&
+          !resumed) {
         return _ageRoute;
       }
       if ((path == _accountRoute || path == _verifyRoute) &&
-          !draft.legalAccepted) {
+          !draft.legalAccepted &&
+          !resumed) {
         return _legalRoute;
       }
       return null;

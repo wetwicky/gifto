@@ -189,6 +189,26 @@
   "@goToSignIn": {
     "description": "Button under the sign-up message that an account already exists"
   },
+  "resendVerification": "Renvoyer le courriel",
+  "@resendVerification": {
+    "description": "Verification screen button that sends the verification email again (US-GFT-45)"
+  },
+  "resendVerificationFailed": "L'envoi n'a pas abouti. Réessaie plus tard.",
+  "@resendVerificationFailed": {
+    "description": "Sending the verification email again failed"
+  },
+  "finishSignUpTitle": "Termine la création de ton compte",
+  "@finishSignUpTitle": {
+    "description": "Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)"
+  },
+  "finishSignUpBody": "Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.",
+  "@finishSignUpBody": {
+    "description": "Finish sign-up screen text"
+  },
+  "finishSignUpFailed": "La création du compte n'a pas abouti. Réessaie.",
+  "@finishSignUpFailed": {
+    "description": "Finishing the sign-up failed; the person can try again"
+  },
   "sessionUnreadable": "Impossible de lire la session.",
   "@sessionUnreadable": {
     "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"

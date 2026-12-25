@@ -10,6 +10,7 @@ enum OnboardingOutcome {
   alreadyExists,
   legalOutdated,
   emailUnverified,
+  unauthorized,
   failed,
 }
 
@@ -63,6 +64,7 @@ class ApiOnboardingClient implements OnboardingClient {
               ? OnboardingOutcome.legalOutdated
               : OnboardingOutcome.alreadyExists,
         403 => OnboardingOutcome.emailUnverified,
+        401 => OnboardingOutcome.unauthorized,
         _ => OnboardingOutcome.failed,
       };
     } on Object {
