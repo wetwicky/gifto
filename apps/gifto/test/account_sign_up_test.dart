@@ -186,7 +186,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(GiftoApp)),
       );
-      container.read(routerProvider).go('/inscription/compte');
+      container.read(routerProvider).go('/sign-up/account');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
     });

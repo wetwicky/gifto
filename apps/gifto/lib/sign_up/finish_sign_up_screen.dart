@@ -7,6 +7,7 @@ import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -102,7 +103,7 @@ class _FinishSignUpScreenState extends ConsumerState<FinishSignUpScreen> {
         });
         await _loadVersions();
       case OnboardingOutcome.emailUnverified:
-        context.go('/inscription/verification');
+        context.go(AppRoutes.signUpVerifyEmail);
       case OnboardingOutcome.unauthorized:
         await signOut(ref);
       case OnboardingOutcome.failed:

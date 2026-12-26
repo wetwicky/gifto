@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,7 +49,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
     }
     if (outcome == CreateAccountOutcome.created) {
       ref.read(signUpDraftProvider.notifier).accountWasCreated();
-      context.pushReplacement('/inscription/verification');
+      context.pushReplacement(AppRoutes.signUpVerifyEmail);
       return;
     }
     setState(() {
@@ -98,7 +99,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
           ],
           if (error == l10n.emailAlreadyInUse)
             TextButton(
-              onPressed: () => context.push('/connexion'),
+              onPressed: () => context.push(AppRoutes.signIn),
               child: Text(l10n.goToSignIn),
             ),
           const SizedBox(height: 24),

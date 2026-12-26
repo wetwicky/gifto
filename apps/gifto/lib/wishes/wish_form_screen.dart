@@ -7,11 +7,12 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wish_rules.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Add-wish ([wishId] null) and edit-wish ([wishId] non-null) form.
-/// /listes/:listId/souhaits/:wishId/modifier.
+/// Used for /lists/:listId/wishes/new and /lists/:listId/wishes/:wishId/edit.
 class WishFormScreen extends ConsumerStatefulWidget {
   const WishFormScreen({required this.listId, this.wishId, super.key});
 
@@ -87,7 +88,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/listes/${widget.listId}');
+      context.go(AppRoutes.listDetailPath(widget.listId));
     }
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));

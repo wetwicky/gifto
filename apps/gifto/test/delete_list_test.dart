@@ -147,7 +147,7 @@ void main() {
         await tester.tap(find.text('Annuler'));
         await tester.pumpAndSettle();
         expect(lists.deleted, isEmpty);
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
 
         // 1 wish
         wishes.details[_noel.id] = [
@@ -307,7 +307,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Noël 2026'), findsOneWidget);
         expect(
           find.text(
@@ -332,7 +332,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(
           find.text("La liste n'a pas été supprimée. Réessaie."),
           findsOneWidget,
@@ -390,7 +390,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
       await tester.pumpAndSettle();
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
     });
 
     testWidgets('401 signs out', (tester) async {

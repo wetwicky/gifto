@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       await answerAge(tester, 'janvier', 2013);
 
-      await goTo(tester, '/inscription/conditions');
+      await goTo(tester, '/sign-up/terms');
 
       expect(find.text('Politique de confidentialité'), findsNothing);
       expect(find.text(_underFourteenMessage), findsOneWidget);
@@ -302,7 +302,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/conditions');
+      await goTo(tester, '/sign-up/terms');
 
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
     });
@@ -318,7 +318,7 @@ void main() {
       expect(find.text('Courriel et mot de passe'), findsOneWidget);
 
       await goTo(tester, '/');
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
 
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
       expect(find.text('Courriel et mot de passe'), findsNothing);
@@ -346,7 +346,7 @@ void main() {
       final draft = container.read(signUpDraftProvider);
       expect(draft.ageAttested14Plus, isFalse);
       expect(draft.legalAccepted, isFalse);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
       expect(find.text('Courriel et mot de passe'), findsNothing);
     });
@@ -355,11 +355,11 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
 
       await answerAge(tester, 'mai', 1990);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.text('Politique de confidentialité'), findsOneWidget);
     });
   });

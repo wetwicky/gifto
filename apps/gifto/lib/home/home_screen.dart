@@ -8,6 +8,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,9 +78,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return;
           }
           if (!account.emailVerified) {
-            context.go('/inscription/verification');
+            context.go(AppRoutes.signUpVerifyEmail);
           } else if (account.providerIds.contains('password')) {
-            context.go('/inscription/finaliser');
+            context.go(AppRoutes.signUpFinish);
           } else {
             setState(() => _profileNotFinished = true);
           }
@@ -158,7 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           key: const Key('profileButton'),
           tooltip: l10n.profileTooltip,
           icon: const Icon(Icons.person_outline),
-          onPressed: () => context.push('/profil'),
+          onPressed: () => context.push(AppRoutes.profile),
         ),
       ],
     );
@@ -215,12 +216,12 @@ class _StartButtons extends StatelessWidget {
       children: [
         FilledButton(
           key: const Key('signInStart'),
-          onPressed: () => context.push('/connexion'),
+          onPressed: () => context.push(AppRoutes.signIn),
           child: Text(l10n.signInStart),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: () => context.push('/inscription/age'),
+          onPressed: () => context.push(AppRoutes.signUpAge),
           child: Text(l10n.signUpStart),
         ),
       ],

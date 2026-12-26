@@ -345,13 +345,11 @@ void main() {
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
     });
 
-    testWidgets('/connexion opened while signed in ends on home', (
-      tester,
-    ) async {
+    testWidgets('/sign-in opened while signed in ends on home', (tester) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email))
         ..verified = true;
       await pumpApp(tester);
-      container(tester).read(routerProvider).go('/connexion');
+      container(tester).read(routerProvider).go('/sign-in');
       await tester.pumpAndSettle();
 
       await openProfile(tester);
@@ -614,40 +612,40 @@ void main() {
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
     });
 
-    testWidgets('/inscription/verification with a signed-in user and an '
+    testWidgets('/sign-up/verify-email with a signed-in user and an '
         'empty draft stays there; signed out, it goes to the age screen', (
       tester,
     ) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/inscription/verification');
+      await goTo(tester, '/sign-up/verify-email');
       expect(find.text(_inboxTitle), findsOneWidget);
 
       auth = _FakeAuthGateway();
       await pumpApp(tester);
-      await goTo(tester, '/inscription/verification');
+      await goTo(tester, '/sign-up/verify-email');
       expect(find.text(_ageQuestion), findsOneWidget);
       expect(find.text(_inboxTitle), findsNothing);
     });
 
-    testWidgets('/inscription/finaliser signed out goes to the start screen; '
+    testWidgets('/sign-up/finish signed out goes to the start screen; '
         'signed in, it opens even with an empty draft', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/finaliser');
+      await goTo(tester, '/sign-up/finish');
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
       expect(find.text(finishTitle), findsNothing);
 
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/inscription/finaliser');
+      await goTo(tester, '/sign-up/finish');
       expect(find.text(finishTitle), findsOneWidget);
     });
 
-    testWidgets('/connexion opened while signed in with an unverified email '
+    testWidgets('/sign-in opened while signed in with an unverified email '
         'ends on the verification screen', (tester) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/connexion');
+      await goTo(tester, '/sign-in');
 
       expect(find.text(_inboxTitle), findsOneWidget);
     });

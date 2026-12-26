@@ -242,7 +242,7 @@ void main() {
         await pumpApp(tester);
         await openEditor(tester, 'Modifier le nom');
 
-        expect(location(tester), '/profil/nom');
+        expect(location(tester), '/profile/display-name');
         expect(
           tester
               .widget<TextField>(find.byKey(const Key('displayName')))
@@ -255,7 +255,7 @@ void main() {
         await save(tester);
 
         expect(me.updates, [(ifMatch: '"v1"', displayName: 'Lucie Roy')]);
-        expect(location(tester), '/profil');
+        expect(location(tester), '/profile');
         expect(find.text('Nom affiché : Lucie Roy'), findsOneWidget);
         expect(find.text('Nom affiché enregistré.'), findsOneWidget);
       },
@@ -329,7 +329,7 @@ void main() {
         find.text('Ce nom contient des caractères qui ne sont pas permis.'),
         findsOneWidget,
       );
-      expect(location(tester), '/profil/nom');
+      expect(location(tester), '/profile/display-name');
     });
 
     testWidgets('412 reloads the stored name and asks to check it', (
@@ -421,7 +421,7 @@ void main() {
       await openEditor(tester, 'Modifier le nom');
       await save(tester);
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
     });
 
     testWidgets('401 on save signs out', (tester) async {
@@ -435,10 +435,10 @@ void main() {
       expect(find.text('Se connecter'), findsOneWidget);
     });
 
-    testWidgets('/profil/nom signed out goes home', (tester) async {
+    testWidgets('/profile/display-name signed out goes home', (tester) async {
       auth = _FakeAuth(signedIn: false);
       await pumpApp(tester);
-      container(tester).read(routerProvider).go('/profil/nom');
+      container(tester).read(routerProvider).go('/profile/display-name');
       await tester.pumpAndSettle();
 
       expect(location(tester), '/');
@@ -456,7 +456,7 @@ void main() {
         ]);
         await pumpApp(tester);
 
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
         expect(find.text(_finishTitle), findsOneWidget);
 
         await tester.tap(find.byType(CheckboxListTile));
@@ -478,7 +478,7 @@ void main() {
       me.loads.add(const MeLoadOnboardingRequired());
       await pumpApp(tester);
 
-      expect(location(tester), '/inscription/verification');
+      expect(location(tester), '/sign-up/verify-email');
       expect(find.text(_verifyTitle), findsOneWidget);
     });
 
@@ -502,7 +502,7 @@ void main() {
         ]);
         onboarding.outcome = OnboardingOutcome.alreadyExists;
         await pumpApp(tester);
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
 
         await tester.tap(find.byType(CheckboxListTile));
         await tester.pumpAndSettle();

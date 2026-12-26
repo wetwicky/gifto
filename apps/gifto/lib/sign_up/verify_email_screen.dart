@@ -7,6 +7,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +83,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         // the legal acceptance is asked again, not the age.
         _stop();
         if (mounted) {
-          context.go('/inscription/finaliser');
+          context.go(AppRoutes.signUpFinish);
         }
         return;
       }
@@ -105,7 +106,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         case OnboardingOutcome.legalOutdated:
           _stop();
           ref.read(signUpDraftProvider.notifier).legalOutdated();
-          context.go('/inscription/conditions');
+          context.go(AppRoutes.signUpTerms);
         case OnboardingOutcome.emailUnverified:
           break;
         case OnboardingOutcome.unauthorized:
@@ -157,8 +158,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         if (mounted) {
           context.go(
             draft.ageAttested14Plus
-                ? '/inscription/conditions'
-                : '/inscription/age',
+                ? AppRoutes.signUpTerms
+                : AppRoutes.signUpAge,
           );
         }
       });

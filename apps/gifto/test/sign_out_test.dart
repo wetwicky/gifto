@@ -95,7 +95,7 @@ void main() {
 
     testWidgets('signing out opens the start screen, even when the app was '
         'opened on another page', (tester) async {
-      tester.platformDispatcher.defaultRouteNameTestValue = '/inscription/age';
+      tester.platformDispatcher.defaultRouteNameTestValue = '/sign-up/age';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
       await pumpApp(tester);
       expect(find.text(_ageQuestion), findsOneWidget);

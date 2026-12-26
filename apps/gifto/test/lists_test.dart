@@ -149,14 +149,14 @@ void main() {
     });
 
     testWidgets(
-      'the profile icon opens /profil with the name, account and sign-out',
+      'the profile icon opens /profile with the name, account and sign-out',
       (tester) async {
         me.name = 'Marie';
         await pumpApp(tester);
         await tester.tap(find.byKey(const Key('profileButton')));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/profil');
+        expect(location(tester), '/profile');
         expect(find.text('Nom affiché : Marie'), findsOneWidget);
         expect(find.text('Compte : marie@example.com'), findsOneWidget);
         expect(find.text('Se déconnecter'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
 
         await tester.tap(find.text('No\u00EBl'));
         await tester.pumpAndSettle();
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(
           find.text("Cette liste n'a pas encore de souhait."),
           findsOneWidget,
@@ -243,7 +243,7 @@ void main() {
       me.onboardingRequired = true;
       await pumpApp(tester);
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
       expect(lists.tokens, isEmpty);
     });
 
@@ -254,7 +254,7 @@ void main() {
       lists.loads.add(const ListsLoadOnboardingRequired());
       await pumpApp(tester);
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
       expect(
         find.text('Impossible de charger tes listes. Réessaie.'),
         findsNothing,
@@ -376,7 +376,7 @@ void main() {
       await pumpApp(tester);
       await openCreate(tester);
 
-      expect(location(tester), '/listes/nouvelle');
+      expect(location(tester), '/lists/new');
       expect(find.text('Nouvelle liste'), findsOneWidget);
       await type(tester, '  No\u00EBl ');
       expect(find.text('4/80'), findsOneWidget);
@@ -424,7 +424,7 @@ void main() {
         findsOneWidget,
       );
       expect(lists.created, isEmpty);
-      expect(location(tester), '/listes/nouvelle');
+      expect(location(tester), '/lists/new');
     });
 
     testWidgets('80 characters are accepted', (tester) async {
@@ -449,7 +449,7 @@ void main() {
         find.text('Ce nom contient des caractères qui ne sont pas permis.'),
         findsOneWidget,
       );
-      expect(location(tester), '/listes/nouvelle');
+      expect(location(tester), '/lists/new');
     });
 
     testWidgets('409 list_limit_reached says the limit is reached', (
@@ -462,7 +462,7 @@ void main() {
       await submit(tester);
 
       expect(find.text('Tu as déjà 50 listes.'), findsOneWidget);
-      expect(location(tester), '/listes/nouvelle');
+      expect(location(tester), '/lists/new');
     });
 
     testWidgets('a double tap sends one POST', (tester) async {
@@ -520,7 +520,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(lists.created, isEmpty);
-      expect(location(tester), '/listes/nouvelle');
+      expect(location(tester), '/lists/new');
       expect(fieldText(tester), 'Anniversaire');
     });
 
@@ -545,7 +545,7 @@ void main() {
       me.onboardingRequired = true;
       await submit(tester);
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
     });
 
     testWidgets('401 signs out', (tester) async {
@@ -574,7 +574,7 @@ void main() {
       await pumpApp(tester);
       await openRename(tester, _noel);
 
-      expect(location(tester), '/listes/l-noel/renommer');
+      expect(location(tester), '/lists/l-noel/rename');
       expect(find.text('Renommer la liste'), findsOneWidget);
       expect(fieldText(tester), 'No\u00EBl');
       await type(tester, 'No\u00EBl 2026');
@@ -610,7 +610,7 @@ void main() {
           findsOneWidget,
         );
         expect(fieldText(tester), 'Fêtes');
-        expect(location(tester), '/listes/l-noel/renommer');
+        expect(location(tester), '/lists/l-noel/rename');
 
         await type(tester, 'No\u00EBl 2027');
         await submit(tester);
@@ -660,14 +660,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(lists.renamed, isEmpty);
-      expect(location(tester), '/listes/l-noel/renommer');
+      expect(location(tester), '/lists/l-noel/rename');
     });
 
     testWidgets('a deep link to a list that is not loaded goes to /', (
       tester,
     ) async {
       await pumpApp(tester);
-      container(tester).read(routerProvider).go('/listes/unknown/renommer');
+      container(tester).read(routerProvider).go('/lists/unknown/rename');
       await tester.pumpAndSettle();
 
       expect(location(tester), '/');
@@ -679,11 +679,7 @@ void main() {
     testWidgets('the new routes go to /', (tester) async {
       auth = _FakeAuth(signedIn: false);
       await pumpApp(tester);
-      for (final path in [
-        '/profil',
-        '/listes/nouvelle',
-        '/listes/l-noel/renommer',
-      ]) {
+      for (final path in ['/profile', '/lists/new', '/lists/l-noel/rename']) {
         container(tester).read(routerProvider).go(path);
         await tester.pumpAndSettle();
         expect(location(tester), '/', reason: path);

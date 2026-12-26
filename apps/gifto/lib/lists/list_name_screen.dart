@@ -11,7 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Create-list ([listId] null) and rename-list ([listId] non-null) form.
-/// /listes/:listId/renommer.
+/// Used for /lists/new and /lists/:listId/rename.
 class ListNameScreen extends ConsumerStatefulWidget {
   const ListNameScreen({this.listId, super.key});
 

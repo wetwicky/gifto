@@ -4,6 +4,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,7 +66,7 @@ class ProfileScreen extends ConsumerWidget {
               : l10n.homeDisplayName(profile.displayName!),
         ),
         TextButton(
-          onPressed: offline ? null : () => context.push('/profil/nom'),
+          onPressed: offline ? null : () => context.push(AppRoutes.displayName),
           child: Text(
             profile.displayName == null
                 ? l10n.addDisplayName

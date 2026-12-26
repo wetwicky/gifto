@@ -4,6 +4,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,8 +100,8 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                           .acceptLegal(_versions!);
                       context.pushReplacement(
                         ref.read(signUpDraftProvider).accountCreated
-                            ? '/inscription/verification'
-                            : '/inscription/compte',
+                            ? AppRoutes.signUpVerifyEmail
+                            : AppRoutes.signUpAccount,
                       );
                     }
                   : null,

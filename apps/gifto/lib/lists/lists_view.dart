@@ -7,6 +7,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +78,7 @@ class CreateListFab extends ConsumerWidget {
     final enabled = !offline && value.lists.length < maxLists;
     return FloatingActionButton.extended(
       key: const Key('createListFab'),
-      onPressed: enabled ? () => context.push('/listes/nouvelle') : null,
+      onPressed: enabled ? () => context.push(AppRoutes.newList) : null,
       icon: const Icon(Icons.add),
       label: Text(l10n.createListAction),
     );
@@ -102,9 +103,7 @@ class _Lists extends ConsumerWidget {
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('createListEmpty'),
-              onPressed: offline
-                  ? null
-                  : () => context.push('/listes/nouvelle'),
+              onPressed: offline ? null : () => context.push(AppRoutes.newList),
               child: Text(l10n.createListAction),
             ),
             if (offline) ...[
@@ -134,13 +133,13 @@ class _Lists extends ConsumerWidget {
             ListTile(
               key: Key('list:${list.id}'),
               title: Text(list.name),
-              onTap: () => context.push('/listes/${list.id}'),
+              onTap: () => context.push(AppRoutes.listDetailPath(list.id)),
               trailing: IconButton(
                 tooltip: l10n.renameListTooltip(list.name),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: offline
                     ? null
-                    : () => context.push('/listes/${list.id}/renommer'),
+                    : () => context.push(AppRoutes.renameListPath(list.id)),
               ),
             ),
           if (full)

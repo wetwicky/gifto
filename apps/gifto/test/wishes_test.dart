@@ -143,7 +143,7 @@ void main() {
         await pumpApp(tester);
         await openNoel(tester);
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(
           find.text("Cette liste n'a pas encore de souhait."),
           findsOneWidget,
@@ -152,7 +152,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('addWishEmpty')));
         await tester.pumpAndSettle();
-        expect(location(tester), '/listes/l-noel/souhaits/nouveau');
+        expect(location(tester), '/lists/l-noel/wishes/new');
 
         await tester.enterText(
           find.byKey(const Key('wishNameField')),
@@ -175,7 +175,7 @@ void main() {
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Livre de cuisine'), findsOneWidget);
         expect(find.text('édition 2026\nRelié'), findsOneWidget);
         expect(find.text('Souhait ajouté.'), findsOneWidget);
@@ -266,7 +266,7 @@ void main() {
 
         await tester.tap(find.byTooltip('Modifier « Livre de cuisine »'));
         await tester.pumpAndSettle();
-        expect(location(tester), '/listes/l-noel/souhaits/w-1/modifier');
+        expect(location(tester), '/lists/l-noel/wishes/w-1/edit');
         expect(find.text('Livre de cuisine'), findsOneWidget);
         expect(find.text('édition 2026'), findsOneWidget);
 
@@ -295,7 +295,7 @@ void main() {
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Livre de pâtisserie'), findsOneWidget);
         expect(find.text('Souhait modifié.'), findsOneWidget);
       },
@@ -401,7 +401,7 @@ void main() {
 
       completer.complete(WishWritten(_wish('w-1', 'Tasse')));
       await tester.pumpAndSettle();
-      expect(location(tester), '/listes/l-noel');
+      expect(location(tester), '/lists/l-noel');
     });
 
     testWidgets(
@@ -464,7 +464,7 @@ void main() {
         wishes.details['l-noel'] = [const ListDetailOnboardingRequired()];
         me.onboardingRequired = true;
         await openNoel(tester);
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
       },
     );
 
