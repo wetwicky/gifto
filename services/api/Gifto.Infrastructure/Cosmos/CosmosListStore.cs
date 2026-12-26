@@ -11,6 +11,9 @@ public sealed class CosmosListStore : IListStore, IDisposable
     private const string ActiveListsOfOwner =
         "c.type = \"list\" AND c.ownerId = @ownerId AND c.status = \"active\"";
 
+    public const string ChildIdsQuery = "SELECT VALUE c.id FROM c WHERE c.id != @listId";
+    public const int MaxBatchSize = 100;
+
     private readonly CosmosOptions _options;
     private readonly Lazy<CosmosClient> _client;
     private readonly SemaphoreSlim _createLock = new(1, 1);
@@ -107,6 +110,96 @@ public sealed class CosmosListStore : IListStore, IDisposable
         }
     }
 
+    public async Task<IReadOnlyList<string>> ListChildIdsAsync(string listId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var query = new QueryDefinition(ChildIdsQuery)
+            .WithParameter("@listId", listId);
+        var ids = new List<string>();
+        using var iterator = container.GetItemQueryIterator<string>(
+            query,
+            requestOptions: new QueryRequestOptions { PartitionKey = new PartitionKey(listId) });
+        while (iterator.HasMoreResults)
+        {
+            ids.AddRange(await iterator.ReadNextAsync(cancellationToken));
+        }
+
+        return ids;
+    }
+
+    public async Task DeleteManyAsync(string listId, IReadOnlyList<string> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var container = await ContainerAsync(cancellationToken);
+        var partitionKey = new PartitionKey(listId);
+
+        await DeleteInBatchesAsync(
+            ids,
+            async (batch, ct) =>
+            {
+                var transactional = container.CreateTransactionalBatch(partitionKey);
+                foreach (var id in batch)
+                {
+                    transactional.DeleteItem(id);
+                }
+
+                using var response = await transactional.ExecuteAsync(ct);
+                return response.StatusCode;
+            },
+            (id, ct) => DeleteIfExistsAsync(container, partitionKey, id, ct),
+            cancellationToken);
+    }
+
+    public async Task DeleteIfExistsAsync(string listId, string id, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        await DeleteIfExistsAsync(container, new PartitionKey(listId), id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes <paramref name="ids"/> in chunks of at most <see cref="MaxBatchSize"/>.
+    /// A batch returning 404 falls back to single-item deletes for that chunk only.
+    /// </summary>
+    public static async Task DeleteInBatchesAsync(
+        IReadOnlyList<string> ids,
+        Func<IReadOnlyList<string>, CancellationToken, Task<HttpStatusCode>> executeBatch,
+        Func<string, CancellationToken, Task> deleteSingle,
+        CancellationToken cancellationToken)
+    {
+        for (var offset = 0; offset < ids.Count; offset += MaxBatchSize)
+        {
+            var count = Math.Min(MaxBatchSize, ids.Count - offset);
+            var batch = new string[count];
+            for (var i = 0; i < count; i++)
+            {
+                batch[i] = ids[offset + i];
+            }
+
+            var status = await executeBatch(batch, cancellationToken);
+            if ((int)status >= 200 && (int)status < 300)
+            {
+                continue;
+            }
+
+            if (status == HttpStatusCode.NotFound)
+            {
+                foreach (var id in batch)
+                {
+                    await deleteSingle(id, cancellationToken);
+                }
+
+                continue;
+            }
+
+            throw new InvalidOperationException(
+                $"Failed to delete batch of {batch.Length} child document(s) (status {(int)status}).");
+        }
+    }
+
     public void Dispose()
     {
         if (_client.IsValueCreated)
@@ -115,6 +208,22 @@ public sealed class CosmosListStore : IListStore, IDisposable
         }
 
         _createLock.Dispose();
+    }
+
+    private static async Task DeleteIfExistsAsync(
+        Container container,
+        PartitionKey partitionKey,
+        string id,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await container.DeleteItemAsync<JsonElement>(id, partitionKey, cancellationToken: cancellationToken);
+        }
+        catch (CosmosException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Already gone.
+        }
     }
 
     private async Task<Container> ContainerAsync(CancellationToken cancellationToken)

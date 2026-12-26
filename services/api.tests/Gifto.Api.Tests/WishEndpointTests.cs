@@ -582,6 +582,18 @@ public sealed class WishEndpointTests : IDisposable
             return Task.FromResult(new ListReplaceOutcome(replaced, NotFound: false));
         }
 
+        public Task<IReadOnlyList<string>> ListChildIdsAsync(string listId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task DeleteManyAsync(string listId, IReadOnlyList<string> ids, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task DeleteIfExistsAsync(string listId, string id, CancellationToken cancellationToken)
+        {
+            _lists.Remove(id);
+            return Task.CompletedTask;
+        }
+
         private string NextETag() => $"\"l-{Interlocked.Increment(ref _version)}\"";
     }
 

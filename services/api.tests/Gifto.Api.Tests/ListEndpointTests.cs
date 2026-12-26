@@ -654,6 +654,18 @@ internal sealed class InMemoryListStore : IListStore
         return Task.FromResult(new ListReplaceOutcome(new StoredList(list, etag), NotFound: false));
     }
 
+    public Task<IReadOnlyList<string>> ListChildIdsAsync(string listId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
+    public Task DeleteManyAsync(string listId, IReadOnlyList<string> ids, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
+
+    public Task DeleteIfExistsAsync(string listId, string id, CancellationToken cancellationToken)
+    {
+        _lists.Remove(id);
+        return Task.CompletedTask;
+    }
+
     public ListDocument Seed(ListDocument list)
     {
         _lists[list.Id] = (list, NextETag());
