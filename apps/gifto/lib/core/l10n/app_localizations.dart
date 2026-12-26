@@ -639,6 +639,186 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Hors ligne : tes listes ne peuvent pas être modifiées.'**
   String get listsOffline;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un souhait'**
+  String get addWishAction;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau souhait'**
+  String get addWishTitle;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get addWishSubmit;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le souhait'**
+  String get editWishTitle;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier « {name} »'**
+  String editWishTooltip(String name);
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer « {name} »'**
+  String deleteWishTooltip(String name);
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du souhait'**
+  String get wishNameLabel;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus 120 caractères.'**
+  String get wishNameHint;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre un nom de souhait.'**
+  String get wishNameRequired;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom du souhait doit avoir au plus 120 caractères.'**
+  String get wishNameTooLong;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  String get wishNameInvalidCharacters;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes (facultatif)'**
+  String get wishNotesLabel;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus 1 000 caractères.'**
+  String get wishNotesHint;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notes doivent avoir au plus 1 000 caractères.'**
+  String get wishNotesTooLong;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notes contiennent des caractères qui ne sont pas permis.'**
+  String get wishNotesInvalidCharacters;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste n\'a pas encore de souhait.'**
+  String get wishesEmpty;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Souhait ajouté.'**
+  String get wishAdded;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Souhait modifié.'**
+  String get wishUpdated;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Souhait supprimé.'**
+  String get wishDeleted;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste a déjà 200 souhaits.'**
+  String get wishLimitReached;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Le souhait n\'a pas été enregistré. Réessaie.'**
+  String get wishSaveFailed;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Le souhait n\'a pas été supprimé. Réessaie.'**
+  String get wishDeleteFailed;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.'**
+  String get wishEditConflict;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.'**
+  String get wishDeleteConflict;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce souhait n\'est plus dans la liste.'**
+  String get wishGone;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer ce souhait?'**
+  String get deleteWishTitle;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » sera retiré de la liste.'**
+  String deleteWishText(String name);
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get deleteAction;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger cette liste. Réessaie.'**
+  String get listDetailLoadFailed;
+
+  /// US-GFT-15
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne : les souhaits ne peuvent pas être modifiés.'**
+  String get listDetailOffline;
 }
 
 class _AppLocalizationsDelegate

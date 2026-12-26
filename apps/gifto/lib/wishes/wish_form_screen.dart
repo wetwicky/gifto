@@ -1,0 +1,394 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/wishes/list_detail.dart';
+import 'package:gifto/wishes/wish_rules.dart';
+import 'package:gifto/wishes/wishes_client.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// US-GFT-15: /listes/:listId/souhaits/nouveau ([wishId] null) and
+/// /listes/:listId/souhaits/:wishId/modifier.
+class WishFormScreen extends ConsumerStatefulWidget {
+  const WishFormScreen({required this.listId, this.wishId, super.key});
+
+  final String listId;
+  final String? wishId;
+
+  @override
+  ConsumerState<WishFormScreen> createState() => _WishFormScreenState();
+}
+
+class _WishFormScreenState extends ConsumerState<WishFormScreen> {
+  final _nameController = TextEditingController();
+  final _notesController = TextEditingController();
+  bool _prefilled = false;
+  bool _saving = false;
+  String? _nameError;
+  String? _notesError;
+  String? _generalError;
+
+  bool get _editing => widget.wishId != null;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  WishItem? _findWish(ListDetailState? state) {
+    if (state is! ListDetailReady) {
+      return null;
+    }
+    for (final wish in state.detail.wishes) {
+      if (wish.id == widget.wishId) {
+        return wish;
+      }
+    }
+    return null;
+  }
+
+  String _nameMessage(AppLocalizations l10n, WishNameCheck check) =>
+      switch (check) {
+        WishNameRequired() => l10n.wishNameRequired,
+        WishNameTooLong() => l10n.wishNameTooLong,
+        WishNameInvalidCharacters() => l10n.wishNameInvalidCharacters,
+        WishNameValid() => '',
+      };
+
+  String _notesMessage(AppLocalizations l10n, WishNotesCheck check) =>
+      switch (check) {
+        WishNotesTooLong() => l10n.wishNotesTooLong,
+        WishNotesInvalidCharacters() => l10n.wishNotesInvalidCharacters,
+        WishNotesValid() => '',
+      };
+
+  String _nameReasonMessage(AppLocalizations l10n, String? reason) =>
+      switch (reason) {
+        'required' || 'empty' => l10n.wishNameRequired,
+        'too_long' => l10n.wishNameTooLong,
+        'invalid_characters' => l10n.wishNameInvalidCharacters,
+        _ => l10n.wishSaveFailed,
+      };
+
+  String _notesReasonMessage(AppLocalizations l10n, String? reason) =>
+      switch (reason) {
+        'too_long' => l10n.wishNotesTooLong,
+        'invalid_characters' => l10n.wishNotesInvalidCharacters,
+        _ => l10n.wishSaveFailed,
+      };
+
+  void _leaveToDetail(String? message) {
+    final messenger = ScaffoldMessenger.of(context);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/listes/${widget.listId}');
+    }
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _leaveToLists(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    context.go('/');
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _submit() async {
+    if (_saving || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final nameCheck = checkWishName(_nameController.text);
+    final notesCheck = checkWishNotes(_notesController.text);
+    if (nameCheck is! WishNameValid || notesCheck is! WishNotesValid) {
+      setState(() {
+        _nameError = nameCheck is WishNameValid
+            ? null
+            : _nameMessage(l10n, nameCheck);
+        _notesError = notesCheck is WishNotesValid
+            ? null
+            : _notesMessage(l10n, notesCheck);
+        _generalError = null;
+      });
+      return;
+    }
+
+    final currentWish = _editing
+        ? _findWish(ref.read(listDetailProvider(widget.listId)).value)
+        : null;
+    if (_editing && currentWish == null) {
+      _leaveToDetail(l10n.wishGone);
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _nameError = null;
+      _notesError = null;
+      _generalError = null;
+    });
+
+    final client = ref.read(wishesClientProvider);
+    WishWriteOutcome outcome;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      outcome = currentWish == null
+          ? await client.create(
+              token,
+              widget.listId,
+              name: nameCheck.value,
+              notes: notesCheck.value,
+            )
+          : await client.update(
+              token,
+              widget.listId,
+              currentWish.id,
+              ifMatch: currentWish.etag,
+              name: nameCheck.value,
+              notes: notesCheck.value,
+            );
+    } on Object {
+      outcome = const WishWriteFailed();
+    }
+    if (!mounted) {
+      return;
+    }
+
+    final detailNotifier = ref.read(listDetailProvider(widget.listId).notifier);
+    switch (outcome) {
+      case WishWritten(:final wish):
+        if (currentWish == null) {
+          detailNotifier.added(wish);
+          _leaveToDetail(l10n.wishAdded);
+        } else {
+          detailNotifier.updated(wish);
+          _leaveToDetail(l10n.wishUpdated);
+        }
+      case WishWriteInvalid(:final field, :final reason):
+        setState(() {
+          _saving = false;
+          if (field == 'notes') {
+            _notesError = _notesReasonMessage(l10n, reason);
+          } else {
+            _nameError = _nameReasonMessage(l10n, reason);
+          }
+        });
+      case WishWriteLimitReached():
+        await detailNotifier.refreshed();
+        if (mounted) {
+          setState(() {
+            _saving = false;
+            _generalError = l10n.wishLimitReached;
+          });
+        }
+      case WishWriteConflict():
+        final reloaded = await detailNotifier.refreshed();
+        if (!mounted) {
+          return;
+        }
+        if (reloaded is ListDetailSignedOut) {
+          await signOut(ref);
+          return;
+        }
+        if (reloaded is ListDetailGone) {
+          _leaveToLists(l10n.listGone);
+          return;
+        }
+        final fresh = _findWish(reloaded);
+        if (fresh == null) {
+          _leaveToDetail(l10n.wishGone);
+          return;
+        }
+        setState(() {
+          _saving = false;
+          _nameController.text = fresh.name;
+          _notesController.text = fresh.notes ?? '';
+          _generalError = l10n.wishEditConflict;
+        });
+      case WishWriteNotFound():
+        if (!_editing) {
+          _leaveToLists(l10n.listGone);
+          return;
+        }
+        final reloaded = await detailNotifier.refreshed();
+        if (!mounted) {
+          return;
+        }
+        if (reloaded is ListDetailGone) {
+          _leaveToLists(l10n.listGone);
+        } else {
+          _leaveToDetail(l10n.wishGone);
+        }
+      case WishWriteOnboardingRequired():
+        await ref.read(meProfileProvider.notifier).reload();
+        if (mounted) {
+          context.go('/');
+        }
+      case WishWriteUnauthorized():
+        await signOut(ref);
+      case WishWriteFailed():
+        setState(() {
+          _saving = false;
+          _generalError = l10n.wishSaveFailed;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
+    final detailAsync = _editing
+        ? ref.watch(listDetailProvider(widget.listId))
+        : null;
+
+    if (_editing && !_prefilled && detailAsync is AsyncData<ListDetailState>) {
+      final state = detailAsync.value;
+      if (state is ListDetailReady) {
+        final existing = _findWish(state);
+        if (existing != null) {
+          _prefilled = true;
+          _nameController.text = existing.name;
+          _notesController.text = existing.notes ?? '';
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _leaveToDetail(l10n.wishGone);
+            }
+          });
+        }
+      } else if (state is ListDetailGone) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _leaveToLists(l10n.listGone);
+          }
+        });
+      }
+    }
+
+    final loadingEdit =
+        _editing && !_prefilled && detailAsync is AsyncLoading<ListDetailState>;
+
+    final errorColor = Theme.of(context).colorScheme.error;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? l10n.editWishTitle : l10n.addWishTitle),
+      ),
+      body: loadingEdit
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _nameController,
+                    builder: (context, value, _) {
+                      final count = wishNameLength(value.text);
+                      return TextField(
+                        key: const Key('wishNameField'),
+                        controller: _nameController,
+                        enabled: !_saving,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: l10n.wishNameLabel,
+                          helperText: l10n.wishNameHint,
+                          counterText: '$count/$wishNameMaxCharacters',
+                        ),
+                      );
+                    },
+                  ),
+                  if (_nameError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _nameError!,
+                          style: TextStyle(color: errorColor),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _notesController,
+                    builder: (context, value, _) {
+                      final count = wishNotesLength(value.text);
+                      return TextField(
+                        key: const Key('wishNotesField'),
+                        controller: _notesController,
+                        enabled: !_saving,
+                        minLines: 3,
+                        maxLines: 8,
+                        keyboardType: TextInputType.multiline,
+                        decoration: InputDecoration(
+                          labelText: l10n.wishNotesLabel,
+                          helperText: l10n.wishNotesHint,
+                          counterText: '$count/$wishNotesMaxCharacters',
+                        ),
+                      );
+                    },
+                  ),
+                  if (_notesError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _notesError!,
+                          style: TextStyle(color: errorColor),
+                        ),
+                      ),
+                    ),
+                  if (_generalError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _generalError!,
+                          style: TextStyle(color: errorColor),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: _saving ? null : () => _leaveToDetail(null),
+                        child: Text(l10n.cancelAction),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        key: const Key('wishSubmitButton'),
+                        onPressed: (_saving || offline) ? null : _submit,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                _editing ? l10n.saveAction : l10n.addWishSubmit,
+                              ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}

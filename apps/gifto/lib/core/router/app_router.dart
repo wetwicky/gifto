@@ -3,6 +3,8 @@ import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/home/home_screen.dart';
 import 'package:gifto/lists/list_name_screen.dart';
+import 'package:gifto/wishes/list_detail_screen.dart';
+import 'package:gifto/wishes/wish_form_screen.dart';
 import 'package:gifto/profile/profile_screen.dart';
 import 'package:gifto/profile/display_name_screen.dart';
 import 'package:gifto/sign_in/sign_in_screen.dart';
@@ -24,6 +26,9 @@ const _displayNameRoute = '/profil/nom';
 const _profileRoute = '/profil';
 const _newListRoute = '/listes/nouvelle';
 const _renameListRoute = '/listes/:listId/renommer';
+const _listDetailRoute = '/listes/:listId';
+const _newWishRoute = '/listes/:listId/souhaits/nouveau';
+const _editWishRoute = '/listes/:listId/souhaits/:wishId/modifier';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final startedBySignOut = ref.watch(startedBySignOutProvider);
@@ -48,6 +53,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: _renameListRoute,
         builder: (context, state) =>
             ListNameScreen(listId: state.pathParameters['listId']),
+      ),
+      GoRoute(
+        path: _newWishRoute,
+        builder: (context, state) =>
+            WishFormScreen(listId: state.pathParameters['listId']!),
+      ),
+      GoRoute(
+        path: _editWishRoute,
+        builder: (context, state) => WishFormScreen(
+          listId: state.pathParameters['listId']!,
+          wishId: state.pathParameters['wishId'],
+        ),
+      ),
+      GoRoute(
+        path: _listDetailRoute,
+        builder: (context, state) =>
+            ListDetailScreen(listId: state.pathParameters['listId']!),
       ),
       GoRoute(
         path: '/connexion',

@@ -134,6 +134,7 @@ class _Lists extends ConsumerWidget {
             ListTile(
               key: Key('list:${list.id}'),
               title: Text(list.name),
+              onTap: () => context.push('/listes/${list.id}'),
               trailing: IconButton(
                 tooltip: l10n.renameListTooltip(list.name),
                 icon: const Icon(Icons.edit_outlined),
