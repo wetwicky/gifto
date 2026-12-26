@@ -1,0 +1,174 @@
+using System.Net;
+using System.Text.Json;
+using Gifto.Domain;
+using Gifto.Infrastructure.Cosmos;
+using Microsoft.Azure.Cosmos;
+
+namespace Gifto.Api.Tests;
+
+/// <summary>
+/// US-GFT-15: the Cosmos DB wish store in the <c>lists</c> container (design §3),
+/// against the Cosmos DB emulator (COSMOS_EMULATOR_ENDPOINT, default http://localhost:8081/).
+/// </summary>
+public sealed class CosmosWishStoreTests : IDisposable
+{
+    private const string EmulatorKey = "ZW11bGF0b3I=";
+
+    private readonly CosmosOptions _options = new()
+    {
+        Endpoint = Environment.GetEnvironmentVariable("COSMOS_EMULATOR_ENDPOINT") ?? "http://localhost:8081/",
+        Key = EmulatorKey,
+        CreateIfMissing = true,
+    };
+
+    private readonly CosmosListStore _lists;
+    private readonly CosmosWishStore _wishes;
+    private readonly CosmosClient _cosmos;
+
+    public CosmosWishStoreTests()
+    {
+        _lists = new CosmosListStore(_options);
+        _wishes = new CosmosWishStore(_options);
+        _cosmos = new CosmosClient(
+            _options.Endpoint,
+            _options.Key,
+            new CosmosClientOptions
+            {
+                ConnectionMode = ConnectionMode.Gateway,
+                LimitToEndpoint = true,
+                UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            });
+    }
+
+    public void Dispose()
+    {
+        _wishes.Dispose();
+        _lists.Dispose();
+        _cosmos.Dispose();
+    }
+
+    [Fact]
+    public async Task ListAndCount_FilterToWishDocumentsInThePartition()
+    {
+        var listId = Guid.NewGuid().ToString("D");
+        var otherListId = Guid.NewGuid().ToString("D");
+        var now = new DateTimeOffset(2026, 12, 25, 23, 5, 11, 204, TimeSpan.Zero);
+
+        await _lists.CreateAsync(
+            new ListDocument(listId, listId, "list", NewOwner(), "No\u00EBl", [], "active", now, now),
+            CancellationToken.None);
+        var wish = await _wishes.CreateAsync(NewWish(listId, "Livre de cuisine", "\u00E9dition 2026"), CancellationToken.None);
+        await _wishes.CreateAsync(NewWish(otherListId, "Autre liste", null), CancellationToken.None);
+        await SeedReservationAsync(listId, wish.Wish.Id);
+
+        var listed = await _wishes.ListAsync(listId, CancellationToken.None);
+
+        Assert.Equal([wish.Wish.Id], listed.Select(stored => stored.Wish.Id));
+        Assert.Equal(1, await _wishes.CountAsync(listId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TryReplace_WritesOnlyIfCosmosETagMatches_AndLeavesReservationUntouched()
+    {
+        var listId = Guid.NewGuid().ToString("D");
+        var created = await _wishes.CreateAsync(NewWish(listId, "Livre de cuisine", null), CancellationToken.None);
+        await SeedReservationAsync(listId, created.Wish.Id);
+        var updated = created.Wish with { Name = "Livre de p\u00E2tisserie", UpdatedAt = created.Wish.UpdatedAt.AddMinutes(1) };
+
+        var stale = await _wishes.TryReplaceAsync(updated, "\"stale\"", CancellationToken.None);
+        var replaced = await _wishes.TryReplaceAsync(updated, created.ETag, CancellationToken.None);
+        var missing = await _wishes.TryReplaceAsync(NewWish(listId, "Absent", null), created.ETag, CancellationToken.None);
+
+        Assert.Null(stale.Wish);
+        Assert.False(stale.NotFound);
+        Assert.Equal("Livre de p\u00E2tisserie", replaced.Wish?.Wish.Name);
+        Assert.NotEqual(created.ETag, replaced.Wish?.ETag);
+        Assert.Null(missing.Wish);
+        Assert.True(missing.NotFound);
+        Assert.True(await DocumentExistsAsync(listId, "res:" + created.Wish.Id));
+    }
+
+    [Fact]
+    public async Task DeleteWithReservation_RemovesWishAndReservationAtomically()
+    {
+        var listId = Guid.NewGuid().ToString("D");
+        var reserved = await _wishes.CreateAsync(NewWish(listId, "Livre r\u00E9serv\u00E9", null), CancellationToken.None);
+        var unreserved = await _wishes.CreateAsync(NewWish(listId, "Livre libre", null), CancellationToken.None);
+        await SeedReservationAsync(listId, reserved.Wish.Id);
+
+        Assert.True(await _wishes.DeleteWithReservationAsync(listId, reserved.Wish.Id, CancellationToken.None));
+        Assert.True(await _wishes.DeleteWithReservationAsync(listId, unreserved.Wish.Id, CancellationToken.None));
+        Assert.False(await _wishes.DeleteWithReservationAsync(listId, reserved.Wish.Id, CancellationToken.None));
+
+        Assert.Null(await _wishes.FindAsync(listId, reserved.Wish.Id, CancellationToken.None));
+        Assert.False(await DocumentExistsAsync(listId, "res:" + reserved.Wish.Id));
+        Assert.Null(await _wishes.FindAsync(listId, unreserved.Wish.Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AddingAReservationDoesNotChangeTheWishETagOrListDetailETag()
+    {
+        var listId = Guid.NewGuid().ToString("D");
+        var now = new DateTimeOffset(2026, 12, 25, 23, 5, 11, 204, TimeSpan.Zero);
+        var created = await _wishes.CreateAsync(NewWish(listId, "Livre", "note"), CancellationToken.None);
+
+        var wishETagBefore = WishETag.For(created.Wish.Id, created.Wish.Name, created.Wish.Notes, created.Wish.UpdatedAt);
+        var detailETagBefore = ListDetailETag.For(
+            listId,
+            "No\u00EBl",
+            now,
+            [new ListDetailWishProjection(created.Wish.Id, created.Wish.Name, created.Wish.Notes, created.Wish.UpdatedAt)]);
+
+        await SeedReservationAsync(listId, created.Wish.Id);
+        var reloaded = await _wishes.ListAsync(listId, CancellationToken.None);
+        var wish = Assert.Single(reloaded).Wish;
+
+        Assert.Equal(wishETagBefore, WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt));
+        Assert.Equal(
+            detailETagBefore,
+            ListDetailETag.For(
+                listId,
+                "No\u00EBl",
+                now,
+                [new ListDetailWishProjection(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt)]));
+    }
+
+    private async Task SeedReservationAsync(string listId, string wishId)
+    {
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        await container.CreateItemAsync(
+            new
+            {
+                id = "res:" + wishId,
+                listId,
+                type = "reservation",
+                wishId,
+                reserverId = NewOwner(),
+                visibility = "hidden",
+                createdAt = DateTimeOffset.UtcNow,
+            },
+            new PartitionKey(listId));
+    }
+
+    private async Task<bool> DocumentExistsAsync(string listId, string id)
+    {
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        try
+        {
+            await container.ReadItemAsync<JsonElement>(id, new PartitionKey(listId));
+            return true;
+        }
+        catch (CosmosException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
+    private static string NewOwner() => Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+
+    private static WishDocument NewWish(string listId, string name, string? notes)
+    {
+        var now = new DateTimeOffset(2026, 12, 25, 23, 5, 11, 204, TimeSpan.Zero);
+        return new WishDocument(Guid.NewGuid().ToString("D"), listId, "wish", name, notes, now, now);
+    }
+}
