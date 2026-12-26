@@ -21,6 +21,12 @@ const _spamHint =
     "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, "
     'regarde dans tes courriels indésirables.';
 
+/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+Future<void> openProfile(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('profileButton')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late _FakeAuthGateway auth;
   late _FakeOnboardingClient onboarding;
@@ -170,6 +176,7 @@ void main() {
         ),
       ]);
       expect(find.text(_inboxTitle), findsNothing);
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
 
       final container = ProviderScope.containerOf(
@@ -210,6 +217,7 @@ void main() {
       expect(onboarding.calls.last.termsVersion, 'v-test-2');
       expect(onboarding.calls.last.privacyVersion, 'v-test-2');
       expect(auth.created, hasLength(1));
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
 
@@ -233,6 +241,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(onboarding.calls, hasLength(2));
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
   });

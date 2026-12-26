@@ -24,6 +24,12 @@ const _signUp = 'Créer un compte';
 const _signOut = 'Se déconnecter';
 const _homeAccount = 'Compte : marie@example.com';
 
+/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+Future<void> openProfile(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('profileButton')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late _FakeAuthGateway auth;
   late _FakeOnboardingClient onboarding;
@@ -100,6 +106,7 @@ void main() {
     ) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
 
       await tester.tap(find.text(_signOut));
@@ -135,6 +142,7 @@ void main() {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
 
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.text(_signIn), findsNothing);
     });
@@ -209,6 +217,7 @@ void main() {
       await submitSignIn(tester);
 
       expect(auth.signIns, [(_email, _password)]);
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.text(_signOut), findsOneWidget);
       expect(find.text(_ageQuestion), findsNothing);
@@ -309,6 +318,7 @@ void main() {
 
       auth.holdSignIn!.complete();
       await tester.pumpAndSettle();
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
 
@@ -340,6 +350,7 @@ void main() {
       container(tester).read(routerProvider).go('/connexion');
       await tester.pumpAndSettle();
 
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.byKey(const Key('password')), findsNothing);
     });
@@ -496,6 +507,7 @@ void main() {
           privacyVersion: 'v-test-1',
         ),
       ]);
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
       expect(find.text(_signOut), findsOneWidget);
     });
@@ -519,6 +531,7 @@ void main() {
 
       await acceptAndContinue(tester);
 
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
 
@@ -538,6 +551,7 @@ void main() {
 
       await acceptAndContinue(tester);
       expect(onboarding.calls, hasLength(2));
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
 
@@ -581,6 +595,7 @@ void main() {
       await tester.tap(find.text('Continuer'));
       await tester.pumpAndSettle();
       expect(onboarding.calls, hasLength(2));
+      await openProfile(tester);
       expect(find.text(_homeAccount), findsOneWidget);
     });
 

@@ -35,8 +35,8 @@ final class DisplayNameInvalidCharacters extends DisplayNameCheck {
 const displayNameMaxCharacters = 50;
 
 /// Control characters, line and paragraph separators, and bidirectional
-/// formatting characters (design §4.3).
-final _forbidden = RegExp(
+/// formatting characters (design §4.3). Shared with list names (US-GFT-14).
+final forbiddenNameCharacters = RegExp(
   r'[\u0000-\u001F\u007F-\u009F\u2028\u2029\u061C\u200E\u200F'
   r'\u202A-\u202E\u2066-\u2069]',
 );
@@ -44,7 +44,7 @@ final _forbidden = RegExp(
 int displayNameLength(String value) => value.characters.length;
 
 DisplayNameCheck checkDisplayName(String raw) {
-  if (_forbidden.hasMatch(raw)) {
+  if (forbiddenNameCharacters.hasMatch(raw)) {
     return const DisplayNameInvalidCharacters();
   }
   final value = raw.trim();

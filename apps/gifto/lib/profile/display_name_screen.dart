@@ -56,7 +56,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
     }
     final current = ref.read(meProfileProvider).value;
     if (current is! MeReady) {
-      context.go('/');
+      context.go('/profil');
       return;
     }
     setState(() {
@@ -83,7 +83,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       case MeSaved(:final profile):
         ref.read(meProfileProvider.notifier).saved(profile);
         final messenger = ScaffoldMessenger.of(context);
-        context.go('/');
+        context.go('/profil');
         messenger.showSnackBar(SnackBar(content: Text(l10n.displayNameSaved)));
       case MeSaveInvalid(:final reason):
         setState(() {
@@ -111,7 +111,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       case MeSaveOnboardingRequired():
         await ref.read(meProfileProvider.notifier).reload();
         if (mounted) {
-          context.go('/');
+          context.go('/profil');
         }
       case MeSaveUnauthorized():
         await signOut(ref);
@@ -131,7 +131,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
         session is AsyncError<SignedInUser?>) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          context.go('/');
+          context.go('/profil');
         }
       });
     }
@@ -193,7 +193,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => context.go('/'),
+            onPressed: () => context.go('/profil'),
             child: Text(l10n.cancelAction),
           ),
         ],

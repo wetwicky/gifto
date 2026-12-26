@@ -183,6 +183,12 @@ class ApiClient {
           return valueString == 'true' || valueString == '1';
         case 'DateTime':
           return value is DateTime ? value : DateTime.tryParse(value);
+        case 'ListCollection':
+          return ListCollection.fromJson(value);
+        case 'ListNameRequest':
+          return ListNameRequest.fromJson(value);
+        case 'ListSummary':
+          return ListSummary.fromJson(value);
         case 'MeResponse':
           return MeResponse.fromJson(value);
         case 'OnboardingRequest':

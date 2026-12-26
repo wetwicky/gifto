@@ -58,6 +58,9 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
+*ListsApi* | [**createList**](doc//ListsApi.md#createlist) | **POST** /v1/lists | 
+*ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
+*ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
@@ -65,6 +68,9 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [ListCollection](doc//ListCollection.md)
+ - [ListNameRequest](doc//ListNameRequest.md)
+ - [ListSummary](doc//ListSummary.md)
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
