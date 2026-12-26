@@ -165,6 +165,35 @@ paths:
         "409":
           description: Conflict
   /v1/lists/{listId}:
+    get:
+      operationId: getList
+      description: A wishlist I own, with its wishes, oldest first.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: Version of the list as its owner sees it, wishes included.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDetail"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
     patch:
       operationId: renameList
       description: Rename a wishlist I own.
@@ -212,6 +241,136 @@ paths:
           description: Precondition Failed
         "428":
           description: Precondition Required
+  /v1/lists/{listId}/wishes:
+    post:
+      operationId: createWish
+      description: Add a wish to a wishlist I own.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishRequest"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: Path of the created wish.
+              schema:
+                type: string
+            ETag:
+              description: Version of the wish, to send back in If-Match.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /v1/lists/{listId}/wishes/{wishId}:
+    patch:
+      operationId: updateWish
+      description: Change the name and notes of a wish on a wishlist I own.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: wishId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: The etag of the wish returned by the last read, POST or PATCH.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishRequest"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: New version of the wish.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
+    delete:
+      operationId: deleteWish
+      description: Remove a wish from a wishlist I own. A reservation on it is released.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: wishId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: false
+          description: Optional. The etag of the wish; if sent and stale, nothing is deleted.
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "412":
+          description: Precondition Failed
 components:
   schemas:
     OnboardingRequest:
@@ -300,6 +459,69 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ListSummary"
+    WishRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        notes:
+          type:
+            - "null"
+            - string
+    Wish:
+      type: object
+      required:
+        - id
+        - name
+        - notes
+        - createdAt
+        - updatedAt
+        - etag
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        notes:
+          type:
+            - "null"
+            - string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        etag:
+          type: string
+    ListDetail:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        - etag
+        - wishes
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        etag:
+          type: string
+        wishes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Wish"
   securitySchemes:
     bearerAuth:
       type: http

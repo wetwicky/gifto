@@ -312,4 +312,108 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get listsOffline =>
       'Hors ligne : tes listes ne peuvent pas être modifiées.';
+
+  @override
+  String get addWishAction => 'Ajouter un souhait';
+
+  @override
+  String get addWishTitle => 'Nouveau souhait';
+
+  @override
+  String get addWishSubmit => 'Ajouter';
+
+  @override
+  String get editWishTitle => 'Modifier le souhait';
+
+  @override
+  String editWishTooltip(String name) {
+    return 'Modifier « $name »';
+  }
+
+  @override
+  String deleteWishTooltip(String name) {
+    return 'Supprimer « $name »';
+  }
+
+  @override
+  String get wishNameLabel => 'Nom du souhait';
+
+  @override
+  String get wishNameHint => 'Au plus 120 caractères.';
+
+  @override
+  String get wishNameRequired => 'Entre un nom de souhait.';
+
+  @override
+  String get wishNameTooLong =>
+      'Le nom du souhait doit avoir au plus 120 caractères.';
+
+  @override
+  String get wishNameInvalidCharacters =>
+      'Ce nom contient des caractères qui ne sont pas permis.';
+
+  @override
+  String get wishNotesLabel => 'Notes (facultatif)';
+
+  @override
+  String get wishNotesHint => 'Au plus 1 000 caractères.';
+
+  @override
+  String get wishNotesTooLong =>
+      'Les notes doivent avoir au plus 1 000 caractères.';
+
+  @override
+  String get wishNotesInvalidCharacters =>
+      'Les notes contiennent des caractères qui ne sont pas permis.';
+
+  @override
+  String get wishesEmpty => 'Cette liste n\'a pas encore de souhait.';
+
+  @override
+  String get wishAdded => 'Souhait ajouté.';
+
+  @override
+  String get wishUpdated => 'Souhait modifié.';
+
+  @override
+  String get wishDeleted => 'Souhait supprimé.';
+
+  @override
+  String get wishLimitReached => 'Cette liste a déjà 200 souhaits.';
+
+  @override
+  String get wishSaveFailed => 'Le souhait n\'a pas été enregistré. Réessaie.';
+
+  @override
+  String get wishDeleteFailed => 'Le souhait n\'a pas été supprimé. Réessaie.';
+
+  @override
+  String get wishEditConflict =>
+      'Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.';
+
+  @override
+  String get wishDeleteConflict =>
+      'Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.';
+
+  @override
+  String get wishGone => 'Ce souhait n\'est plus dans la liste.';
+
+  @override
+  String get deleteWishTitle => 'Supprimer ce souhait?';
+
+  @override
+  String deleteWishText(String name) {
+    return '« $name » sera retiré de la liste.';
+  }
+
+  @override
+  String get deleteAction => 'Supprimer';
+
+  @override
+  String get listDetailLoadFailed =>
+      'Impossible de charger cette liste. Réessaie.';
+
+  @override
+  String get listDetailOffline =>
+      'Hors ligne : les souhaits ne peuvent pas être modifiés.';
 }

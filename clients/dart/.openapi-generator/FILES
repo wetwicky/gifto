@@ -18,10 +18,13 @@ lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/list_collection.dart
+lib/model/list_detail.dart
 lib/model/list_name_request.dart
 lib/model/list_summary.dart
 lib/model/me_response.dart
 lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
 lib/model/update_me_request.dart
+lib/model/wish.dart
+lib/model/wish_request.dart
 pubspec.yaml

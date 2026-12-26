@@ -122,6 +122,21 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
 
         if (document.Paths.TryGetValue("/v1/lists/{listId}", out var list))
         {
+            if (list.Operations!.TryGetValue(HttpMethod.Get, out var get))
+            {
+                get.Responses!["200"] = WithETag(get.Responses["200"]!, "Version of the list as its owner sees it, wishes included.");
+                get.Parameters =
+                [
+                    new OpenApiParameter
+                    {
+                        Name = "listId",
+                        In = ParameterLocation.Path,
+                        Required = true,
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                ];
+            }
+
             var patch = list.Operations![HttpMethod.Patch];
             patch.Responses!["200"] = WithETag(patch.Responses["200"]!, "New version of the list.");
             patch.Parameters =
@@ -139,6 +154,91 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
                     In = ParameterLocation.Header,
                     Required = true,
                     Description = "The etag of the list returned by the last GET /v1/lists, POST or PATCH.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+        }
+
+        // Response headers and path / If-Match parameters of the wish routes (US-GFT-15, design §4.8).
+        if (document.Paths.TryGetValue("/v1/lists/{listId}/wishes", out var wishes))
+        {
+            var post = wishes.Operations![HttpMethod.Post];
+            var created = post.Responses!["201"]!;
+            post.Responses!["201"] = new OpenApiResponse
+            {
+                Description = created.Description,
+                Content = created.Content,
+                Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Location"] = StringHeader("Path of the created wish."),
+                    ["ETag"] = StringHeader("Version of the wish, to send back in If-Match."),
+                },
+            };
+            post.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "listId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+        }
+
+        if (document.Paths.TryGetValue("/v1/lists/{listId}/wishes/{wishId}", out var wish))
+        {
+            var patch = wish.Operations![HttpMethod.Patch];
+            patch.Responses!["200"] = WithETag(patch.Responses["200"]!, "New version of the wish.");
+            patch.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "listId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+                new OpenApiParameter
+                {
+                    Name = "wishId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+                new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description = "The etag of the wish returned by the last read, POST or PATCH.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+
+            var del = wish.Operations![HttpMethod.Delete];
+            del.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "listId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+                new OpenApiParameter
+                {
+                    Name = "wishId",
+                    In = ParameterLocation.Path,
+                    Required = true,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+                new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = false,
+                    Description = "Optional. The etag of the wish; if sent and stale, nothing is deleted.",
                     Schema = new OpenApiSchema { Type = JsonSchemaType.String },
                 },
             ];

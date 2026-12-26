@@ -69,6 +69,179 @@ class ListsApi {
     return null;
   }
 
+  /// Add a wish to a wishlist I own.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [WishRequest] wishRequest (required):
+  Future<Response> createWishWithHttpInfo(String listId, WishRequest wishRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes'
+      .replaceAll('{listId}', listId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = wishRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Add a wish to a wishlist I own.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [WishRequest] wishRequest (required):
+  Future<Wish?> createWish(String listId, WishRequest wishRequest, { Future<void>? abortTrigger, }) async {
+    final response = await createWishWithHttpInfo(listId, wishRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Wish',) as Wish;
+    
+    }
+    return null;
+  }
+
+  /// Remove a wish from a wishlist I own. A reservation on it is released.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] ifMatch:
+  ///   Optional. The etag of the wish; if sent and stale, nothing is deleted.
+  Future<Response> deleteWishWithHttpInfo(String listId, String wishId, { String? ifMatch, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes/{wishId}'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{wishId}', wishId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (ifMatch != null) {
+      headerParams[r'If-Match'] = parameterToString(ifMatch);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Remove a wish from a wishlist I own. A reservation on it is released.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] ifMatch:
+  ///   Optional. The etag of the wish; if sent and stale, nothing is deleted.
+  Future<void> deleteWish(String listId, String wishId, { String? ifMatch, Future<void>? abortTrigger, }) async {
+    final response = await deleteWishWithHttpInfo(listId, wishId, ifMatch: ifMatch, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// A wishlist I own, with its wishes, oldest first.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<Response> getListWithHttpInfo(String listId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}'
+      .replaceAll('{listId}', listId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// A wishlist I own, with its wishes, oldest first.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<ListDetail?> getList(String listId, { Future<void>? abortTrigger, }) async {
+    final response = await getListWithHttpInfo(listId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListDetail',) as ListDetail;
+    
+    }
+    return null;
+  }
+
   /// The signed-in person's active wishlists, oldest first.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -175,6 +348,77 @@ class ListsApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListSummary',) as ListSummary;
+    
+    }
+    return null;
+  }
+
+  /// Change the name and notes of a wish on a wishlist I own.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag of the wish returned by the last read, POST or PATCH.
+  ///
+  /// * [WishRequest] wishRequest (required):
+  Future<Response> updateWishWithHttpInfo(String listId, String wishId, String ifMatch, WishRequest wishRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes/{wishId}'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{wishId}', wishId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = wishRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'If-Match'] = parameterToString(ifMatch);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Change the name and notes of a wish on a wishlist I own.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag of the wish returned by the last read, POST or PATCH.
+  ///
+  /// * [WishRequest] wishRequest (required):
+  Future<Wish?> updateWish(String listId, String wishId, String ifMatch, WishRequest wishRequest, { Future<void>? abortTrigger, }) async {
+    final response = await updateWishWithHttpInfo(listId, wishId, ifMatch, wishRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Wish',) as Wish;
     
     }
     return null;
