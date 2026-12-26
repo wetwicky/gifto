@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/app.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 
 void main() {
   testWidgets('offline shows Hors ligne', (tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -23,6 +27,7 @@ void main() {
   });
 
   testWidgets('online shows no banner', (tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -41,6 +46,7 @@ void main() {
 
   testWidgets('going offline then online hides the banner', (tester) async {
     final status = _FixedStatus(OfflineStatus.online);
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

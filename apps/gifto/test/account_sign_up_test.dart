@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/clock.dart';
@@ -39,6 +42,7 @@ void main() {
   });
 
   Future<void> reachAccountStep(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

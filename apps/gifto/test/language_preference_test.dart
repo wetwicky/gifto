@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
@@ -5,6 +7,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/l10n/language_preference_store.dart';
 import 'package:gifto/core/offline/health_probe.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,17 +42,32 @@ class _ThrowingLanguagePreferenceStore implements LanguagePreferenceStore {
   Future<void> clear() async {}
 }
 
+class _FixedStatus extends OfflineStatusController {
+  _FixedStatus(this._status);
+  final OfflineStatus _status;
+  @override
+  OfflineStatus build() => _status;
+}
+
 class _FakeAuthGateway implements AuthGateway {
   _FakeAuthGateway(this._user);
 
   SignedInUser? _user;
+  final _controller = StreamController<SignedInUser?>.broadcast();
 
   @override
-  Stream<SignedInUser?> watchUser() => Stream.value(_user);
+  Stream<SignedInUser?> signedInUser() async* {
+    yield _user;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<String> freshIdToken() async => 'fake-token';
 
   @override
   Future<void> signOut() async {
     _user = null;
+    _controller.add(null);
   }
 
   @override
@@ -58,22 +76,22 @@ class _FakeAuthGateway implements AuthGateway {
 
 class _FakeMeClient implements MeClient {
   @override
-  Future<MeResult> fetch() async => const MeLoaded(
-    profile: MeProfile(displayName: 'Alex'),
-    etag: 'm1-etag',
+  Future<MeLoadOutcome> get(String idToken) async => const MeLoaded(
+    MeProfile(
+      id: 'u1',
+      email: 'alex@example.com',
+      displayName: 'Alex',
+      etag: 'm1-etag',
+    ),
   );
 
   @override
-  Future<MeResult> updateDisplayName({
-    required String displayName,
-    String? ifMatch,
-  }) => throw UnimplementedError();
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeListsClient implements ListsClient {
   @override
-  Future<ListsResult> fetchLists() async =>
-      const ListsLoaded(lists: [], etag: 'l1-empty');
+  Future<ListsLoadOutcome> list(String idToken) async => const ListsLoaded([]);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -118,7 +136,10 @@ void main() {
       await tester.pumpWidget(
         SessionScope(
           overrides: [
-            healthProbeProvider.overrideWith((ref) => const Stream.empty()),
+            healthProbeProvider.overrideWith((ref) {}),
+            offlineStatusProvider.overrideWith(
+              () => _FixedStatus(OfflineStatus.online),
+            ),
             authGatewayProvider.overrideWithValue(_FakeAuthGateway(null)),
           ],
           child: const GiftoApp(),
@@ -140,7 +161,10 @@ void main() {
       await tester.pumpWidget(
         SessionScope(
           overrides: [
-            healthProbeProvider.overrideWith((ref) => const Stream.empty()),
+            healthProbeProvider.overrideWith((ref) {}),
+            offlineStatusProvider.overrideWith(
+              () => _FixedStatus(OfflineStatus.online),
+            ),
             authGatewayProvider.overrideWithValue(_FakeAuthGateway(null)),
           ],
           child: const GiftoApp(),
@@ -152,52 +176,52 @@ void main() {
       expect(find.text(fr.signUpStart), findsOneWidget);
     });
 
-    testWidgets('explicit preference overrides platform and survives sign-out', (
-      tester,
-    ) async {
-      tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
-      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    testWidgets(
+      'explicit preference overrides platform and survives sign-out',
+      (tester) async {
+        tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
-      final fr = lookupAppLocalizations(const Locale('fr'));
-      final store = _MemoryLanguagePreferenceStore(const Locale('fr'));
-      final controller = LanguagePreferenceController(
-        store: store,
-        initialLocale: const Locale('fr'),
-      );
-      final auth = _FakeAuthGateway(
-        const SignedInUser(
-          uid: 'u1',
-          email: 'alex@example.com',
-          emailVerified: true,
-        ),
-      );
+        final fr = lookupAppLocalizations(const Locale('fr'));
+        final store = _MemoryLanguagePreferenceStore(const Locale('fr'));
+        final controller = LanguagePreferenceController(
+          store: store,
+          initialLocale: const Locale('fr'),
+        );
+        final auth = _FakeAuthGateway(
+          const SignedInUser(email: 'alex@example.com'),
+        );
 
-      await tester.pumpWidget(
-        LanguagePreferenceScope(
-          controller: controller,
-          child: SessionScope(
-            overrides: [
-              healthProbeProvider.overrideWith((ref) => const Stream.empty()),
-              authGatewayProvider.overrideWithValue(auth),
-              meClientProvider.overrideWithValue(_FakeMeClient()),
-              listsClientProvider.overrideWithValue(_FakeListsClient()),
-            ],
-            child: const GiftoApp(),
+        await tester.pumpWidget(
+          LanguagePreferenceScope(
+            controller: controller,
+            child: SessionScope(
+              overrides: [
+                healthProbeProvider.overrideWith((ref) {}),
+                offlineStatusProvider.overrideWith(
+                  () => _FixedStatus(OfflineStatus.online),
+                ),
+                authGatewayProvider.overrideWithValue(auth),
+                meClientProvider.overrideWithValue(_FakeMeClient()),
+                listsClientProvider.overrideWithValue(_FakeListsClient()),
+              ],
+              child: const GiftoApp(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text(fr.listsTitle), findsOneWidget);
+        expect(find.text(fr.listsTitle), findsOneWidget);
 
-      await tester.tap(find.byTooltip(fr.profileTooltip));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(fr.signOut));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('profileButton')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(fr.signOut));
+        await tester.pumpAndSettle();
 
-      expect(find.text(fr.signInStart), findsOneWidget);
-      expect(find.text(fr.signUpStart), findsOneWidget);
-      expect(controller.value, const Locale('fr'));
-    });
+        expect(find.text(fr.signInStart), findsOneWidget);
+        expect(find.text(fr.signUpStart), findsOneWidget);
+        expect(controller.value, const Locale('fr'));
+      },
+    );
   });
 }

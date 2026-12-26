@@ -1,6 +1,9 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/app.dart';
 import 'package:gifto/core/offline/api_transport.dart';
 import 'package:gifto/core/offline/connectivity_source.dart';
@@ -15,6 +18,7 @@ void main() {
         const ApiCallResult(statusCode: 200),
       ]);
 
+      pinFrenchLocale(tester);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
