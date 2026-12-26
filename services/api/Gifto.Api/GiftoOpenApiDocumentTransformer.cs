@@ -157,6 +157,28 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
                     Schema = new OpenApiSchema { Type = JsonSchemaType.String },
                 },
             ];
+
+            if (list.Operations!.TryGetValue(HttpMethod.Delete, out var deleteList))
+            {
+                deleteList.Parameters =
+                [
+                    new OpenApiParameter
+                    {
+                        Name = "listId",
+                        In = ParameterLocation.Path,
+                        Required = true,
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                    new OpenApiParameter
+                    {
+                        Name = "If-Match",
+                        In = ParameterLocation.Header,
+                        Required = false,
+                        Description = "Optional. The etag of the list; if sent and stale, nothing is deleted.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                ];
+            }
         }
 
         // Response headers and path / If-Match parameters of the wish routes (US-GFT-15, design §4.8).

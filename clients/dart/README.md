@@ -60,6 +60,7 @@ Class | Method | HTTP request | Description
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *ListsApi* | [**createList**](doc//ListsApi.md#createlist) | **POST** /v1/lists | 
 *ListsApi* | [**createWish**](doc//ListsApi.md#createwish) | **POST** /v1/lists/{listId}/wishes | 
+*ListsApi* | [**deleteList**](doc//ListsApi.md#deletelist) | **DELETE** /v1/lists/{listId} | 
 *ListsApi* | [**deleteWish**](doc//ListsApi.md#deletewish) | **DELETE** /v1/lists/{listId}/wishes/{wishId} | 
 *ListsApi* | [**getList**](doc//ListsApi.md#getlist) | **GET** /v1/lists/{listId} | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
