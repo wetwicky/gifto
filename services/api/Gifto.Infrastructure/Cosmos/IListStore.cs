@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>
 /// A <c>list</c> document of the <c>lists</c> container (architecture §8,
-/// US-GFT-14 design §3.2). <see cref="Id"/> equals <see cref="ListId"/>, the
-/// partition key.
+/// US-GFT-14 design §3.2, US-GFT-38 design §3.2). <see cref="Id"/> equals
+/// <see cref="ListId"/>, the partition key.
 /// </summary>
 public sealed record ListDocument(
     string Id,
@@ -14,7 +16,9 @@ public sealed record ListDocument(
     IReadOnlyList<string> Grants,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    DateTimeOffset? DeletingSince = null);
 
 /// <summary>A list as stored, with the Cosmos <c>_etag</c> of that version (quoted).</summary>
 public sealed record StoredList(ListDocument List, string ETag);
@@ -37,4 +41,16 @@ public interface IListStore
 
     /// <summary>Replaces the list only if its <c>_etag</c> is still <paramref name="ifMatchETag"/>.</summary>
     Task<ListReplaceOutcome> TryReplaceAsync(ListDocument list, string ifMatchETag, CancellationToken cancellationToken);
+
+    /// <summary>Ids of every document of the partition except the list document itself.</summary>
+    Task<IReadOnlyList<string>> ListChildIdsAsync(string listId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes ids in transactional batches of at most 100; on a batch failure caused by a missing id (404),
+    /// deletes that batch's ids one by one, ignoring 404.
+    /// </summary>
+    Task DeleteManyAsync(string listId, IReadOnlyList<string> ids, CancellationToken cancellationToken);
+
+    /// <summary>Deletes one document, ignoring 404.</summary>
+    Task DeleteIfExistsAsync(string listId, string id, CancellationToken cancellationToken);
 }

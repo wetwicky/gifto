@@ -73,6 +73,14 @@ class MyListsController extends AsyncNotifier<ListsState> {
   void renamed(Wishlist list) =>
       _update((lists) => [for (final l in lists) l.id == list.id ? list : l]);
 
+  /// A deleted list is removed while keeping the order of the others.
+  void removed(String listId) => _update(
+    (lists) => [
+      for (final l in lists)
+        if (l.id != listId) l,
+    ],
+  );
+
   void _update(List<Wishlist> Function(List<Wishlist> lists) change) {
     final current = state.value;
     if (current is ListsReady) {

@@ -127,6 +127,62 @@ class ListsApi {
     return null;
   }
 
+  /// Delete a wishlist I own, with its wishes. Reservations on those wishes are released.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] ifMatch:
+  ///   Optional. The etag of the list; if sent and stale, nothing is deleted.
+  Future<Response> deleteListWithHttpInfo(String listId, { String? ifMatch, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}'
+      .replaceAll('{listId}', listId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (ifMatch != null) {
+      headerParams[r'If-Match'] = parameterToString(ifMatch);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Delete a wishlist I own, with its wishes. Reservations on those wishes are released.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] ifMatch:
+  ///   Optional. The etag of the list; if sent and stale, nothing is deleted.
+  Future<void> deleteList(String listId, { String? ifMatch, Future<void>? abortTrigger, }) async {
+    final response = await deleteListWithHttpInfo(listId, ifMatch: ifMatch, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Remove a wish from a wishlist I own. A reservation on it is released.
   ///
   /// Note: This method returns the HTTP [Response].

@@ -109,6 +109,105 @@ public sealed class CosmosListStoreTests : IDisposable
         Assert.True(missing.NotFound);
     }
 
+    [Fact]
+    public async Task TryReplace_WithDeletingSince_PersistsTimestampAndHidesList()
+    {
+        var owner = NewOwner();
+        var created = await _store.CreateAsync(NewList(owner, "Noël"), CancellationToken.None);
+        var hidingAt = new DateTimeOffset(2026, 12, 26, 18, 2, 41, 118, TimeSpan.Zero);
+
+        var hidden = await _store.TryReplaceAsync(
+            created.List with { Status = "deleting", DeletingSince = hidingAt },
+            created.ETag,
+            CancellationToken.None);
+
+        Assert.NotNull(hidden.List);
+        Assert.Equal("deleting", hidden.List.List.Status);
+        Assert.Equal(hidingAt, hidden.List.List.DeletingSince);
+        Assert.Equal(created.List.UpdatedAt, hidden.List.List.UpdatedAt);
+        Assert.Empty(await _store.ListActiveByOwnerAsync(owner, CancellationToken.None));
+        Assert.Equal(0, await _store.CountActiveByOwnerAsync(owner, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cascade_DeletesWishesSeededReservationsAndTheListDocument()
+    {
+        var list = (await _store.CreateAsync(
+            NewList(NewOwner(), "Noël") with { Grants = ["grantee-1"] },
+            CancellationToken.None)).List;
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        var partition = new PartitionKey(list.ListId);
+
+        var wish1 = Guid.NewGuid().ToString("D");
+        var wish2 = Guid.NewGuid().ToString("D");
+        await container.CreateItemAsync(new { id = wish1, listId = list.ListId, type = "wish", name = "Livre" }, partition);
+        await container.CreateItemAsync(new { id = wish2, listId = list.ListId, type = "wish", name = "Tasse" }, partition);
+        await container.CreateItemAsync(new { id = "res:" + wish1, listId = list.ListId, type = "reservation", wishId = wish1 }, partition);
+
+        var childIds = await _store.ListChildIdsAsync(list.ListId, CancellationToken.None);
+
+        Assert.Equal(3, childIds.Count);
+        Assert.DoesNotContain(list.ListId, childIds);
+        Assert.Contains(wish1, childIds);
+        Assert.Contains(wish2, childIds);
+        Assert.Contains("res:" + wish1, childIds);
+
+        await _store.DeleteManyAsync(list.ListId, childIds, CancellationToken.None);
+        await _store.DeleteIfExistsAsync(list.ListId, list.ListId, CancellationToken.None);
+
+        Assert.Empty(await _store.ListChildIdsAsync(list.ListId, CancellationToken.None));
+        Assert.Null(await _store.FindAsync(list.ListId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cascade_WithMoreThan100Children_DeletesAllAcrossMultipleBatches()
+    {
+        var list = (await _store.CreateAsync(NewList(NewOwner(), "Grande liste"), CancellationToken.None)).List;
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        var partition = new PartitionKey(list.ListId);
+
+        // 200 wishes + 200 reservations = 400 children (4 batches of 100).
+        for (var i = 0; i < 4; i++)
+        {
+            var batch = container.CreateTransactionalBatch(partition);
+            for (var j = 0; j < 50; j++)
+            {
+                var wishId = Guid.NewGuid().ToString("D");
+                batch.CreateItem(new { id = wishId, listId = list.ListId, type = "wish", name = $"Wish {i}-{j}" });
+                batch.CreateItem(new { id = "res:" + wishId, listId = list.ListId, type = "reservation", wishId });
+            }
+
+            using var resp = await batch.ExecuteAsync();
+            Assert.True(resp.IsSuccessStatusCode);
+        }
+
+        var childIds = await _store.ListChildIdsAsync(list.ListId, CancellationToken.None);
+        Assert.Equal(400, childIds.Count);
+
+        await _store.DeleteManyAsync(list.ListId, childIds, CancellationToken.None);
+        await _store.DeleteIfExistsAsync(list.ListId, list.ListId, CancellationToken.None);
+
+        Assert.Empty(await _store.ListChildIdsAsync(list.ListId, CancellationToken.None));
+        Assert.Null(await _store.FindAsync(list.ListId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DeleteMany_WhenOneIdInBatchIsAlreadyGone_FallsBackAndDeletesTheRest()
+    {
+        var list = (await _store.CreateAsync(NewList(NewOwner(), "Noël"), CancellationToken.None)).List;
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        var partition = new PartitionKey(list.ListId);
+        var wishId = Guid.NewGuid().ToString("D");
+        await container.CreateItemAsync(new { id = wishId, listId = list.ListId, type = "wish", name = "Livre" }, partition);
+
+        await _store.DeleteManyAsync(list.ListId, [wishId, Guid.NewGuid().ToString("D")], CancellationToken.None);
+        await _store.DeleteIfExistsAsync(list.ListId, list.ListId, CancellationToken.None);
+        await _store.DeleteIfExistsAsync(list.ListId, list.ListId, CancellationToken.None);
+
+        Assert.Empty(await _store.ListChildIdsAsync(list.ListId, CancellationToken.None));
+        Assert.Null(await _store.FindAsync(list.ListId, CancellationToken.None));
+    }
+
     private static string NewOwner() => Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
 
     private static ListDocument NewList(string ownerId, string name)

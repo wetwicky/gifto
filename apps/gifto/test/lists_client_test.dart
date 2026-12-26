@@ -160,5 +160,65 @@ void main() {
         );
       },
     );
+
+    test(
+      'DELETE /v1/lists/{listId} sends bearer token and optional If-Match',
+      () async {
+        final seen = <http.Request>[];
+        final lists = client((request) async {
+          seen.add(request);
+          return http.Response('', 204);
+        });
+
+        final withEtag = await lists.deleteList(
+          'token-1',
+          'a',
+          ifMatch: '"l1-a"',
+        );
+        final withoutEtag = await lists.deleteList('token-2', 'b');
+        final blankEtag = await lists.deleteList(
+          'token-3',
+          'c',
+          ifMatch: '   ',
+        );
+
+        expect(withEtag, isA<ListDeleted>());
+        expect(withoutEtag, isA<ListDeleted>());
+        expect(blankEtag, isA<ListDeleted>());
+
+        expect(seen[0].method, 'DELETE');
+        expect(seen[0].url.toString(), 'http://api.test/v1/lists/a');
+        expect(seen[0].headers['Authorization'], 'Bearer token-1');
+        expect(seen[0].headers['If-Match'], '"l1-a"');
+
+        expect(seen[1].headers.containsKey('If-Match'), isFalse);
+        expect(seen[2].headers.containsKey('If-Match'), isFalse);
+      },
+    );
+
+    test(
+      'DELETE /v1/lists/{listId} maps 404, 412, 403, 401 and failures',
+      () async {
+        Future<ListDeleteOutcome> del(http.Response response) =>
+            client((_) async => response)
+                .deleteList('t', 'a', ifMatch: '"l1-a"');
+
+        expect(await del(problem(404, 'not_found')), isA<ListDeleteNotFound>());
+        expect(
+          await del(problem(412, 'precondition_failed')),
+          isA<ListDeleteConflict>(),
+        );
+        expect(
+          await del(problem(403, 'onboarding_required')),
+          isA<ListDeleteOnboardingRequired>(),
+        );
+        expect(await del(problem(403, 'other')), isA<ListDeleteFailed>());
+        expect(await del(problem(401, '')), isA<ListDeleteUnauthorized>());
+        expect(await del(http.Response('', 500)), isA<ListDeleteFailed>());
+
+        final broken = client((_) => throw Exception('offline'));
+        expect(await broken.deleteList('t', 'a'), isA<ListDeleteFailed>());
+      },
+    );
   });
 }

@@ -100,7 +100,35 @@ final class ListWriteFailed extends ListWriteOutcome {
   const ListWriteFailed();
 }
 
-/// `GET` and `POST /v1/lists`, `PATCH /v1/lists/{listId}` (US-GFT-14).
+sealed class ListDeleteOutcome {
+  const ListDeleteOutcome();
+}
+
+final class ListDeleted extends ListDeleteOutcome {
+  const ListDeleted();
+}
+
+final class ListDeleteNotFound extends ListDeleteOutcome {
+  const ListDeleteNotFound();
+}
+
+final class ListDeleteConflict extends ListDeleteOutcome {
+  const ListDeleteConflict();
+}
+
+final class ListDeleteOnboardingRequired extends ListDeleteOutcome {
+  const ListDeleteOnboardingRequired();
+}
+
+final class ListDeleteUnauthorized extends ListDeleteOutcome {
+  const ListDeleteUnauthorized();
+}
+
+final class ListDeleteFailed extends ListDeleteOutcome {
+  const ListDeleteFailed();
+}
+
+/// `GET` and `POST /v1/lists`, `PATCH` and `DELETE /v1/lists/{listId}` (US-GFT-14, US-GFT-38).
 abstract class ListsClient {
   Future<ListsLoadOutcome> list(String idToken);
 
@@ -111,6 +139,12 @@ abstract class ListsClient {
     String listId, {
     required String ifMatch,
     required String name,
+  });
+
+  Future<ListDeleteOutcome> deleteList(
+    String idToken,
+    String listId, {
+    String? ifMatch,
   });
 }
 
@@ -197,6 +231,37 @@ class ApiListsClient implements ListsClient {
       };
     } on Object {
       return const ListWriteFailed();
+    }
+  }
+
+  @override
+  Future<ListDeleteOutcome> deleteList(
+    String idToken,
+    String listId, {
+    String? ifMatch,
+  }) async {
+    try {
+      final response = await _api(idToken)
+          .deleteListWithHttpInfo(
+            listId,
+            ifMatch: ifMatch != null && ifMatch.trim().isNotEmpty
+                ? ifMatch
+                : null,
+          )
+          .timeout(_timeout);
+      return switch (response.statusCode) {
+        204 => const ListDeleted(),
+        404 => const ListDeleteNotFound(),
+        412 => const ListDeleteConflict(),
+        401 => const ListDeleteUnauthorized(),
+        403
+            when _problemField(response.bodyBytes, 'code') ==
+                'onboarding_required' =>
+          const ListDeleteOnboardingRequired(),
+        _ => const ListDeleteFailed(),
+      };
+    } on Object {
+      return const ListDeleteFailed();
     }
   }
 }

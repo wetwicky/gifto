@@ -582,6 +582,13 @@ class _FakeLists implements ListsClient {
     required String ifMatch,
     required String name,
   }) async => const ListWriteFailed();
+
+  @override
+  Future<ListDeleteOutcome> deleteList(
+    String idToken,
+    String listId, {
+    String? ifMatch,
+  }) async => const ListDeleteFailed();
 }
 
 class _FakeWishes implements WishesClient {

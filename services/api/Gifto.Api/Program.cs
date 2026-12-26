@@ -88,6 +88,8 @@ builder.Services.AddSingleton<IWishStore>(sp =>
             listId));
 });
 
+builder.Services.AddSingleton<IListDeletionService, ListDeletionService>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options =>
 {

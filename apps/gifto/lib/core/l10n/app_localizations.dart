@@ -819,6 +819,54 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Hors ligne : les souhaits ne peuvent pas être modifiés.'**
   String get listDetailOffline;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la liste'**
+  String get deleteListTooltip;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la liste « {name} »?'**
+  String deleteListTitle(String name);
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette action est définitive.'**
+  String get deleteListTextEmpty;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Son souhait sera aussi supprimé. Cette action est définitive.'**
+  String get deleteListTextOne;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses {count} souhaits seront aussi supprimés. Cette action est définitive.'**
+  String deleteListTextMany(int count);
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste supprimée.'**
+  String get listDeleted;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'La liste n\'a pas été supprimée. Réessaie.'**
+  String get listDeleteFailed;
+
+  /// US-GFT-38
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.'**
+  String get listDeleteConflict;
 }
 
 class _AppLocalizationsDelegate
