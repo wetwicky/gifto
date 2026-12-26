@@ -5,7 +5,7 @@ using System.Text;
 namespace Gifto.Domain;
 
 /// <summary>
-/// US-GFT-15: the projected ETag of a wish as its owner sees it (design §4.6,
+/// Projected ETag of a wish as its owner sees it (
 /// ADR 0003), never the Cosmos <c>_etag</c> and never dependent on reservations.
 /// </summary>
 public static class WishETag

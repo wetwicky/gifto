@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
@@ -24,7 +27,7 @@ const _signUp = 'Créer un compte';
 const _signOut = 'Se déconnecter';
 const _homeAccount = 'Compte : marie@example.com';
 
-/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+/// The account details and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -42,6 +45,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       SessionScope(
         overrides: [
@@ -90,7 +94,7 @@ void main() {
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
 
-  group('US-GFT-45 start screen', () {
+  group('start screen', () {
     testWidgets('a signed-out person is offered sign-in and sign-up', (
       tester,
     ) async {
@@ -148,7 +152,7 @@ void main() {
     });
   });
 
-  group('US-GFT-45 sign in with an email address and password', () {
+  group('sign in with an email address and password', () {
     const invalid = 'Le courriel ou le mot de passe n\'est pas correct.';
 
     testWidgets('« Se connecter » opens the sign-in screen, without the age '
@@ -341,13 +345,11 @@ void main() {
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
     });
 
-    testWidgets('/connexion opened while signed in ends on home', (
-      tester,
-    ) async {
+    testWidgets('/sign-in opened while signed in ends on home', (tester) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email))
         ..verified = true;
       await pumpApp(tester);
-      container(tester).read(routerProvider).go('/connexion');
+      container(tester).read(routerProvider).go('/sign-in');
       await tester.pumpAndSettle();
 
       await openProfile(tester);
@@ -395,7 +397,7 @@ void main() {
     });
   });
 
-  group('US-GFT-45 unfinished email sign-up resumed by signing in', () {
+  group('unfinished email sign-up resumed by signing in', () {
     const finishTitle = 'Termine la création de ton compte';
     const finishBody =
         'Ton adresse courriel est confirmée. Accepte la politique et les '
@@ -610,40 +612,40 @@ void main() {
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
     });
 
-    testWidgets('/inscription/verification with a signed-in user and an '
+    testWidgets('/sign-up/verify-email with a signed-in user and an '
         'empty draft stays there; signed out, it goes to the age screen', (
       tester,
     ) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/inscription/verification');
+      await goTo(tester, '/sign-up/verify-email');
       expect(find.text(_inboxTitle), findsOneWidget);
 
       auth = _FakeAuthGateway();
       await pumpApp(tester);
-      await goTo(tester, '/inscription/verification');
+      await goTo(tester, '/sign-up/verify-email');
       expect(find.text(_ageQuestion), findsOneWidget);
       expect(find.text(_inboxTitle), findsNothing);
     });
 
-    testWidgets('/inscription/finaliser signed out goes to the start screen; '
+    testWidgets('/sign-up/finish signed out goes to the start screen; '
         'signed in, it opens even with an empty draft', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/finaliser');
+      await goTo(tester, '/sign-up/finish');
       expect(find.byKey(const Key('signInStart')), findsOneWidget);
       expect(find.text(finishTitle), findsNothing);
 
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/inscription/finaliser');
+      await goTo(tester, '/sign-up/finish');
       expect(find.text(finishTitle), findsOneWidget);
     });
 
-    testWidgets('/connexion opened while signed in with an unverified email '
+    testWidgets('/sign-in opened while signed in with an unverified email '
         'ends on the verification screen', (tester) async {
       auth = _FakeAuthGateway(user: const SignedInUser(email: _email));
       await pumpApp(tester);
-      await goTo(tester, '/connexion');
+      await goTo(tester, '/sign-in');
 
       expect(find.text(_inboxTitle), findsOneWidget);
     });

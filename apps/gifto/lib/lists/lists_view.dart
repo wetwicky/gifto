@@ -7,12 +7,13 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const maxLists = 50;
 
-/// US-GFT-14: the body of « Mes listes », shown once the profile is loaded.
+/// Body of the lists screen (listsTitle), shown once the profile is loaded.
 class ListsView extends ConsumerWidget {
   const ListsView({super.key});
 
@@ -26,7 +27,7 @@ class ListsView extends ConsumerWidget {
       if (next is AsyncData<ListsState> && next.value is ListsSignedOut) {
         unawaited(signOut(ref));
       }
-      // The profile decides the US-GFT-05 routing (design §7.2).
+      // The profile decides whether onboarding routing applies.
       if (next is AsyncData<ListsState> &&
           next.value is ListsOnboardingRequired) {
         unawaited(ref.read(meProfileProvider.notifier).reload());
@@ -61,7 +62,7 @@ class ListsView extends ConsumerWidget {
   }
 }
 
-/// « Créer une liste », hidden while there is no list yet (the empty state has
+/// createListAction button, hidden while there is no list yet (the empty state has
 /// its own button) and while the lists are not shown.
 class CreateListFab extends ConsumerWidget {
   const CreateListFab({super.key});
@@ -77,7 +78,7 @@ class CreateListFab extends ConsumerWidget {
     final enabled = !offline && value.lists.length < maxLists;
     return FloatingActionButton.extended(
       key: const Key('createListFab'),
-      onPressed: enabled ? () => context.push('/listes/nouvelle') : null,
+      onPressed: enabled ? () => context.push(AppRoutes.newList) : null,
       icon: const Icon(Icons.add),
       label: Text(l10n.createListAction),
     );
@@ -102,9 +103,7 @@ class _Lists extends ConsumerWidget {
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('createListEmpty'),
-              onPressed: offline
-                  ? null
-                  : () => context.push('/listes/nouvelle'),
+              onPressed: offline ? null : () => context.push(AppRoutes.newList),
               child: Text(l10n.createListAction),
             ),
             if (offline) ...[
@@ -134,13 +133,13 @@ class _Lists extends ConsumerWidget {
             ListTile(
               key: Key('list:${list.id}'),
               title: Text(list.name),
-              onTap: () => context.push('/listes/${list.id}'),
+              onTap: () => context.push(AppRoutes.listDetailPath(list.id)),
               trailing: IconButton(
                 tooltip: l10n.renameListTooltip(list.name),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: offline
                     ? null
-                    : () => context.push('/listes/${list.id}/renommer'),
+                    : () => context.push(AppRoutes.renameListPath(list.id)),
               ),
             ),
           if (full)

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_en.dart';
 import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
@@ -92,781 +93,778 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('fr')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+  ];
 
   /// Application title
   ///
-  /// In fr, this message translates to:
+  /// In en, this message translates to:
   /// **'gifto'**
   String get appTitle;
 
   /// Title of the placeholder home screen
   ///
-  /// In fr, this message translates to:
+  /// In en, this message translates to:
   /// **'gifto'**
   String get homeTitle;
 
   /// Banner shown when the API is unreachable
   ///
-  /// In fr, this message translates to:
-  /// **'Hors ligne'**
+  /// In en, this message translates to:
+  /// **'Offline'**
   String get offlineBanner;
 
   /// Home button that starts sign-up
   ///
-  /// In fr, this message translates to:
-  /// **'Créer un compte'**
+  /// In en, this message translates to:
+  /// **'Create an account'**
   String get signUpStart;
 
-  /// Home line naming the signed-in account (US-GFT-04)
+  /// Profile line naming the signed-in account
   ///
-  /// In fr, this message translates to:
-  /// **'Compte : {email}'**
+  /// In en, this message translates to:
+  /// **'Account: {email}'**
   String homeAccount(String email);
 
-  /// Home button that signs out (US-GFT-04)
+  /// Button that signs out of the current session
   ///
-  /// In fr, this message translates to:
-  /// **'Se déconnecter'**
+  /// In en, this message translates to:
+  /// **'Sign out'**
   String get signOut;
 
   /// Age screen question (ADR 0005); never states a threshold
   ///
-  /// In fr, this message translates to:
-  /// **'Quel est ton mois et ton année de naissance?'**
+  /// In en, this message translates to:
+  /// **'What is your month and year of birth?'**
   String get ageScreenQuestion;
 
   /// Birth month selector hint
   ///
-  /// In fr, this message translates to:
-  /// **'Mois'**
+  /// In en, this message translates to:
+  /// **'Month'**
   String get ageScreenMonth;
 
   /// Birth year selector hint
   ///
-  /// In fr, this message translates to:
-  /// **'Année'**
+  /// In en, this message translates to:
+  /// **'Year'**
   String get ageScreenYear;
 
   /// Button that moves to the next sign-up step
   ///
-  /// In fr, this message translates to:
-  /// **'Continuer'**
+  /// In en, this message translates to:
+  /// **'Continue'**
   String get continueAction;
 
-  /// Neutral message shown under 14 (ADR 0005, US-GFT-34)
+  /// Neutral message shown when the user is under 14 (ADR 0005)
   ///
-  /// In fr, this message translates to:
-  /// **'Cette version de l\'app n\'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d\'un parent ou tuteur est prévu plus tard.'**
+  /// In en, this message translates to:
+  /// **'This version of the app does not offer accounts to people under 14. Access with a parent or guardian\'s consent is planned for later.'**
   String get ageScreenUnderFourteen;
 
   /// Title of the policy and terms step
   ///
-  /// In fr, this message translates to:
-  /// **'Politique et conditions'**
+  /// In en, this message translates to:
+  /// **'Privacy policy and terms'**
   String get legalTitle;
 
   /// Link to the privacy policy
   ///
-  /// In fr, this message translates to:
-  /// **'Politique de confidentialité'**
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
   String get legalPrivacyPolicy;
 
   /// Link to the terms
   ///
-  /// In fr, this message translates to:
-  /// **'Conditions d\'utilisation'**
+  /// In en, this message translates to:
+  /// **'Terms of use'**
   String get legalTerms;
 
   /// Shown when a policy or terms link cannot be opened
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible d\'ouvrir le lien.'**
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
   String get linkOpenFailed;
 
   /// Mandatory acknowledgement checkbox
   ///
-  /// In fr, this message translates to:
-  /// **'J\'ai lu et j\'accepte la politique de confidentialité et les conditions d\'utilisation.'**
+  /// In en, this message translates to:
+  /// **'I have read and accept the privacy policy and terms of use.'**
   String get legalAcknowledge;
 
-  /// Title of the account step (US-GFT-01)
+  /// Title of the email and password sign-up step
   ///
-  /// In fr, this message translates to:
-  /// **'Courriel et mot de passe'**
+  /// In en, this message translates to:
+  /// **'Email and password'**
   String get accountStepTitle;
 
   /// Email field label
   ///
-  /// In fr, this message translates to:
-  /// **'Courriel'**
+  /// In en, this message translates to:
+  /// **'Email'**
   String get emailLabel;
 
   /// Password field label
   ///
-  /// In fr, this message translates to:
-  /// **'Mot de passe'**
+  /// In en, this message translates to:
+  /// **'Password'**
   String get passwordLabel;
 
   /// Password rule (architecture §9.1: 12 characters, no composition rule)
   ///
-  /// In fr, this message translates to:
-  /// **'Au moins 12 caractères.'**
+  /// In en, this message translates to:
+  /// **'At least 12 characters.'**
   String get passwordHint;
 
   /// Shown when the password has fewer than 12 characters
   ///
-  /// In fr, this message translates to:
-  /// **'Le mot de passe doit avoir au moins 12 caractères.'**
+  /// In en, this message translates to:
+  /// **'Password must be at least 12 characters.'**
   String get passwordTooShort;
 
   /// Firebase refused the password
   ///
-  /// In fr, this message translates to:
-  /// **'Ce mot de passe est refusé. Choisis-en un autre.'**
+  /// In en, this message translates to:
+  /// **'This password was refused. Choose another one.'**
   String get passwordRefused;
 
   /// Firebase refused the email address
   ///
-  /// In fr, this message translates to:
-  /// **'Ce courriel n\'est pas valide.'**
+  /// In en, this message translates to:
+  /// **'This email address is not valid.'**
   String get emailInvalid;
 
-  /// US-GFT-01 AC2 (architecture §5.1, flag F3)
+  /// Error shown when the email address is already registered
   ///
-  /// In fr, this message translates to:
-  /// **'Un compte existe déjà avec ce courriel. Connecte-toi.'**
+  /// In en, this message translates to:
+  /// **'An account already exists with this email address. Sign in instead.'**
   String get emailAlreadyInUse;
 
   /// Any other account creation error
   ///
-  /// In fr, this message translates to:
-  /// **'La création du compte n’a pas abouti. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not create your account. Try again.'**
   String get accountCreationFailed;
 
   /// Button that creates the account
   ///
-  /// In fr, this message translates to:
-  /// **'Créer le compte'**
+  /// In en, this message translates to:
+  /// **'Create account'**
   String get createAccountAction;
 
   /// Title of the email verification wait screen
   ///
-  /// In fr, this message translates to:
-  /// **'Vérifie ta boîte courriel'**
+  /// In en, this message translates to:
+  /// **'Check your email'**
   String get verifyEmailTitle;
 
   /// Email verification wait screen text
   ///
-  /// In fr, this message translates to:
-  /// **'Nous t\'avons envoyé un lien de confirmation. Ouvre-le pour activer ton compte; cette page continue ensuite toute seule.'**
+  /// In en, this message translates to:
+  /// **'We sent you a confirmation link. Open it to activate your account; this page will then continue automatically.'**
   String get verifyEmailBody;
 
-  /// US-GFT-01 help text about the spam folder (flag F17)
+  /// Help text reminding the user to check their spam folder
   ///
-  /// In fr, this message translates to:
-  /// **'Le courriel vient d\'une adresse gratuite : s\'il n\'arrive pas, regarde dans tes courriels indésirables.'**
+  /// In en, this message translates to:
+  /// **'The email comes from a free address: if it does not arrive, check your spam folder.'**
   String get verifyEmailSpamHint;
 
   /// POST /v1/onboarding failed; the screen retries on the next check
   ///
-  /// In fr, this message translates to:
-  /// **'La création du compte n’a pas abouti. Nouvel essai bientôt.'**
+  /// In en, this message translates to:
+  /// **'Could not finish creating your account. Retrying shortly.'**
   String get onboardingFailed;
 
   /// The legal versions file could not be fetched; the checkbox stays disabled
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible de charger la version de la politique et des conditions.'**
+  /// In en, this message translates to:
+  /// **'Could not load the privacy policy and terms version.'**
   String get legalVersionsFailed;
 
   /// Retry button
   ///
-  /// In fr, this message translates to:
-  /// **'Réessayer'**
+  /// In en, this message translates to:
+  /// **'Try again'**
   String get retryAction;
 
-  /// Start screen button that opens sign-in (US-GFT-45)
+  /// Start screen button that opens sign-in
   ///
-  /// In fr, this message translates to:
-  /// **'Se connecter'**
+  /// In en, this message translates to:
+  /// **'Sign in'**
   String get signInStart;
 
-  /// Title of the sign-in screen (US-GFT-45)
+  /// Title of the sign-in screen
   ///
-  /// In fr, this message translates to:
-  /// **'Se connecter'**
+  /// In en, this message translates to:
+  /// **'Sign in'**
   String get signInTitle;
 
-  /// Button that signs in (US-GFT-45)
+  /// Button that submits sign-in
   ///
-  /// In fr, this message translates to:
-  /// **'Se connecter'**
+  /// In en, this message translates to:
+  /// **'Sign in'**
   String get signInAction;
 
   /// Wrong password, unknown email or disabled account: never says which (enumeration protection, ADR 0004)
   ///
-  /// In fr, this message translates to:
-  /// **'Le courriel ou le mot de passe n\'est pas correct.'**
+  /// In en, this message translates to:
+  /// **'The email address or password is not correct.'**
   String get signInInvalidCredentials;
 
   /// The email address is not well formed (format only)
   ///
-  /// In fr, this message translates to:
-  /// **'Ce courriel n\'est pas valide.'**
+  /// In en, this message translates to:
+  /// **'This email address is not valid.'**
   String get signInInvalidEmail;
 
   /// The email field is empty on sign-in
   ///
-  /// In fr, this message translates to:
-  /// **'Entre ton courriel.'**
+  /// In en, this message translates to:
+  /// **'Enter your email address.'**
   String get signInEmailRequired;
 
   /// The password field is empty on sign-in
   ///
-  /// In fr, this message translates to:
-  /// **'Entre ton mot de passe.'**
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
   String get signInPasswordRequired;
 
   /// Firebase throttled repeated sign-in attempts
   ///
-  /// In fr, this message translates to:
-  /// **'Trop de tentatives. Réessaie plus tard.'**
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
   String get signInTooManyRequests;
 
   /// Sign-in could not reach Firebase
   ///
-  /// In fr, this message translates to:
-  /// **'Pas de connexion. Vérifie ton réseau et réessaie.'**
+  /// In en, this message translates to:
+  /// **'No connection. Check your network and try again.'**
   String get signInNetworkFailed;
 
   /// Any other sign-in error
   ///
-  /// In fr, this message translates to:
-  /// **'La connexion n\'a pas abouti. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not sign in. Try again.'**
   String get signInFailed;
 
   /// Link from sign-in to sign-up
   ///
-  /// In fr, this message translates to:
-  /// **'Pas encore de compte? Créer un compte'**
+  /// In en, this message translates to:
+  /// **'No account yet? Create an account'**
   String get signInNoAccount;
 
   /// Password visibility toggle, when the password is hidden
   ///
-  /// In fr, this message translates to:
-  /// **'Afficher le mot de passe'**
+  /// In en, this message translates to:
+  /// **'Show password'**
   String get showPassword;
 
   /// Password visibility toggle, when the password is shown
   ///
-  /// In fr, this message translates to:
-  /// **'Masquer le mot de passe'**
+  /// In en, this message translates to:
+  /// **'Hide password'**
   String get hidePassword;
 
   /// Button under the sign-up message that an account already exists
   ///
-  /// In fr, this message translates to:
-  /// **'Se connecter'**
+  /// In en, this message translates to:
+  /// **'Sign in'**
   String get goToSignIn;
 
-  /// Verification screen button that sends the verification email again (US-GFT-45)
+  /// Verification screen button that resends the verification email
   ///
-  /// In fr, this message translates to:
-  /// **'Renvoyer le courriel'**
+  /// In en, this message translates to:
+  /// **'Resend email'**
   String get resendVerification;
 
   /// Sending the verification email again failed
   ///
-  /// In fr, this message translates to:
-  /// **'L\'envoi n\'a pas abouti. Réessaie plus tard.'**
+  /// In en, this message translates to:
+  /// **'Could not resend the email. Try again later.'**
   String get resendVerificationFailed;
 
-  /// Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)
+  /// Title of the screen that finishes a sign-up resumed by signing in
   ///
-  /// In fr, this message translates to:
-  /// **'Termine la création de ton compte'**
+  /// In en, this message translates to:
+  /// **'Finish creating your account'**
   String get finishSignUpTitle;
 
   /// Finish sign-up screen text
   ///
-  /// In fr, this message translates to:
-  /// **'Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.'**
+  /// In en, this message translates to:
+  /// **'Your email address is confirmed. Accept the privacy policy and terms to finish.'**
   String get finishSignUpBody;
 
   /// Finishing the sign-up failed; the person can try again
   ///
-  /// In fr, this message translates to:
-  /// **'La création du compte n\'a pas abouti. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not finish creating your account. Try again.'**
   String get finishSignUpFailed;
 
-  /// Start screen message when the session could not be read (Review of PR #48, Q3)
+  /// Start screen message shown when the session could not be read
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible de lire la session.'**
+  /// In en, this message translates to:
+  /// **'Could not read your session.'**
   String get sessionUnreadable;
 
-  /// Home line with the display name (US-GFT-05)
+  /// Profile line showing the user's display name
   ///
-  /// In fr, this message translates to:
-  /// **'Nom affiché : {name}'**
+  /// In en, this message translates to:
+  /// **'Display name: {name}'**
   String homeDisplayName(String name);
 
-  /// Home line when no display name is set (US-GFT-05)
+  /// Profile line shown when no display name is set
   ///
-  /// In fr, this message translates to:
-  /// **'Aucun nom affiché'**
+  /// In en, this message translates to:
+  /// **'No display name set'**
   String get homeDisplayNameNotSet;
 
   /// Home button that opens the display name screen
   ///
-  /// In fr, this message translates to:
-  /// **'Modifier le nom'**
+  /// In en, this message translates to:
+  /// **'Edit name'**
   String get editDisplayName;
 
   /// Home button that opens the display name screen when no name is set
   ///
-  /// In fr, this message translates to:
-  /// **'Ajouter un nom'**
+  /// In en, this message translates to:
+  /// **'Add a name'**
   String get addDisplayName;
 
   /// Title of the display name screen
   ///
-  /// In fr, this message translates to:
-  /// **'Nom affiché'**
+  /// In en, this message translates to:
+  /// **'Display name'**
   String get displayNameTitle;
 
   /// Display name field label
   ///
-  /// In fr, this message translates to:
-  /// **'Nom affiché'**
+  /// In en, this message translates to:
+  /// **'Display name'**
   String get displayNameLabel;
 
   /// Display name field helper
   ///
-  /// In fr, this message translates to:
-  /// **'Au plus 50 caractères.'**
+  /// In en, this message translates to:
+  /// **'At most 50 characters.'**
   String get displayNameHint;
 
   /// Empty display name
   ///
-  /// In fr, this message translates to:
-  /// **'Entre un nom affiché.'**
+  /// In en, this message translates to:
+  /// **'Enter a display name.'**
   String get displayNameRequired;
 
   /// Display name over 50 characters
   ///
-  /// In fr, this message translates to:
-  /// **'Le nom affiché doit avoir au plus 50 caractères.'**
+  /// In en, this message translates to:
+  /// **'Display name must be at most 50 characters.'**
   String get displayNameTooLong;
 
   /// Display name with forbidden characters
   ///
-  /// In fr, this message translates to:
-  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  /// In en, this message translates to:
+  /// **'This name contains characters that are not allowed.'**
   String get displayNameInvalidCharacters;
 
   /// Button that saves the display name
   ///
-  /// In fr, this message translates to:
-  /// **'Enregistrer'**
+  /// In en, this message translates to:
+  /// **'Save'**
   String get saveAction;
 
   /// Button that leaves the display name screen without saving
   ///
-  /// In fr, this message translates to:
-  /// **'Annuler'**
+  /// In en, this message translates to:
+  /// **'Cancel'**
   String get cancelAction;
 
   /// Confirmation after saving the display name
   ///
-  /// In fr, this message translates to:
-  /// **'Nom affiché enregistré.'**
+  /// In en, this message translates to:
+  /// **'Display name saved.'**
   String get displayNameSaved;
 
   /// Saving the display name failed
   ///
-  /// In fr, this message translates to:
-  /// **'Le nom n\'a pas été enregistré. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not save your name. Try again.'**
   String get displayNameSaveFailed;
 
   /// The display name changed on another device (412)
   ///
-  /// In fr, this message translates to:
-  /// **'Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.'**
+  /// In en, this message translates to:
+  /// **'Your name was changed elsewhere. Review it and save again.'**
   String get displayNameConflict;
 
   /// Shown when offline, editing is disabled
   ///
-  /// In fr, this message translates to:
-  /// **'Hors ligne : le nom ne peut pas être modifié.'**
+  /// In en, this message translates to:
+  /// **'Offline: your name cannot be edited.'**
   String get displayNameOffline;
 
   /// The profile could not be loaded
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible de charger ton profil. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not load your profile. Try again.'**
   String get profileLoadFailed;
 
-  /// US-GFT-14
+  /// Title of the My Lists screen
   ///
-  /// In fr, this message translates to:
-  /// **'Mes listes'**
+  /// In en, this message translates to:
+  /// **'My lists'**
   String get listsTitle;
 
-  /// US-GFT-14
+  /// Tooltip for the profile icon button in the app bar
   ///
-  /// In fr, this message translates to:
-  /// **'Profil'**
+  /// In en, this message translates to:
+  /// **'Profile'**
   String get profileTooltip;
 
-  /// US-GFT-14
+  /// Title of the profile screen
   ///
-  /// In fr, this message translates to:
-  /// **'Profil'**
+  /// In en, this message translates to:
+  /// **'Profile'**
   String get profileTitle;
 
-  /// US-GFT-14
+  /// Empty state message when the user has no wishlists
   ///
-  /// In fr, this message translates to:
-  /// **'Tu n\'as pas encore de liste.'**
+  /// In en, this message translates to:
+  /// **'You do not have any lists yet.'**
   String get listsEmpty;
 
-  /// US-GFT-14
+  /// Button label to open the create-list form
   ///
-  /// In fr, this message translates to:
-  /// **'Créer une liste'**
+  /// In en, this message translates to:
+  /// **'Create a list'**
   String get createListAction;
 
-  /// US-GFT-14
+  /// Title of the create-list screen
   ///
-  /// In fr, this message translates to:
-  /// **'Nouvelle liste'**
+  /// In en, this message translates to:
+  /// **'New list'**
   String get createListTitle;
 
-  /// US-GFT-14
+  /// Submit button label on the create-list form
   ///
-  /// In fr, this message translates to:
-  /// **'Créer'**
+  /// In en, this message translates to:
+  /// **'Create'**
   String get createListSubmit;
 
-  /// US-GFT-14
+  /// Title of the rename-list screen
   ///
-  /// In fr, this message translates to:
-  /// **'Renommer la liste'**
+  /// In en, this message translates to:
+  /// **'Rename list'**
   String get renameListTitle;
 
-  /// US-GFT-14
+  /// Tooltip for the rename-list action button
   ///
-  /// In fr, this message translates to:
-  /// **'Renommer « {name} »'**
+  /// In en, this message translates to:
+  /// **'Rename \"{name}\"'**
   String renameListTooltip(String name);
 
-  /// US-GFT-14
+  /// Label for the list name text field
   ///
-  /// In fr, this message translates to:
-  /// **'Nom de la liste'**
+  /// In en, this message translates to:
+  /// **'List name'**
   String get listNameLabel;
 
-  /// US-GFT-14
+  /// Placeholder hint for the list name text field
   ///
-  /// In fr, this message translates to:
-  /// **'Au plus 80 caractères.'**
+  /// In en, this message translates to:
+  /// **'At most 80 characters.'**
   String get listNameHint;
 
-  /// US-GFT-14
+  /// Validation message when the list name is empty
   ///
-  /// In fr, this message translates to:
-  /// **'Entre un nom de liste.'**
+  /// In en, this message translates to:
+  /// **'Enter a list name.'**
   String get listNameRequired;
 
-  /// US-GFT-14
+  /// Validation message when the list name exceeds the maximum length
   ///
-  /// In fr, this message translates to:
-  /// **'Le nom de la liste doit avoir au plus 80 caractères.'**
+  /// In en, this message translates to:
+  /// **'List name must be at most 80 characters.'**
   String get listNameTooLong;
 
-  /// US-GFT-14
+  /// Validation message when the list name contains disallowed characters
   ///
-  /// In fr, this message translates to:
-  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  /// In en, this message translates to:
+  /// **'This name contains characters that are not allowed.'**
   String get listNameInvalidCharacters;
 
-  /// US-GFT-14
+  /// Snackbar confirmation after creating a list
   ///
-  /// In fr, this message translates to:
-  /// **'Liste créée.'**
+  /// In en, this message translates to:
+  /// **'List created.'**
   String get listCreated;
 
-  /// US-GFT-14
+  /// Snackbar confirmation after renaming a list
   ///
-  /// In fr, this message translates to:
-  /// **'Liste renommée.'**
+  /// In en, this message translates to:
+  /// **'List renamed.'**
   String get listRenamed;
 
-  /// US-GFT-14
+  /// Error message when the user has reached the maximum number of lists
   ///
-  /// In fr, this message translates to:
-  /// **'Tu as déjà 50 listes.'**
+  /// In en, this message translates to:
+  /// **'You already have 50 lists.'**
   String get listLimitReached;
 
-  /// US-GFT-14
+  /// Error message when creating or renaming a list fails
   ///
-  /// In fr, this message translates to:
-  /// **'La liste n\'a pas été enregistrée. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not save the list. Try again.'**
   String get listSaveFailed;
 
-  /// US-GFT-14
+  /// Error message when renaming a list conflicts with a concurrent change
   ///
-  /// In fr, this message translates to:
-  /// **'Cette liste a été modifiée ailleurs. Vérifie son nom et enregistre de nouveau.'**
+  /// In en, this message translates to:
+  /// **'This list was changed elsewhere. Review its name and save again.'**
   String get listRenameConflict;
 
-  /// US-GFT-14
+  /// Error message when the requested list no longer exists
   ///
-  /// In fr, this message translates to:
-  /// **'Cette liste n\'est plus disponible.'**
+  /// In en, this message translates to:
+  /// **'This list is no longer available.'**
   String get listGone;
 
-  /// US-GFT-14
+  /// Error message when loading the user's lists fails
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible de charger tes listes. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not load your lists. Try again.'**
   String get listsLoadFailed;
 
-  /// US-GFT-14
+  /// Message shown on the lists screen when offline with no cached lists
   ///
-  /// In fr, this message translates to:
-  /// **'Hors ligne : tes listes ne peuvent pas être modifiées.'**
+  /// In en, this message translates to:
+  /// **'Offline: your lists cannot be edited.'**
   String get listsOffline;
 
-  /// US-GFT-15
+  /// Button label to open the add-wish form
   ///
-  /// In fr, this message translates to:
-  /// **'Ajouter un souhait'**
+  /// In en, this message translates to:
+  /// **'Add a wish'**
   String get addWishAction;
 
-  /// US-GFT-15
+  /// Title of the add-wish screen
   ///
-  /// In fr, this message translates to:
-  /// **'Nouveau souhait'**
+  /// In en, this message translates to:
+  /// **'New wish'**
   String get addWishTitle;
 
-  /// US-GFT-15
+  /// Submit button label on the add-wish form
   ///
-  /// In fr, this message translates to:
-  /// **'Ajouter'**
+  /// In en, this message translates to:
+  /// **'Add'**
   String get addWishSubmit;
 
-  /// US-GFT-15
+  /// Title of the edit-wish screen
   ///
-  /// In fr, this message translates to:
-  /// **'Modifier le souhait'**
+  /// In en, this message translates to:
+  /// **'Edit wish'**
   String get editWishTitle;
 
-  /// US-GFT-15
+  /// Tooltip for the edit-wish action button
   ///
-  /// In fr, this message translates to:
-  /// **'Modifier « {name} »'**
+  /// In en, this message translates to:
+  /// **'Edit \"{name}\"'**
   String editWishTooltip(String name);
 
-  /// US-GFT-15
+  /// Tooltip for the delete-wish action button
   ///
-  /// In fr, this message translates to:
-  /// **'Supprimer « {name} »'**
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"'**
   String deleteWishTooltip(String name);
 
-  /// US-GFT-15
+  /// Label for the wish name text field
   ///
-  /// In fr, this message translates to:
-  /// **'Nom du souhait'**
+  /// In en, this message translates to:
+  /// **'Wish name'**
   String get wishNameLabel;
 
-  /// US-GFT-15
+  /// Placeholder hint for the wish name text field
   ///
-  /// In fr, this message translates to:
-  /// **'Au plus 120 caractères.'**
+  /// In en, this message translates to:
+  /// **'At most 120 characters.'**
   String get wishNameHint;
 
-  /// US-GFT-15
+  /// Validation message when the wish name is empty
   ///
-  /// In fr, this message translates to:
-  /// **'Entre un nom de souhait.'**
+  /// In en, this message translates to:
+  /// **'Enter a wish name.'**
   String get wishNameRequired;
 
-  /// US-GFT-15
+  /// Validation message when the wish name exceeds the maximum length
   ///
-  /// In fr, this message translates to:
-  /// **'Le nom du souhait doit avoir au plus 120 caractères.'**
+  /// In en, this message translates to:
+  /// **'Wish name must be at most 120 characters.'**
   String get wishNameTooLong;
 
-  /// US-GFT-15
+  /// Validation message when the wish name contains disallowed characters
   ///
-  /// In fr, this message translates to:
-  /// **'Ce nom contient des caractères qui ne sont pas permis.'**
+  /// In en, this message translates to:
+  /// **'This name contains characters that are not allowed.'**
   String get wishNameInvalidCharacters;
 
-  /// US-GFT-15
+  /// Label for the optional wish notes text field
   ///
-  /// In fr, this message translates to:
-  /// **'Notes (facultatif)'**
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
   String get wishNotesLabel;
 
-  /// US-GFT-15
+  /// Placeholder hint for the wish notes text field
   ///
-  /// In fr, this message translates to:
-  /// **'Au plus 1 000 caractères.'**
+  /// In en, this message translates to:
+  /// **'At most 1,000 characters.'**
   String get wishNotesHint;
 
-  /// US-GFT-15
+  /// Validation message when the wish notes exceed the maximum length
   ///
-  /// In fr, this message translates to:
-  /// **'Les notes doivent avoir au plus 1 000 caractères.'**
+  /// In en, this message translates to:
+  /// **'Notes must be at most 1,000 characters.'**
   String get wishNotesTooLong;
 
-  /// US-GFT-15
+  /// Validation message when the wish notes contain disallowed characters
   ///
-  /// In fr, this message translates to:
-  /// **'Les notes contiennent des caractères qui ne sont pas permis.'**
+  /// In en, this message translates to:
+  /// **'Notes contain characters that are not allowed.'**
   String get wishNotesInvalidCharacters;
 
-  /// US-GFT-15
+  /// Empty state message when a wishlist has no wishes
   ///
-  /// In fr, this message translates to:
-  /// **'Cette liste n\'a pas encore de souhait.'**
+  /// In en, this message translates to:
+  /// **'This list does not have any wishes yet.'**
   String get wishesEmpty;
 
-  /// US-GFT-15
+  /// Snackbar confirmation after adding a wish
   ///
-  /// In fr, this message translates to:
-  /// **'Souhait ajouté.'**
+  /// In en, this message translates to:
+  /// **'Wish added.'**
   String get wishAdded;
 
-  /// US-GFT-15
+  /// Snackbar confirmation after updating a wish
   ///
-  /// In fr, this message translates to:
-  /// **'Souhait modifié.'**
+  /// In en, this message translates to:
+  /// **'Wish updated.'**
   String get wishUpdated;
 
-  /// US-GFT-15
+  /// Snackbar confirmation after deleting a wish
   ///
-  /// In fr, this message translates to:
-  /// **'Souhait supprimé.'**
+  /// In en, this message translates to:
+  /// **'Wish deleted.'**
   String get wishDeleted;
 
-  /// US-GFT-15
+  /// Error message when a list has reached the maximum number of wishes
   ///
-  /// In fr, this message translates to:
-  /// **'Cette liste a déjà 200 souhaits.'**
+  /// In en, this message translates to:
+  /// **'This list already has 200 wishes.'**
   String get wishLimitReached;
 
-  /// US-GFT-15
+  /// Error message when saving a wish fails
   ///
-  /// In fr, this message translates to:
-  /// **'Le souhait n\'a pas été enregistré. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not save the wish. Try again.'**
   String get wishSaveFailed;
 
-  /// US-GFT-15
+  /// Error message when deleting a wish fails
   ///
-  /// In fr, this message translates to:
-  /// **'Le souhait n\'a pas été supprimé. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not delete the wish. Try again.'**
   String get wishDeleteFailed;
 
-  /// US-GFT-15
+  /// Error message when editing a wish conflicts with a concurrent change
   ///
-  /// In fr, this message translates to:
-  /// **'Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.'**
+  /// In en, this message translates to:
+  /// **'This wish was changed elsewhere. Review it and save again.'**
   String get wishEditConflict;
 
-  /// US-GFT-15
+  /// Error message when deleting a wish conflicts with a concurrent change
   ///
-  /// In fr, this message translates to:
-  /// **'Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.'**
+  /// In en, this message translates to:
+  /// **'This wish was changed elsewhere. Review it before deleting.'**
   String get wishDeleteConflict;
 
-  /// US-GFT-15
+  /// Error message when the requested wish no longer exists
   ///
-  /// In fr, this message translates to:
-  /// **'Ce souhait n\'est plus dans la liste.'**
+  /// In en, this message translates to:
+  /// **'This wish is no longer in the list.'**
   String get wishGone;
 
-  /// US-GFT-15
+  /// Title of the delete-wish confirmation dialog
   ///
-  /// In fr, this message translates to:
-  /// **'Supprimer ce souhait?'**
+  /// In en, this message translates to:
+  /// **'Delete this wish?'**
   String get deleteWishTitle;
 
-  /// US-GFT-15
+  /// Body text of the delete-wish confirmation dialog
   ///
-  /// In fr, this message translates to:
-  /// **'« {name} » sera retiré de la liste.'**
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be removed from the list.'**
   String deleteWishText(String name);
 
-  /// US-GFT-15
+  /// Destructive confirm button label in deletion dialogs
   ///
-  /// In fr, this message translates to:
-  /// **'Supprimer'**
+  /// In en, this message translates to:
+  /// **'Delete'**
   String get deleteAction;
 
-  /// US-GFT-15
+  /// Error message when loading a list's details fails
   ///
-  /// In fr, this message translates to:
-  /// **'Impossible de charger cette liste. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not load this list. Try again.'**
   String get listDetailLoadFailed;
 
-  /// US-GFT-15
+  /// Message shown on the list detail screen when offline with no cached data
   ///
-  /// In fr, this message translates to:
-  /// **'Hors ligne : les souhaits ne peuvent pas être modifiés.'**
+  /// In en, this message translates to:
+  /// **'Offline: wishes cannot be edited.'**
   String get listDetailOffline;
 
-  /// US-GFT-38
+  /// Tooltip for the delete-list action button
   ///
-  /// In fr, this message translates to:
-  /// **'Supprimer la liste'**
+  /// In en, this message translates to:
+  /// **'Delete list'**
   String get deleteListTooltip;
 
-  /// US-GFT-38
+  /// Title of the delete-list confirmation dialog
   ///
-  /// In fr, this message translates to:
-  /// **'Supprimer la liste « {name} »?'**
+  /// In en, this message translates to:
+  /// **'Delete list \"{name}\"?'**
   String deleteListTitle(String name);
 
-  /// US-GFT-38
+  /// Snackbar confirmation after deleting a list
   ///
-  /// In fr, this message translates to:
-  /// **'Cette action est définitive.'**
-  String get deleteListTextEmpty;
-
-  /// US-GFT-38
-  ///
-  /// In fr, this message translates to:
-  /// **'Son souhait sera aussi supprimé. Cette action est définitive.'**
-  String get deleteListTextOne;
-
-  /// US-GFT-38
-  ///
-  /// In fr, this message translates to:
-  /// **'Ses {count} souhaits seront aussi supprimés. Cette action est définitive.'**
-  String deleteListTextMany(int count);
-
-  /// US-GFT-38
-  ///
-  /// In fr, this message translates to:
-  /// **'Liste supprimée.'**
+  /// In en, this message translates to:
+  /// **'List deleted.'**
   String get listDeleted;
 
-  /// US-GFT-38
+  /// Error message when deleting a list fails
   ///
-  /// In fr, this message translates to:
-  /// **'La liste n\'a pas été supprimée. Réessaie.'**
+  /// In en, this message translates to:
+  /// **'Could not delete the list. Try again.'**
   String get listDeleteFailed;
 
-  /// US-GFT-38
+  /// Error message when deleting a list conflicts with a concurrent change
   ///
-  /// In fr, this message translates to:
-  /// **'Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.'**
+  /// In en, this message translates to:
+  /// **'This list was changed elsewhere. Review it before deleting.'**
   String get listDeleteConflict;
+
+  /// Body of the list deletion confirmation; counts wishes only.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{This action is permanent.} =1{Its wish will also be deleted. This action is permanent.} other{Its {count} wishes will also be deleted. This action is permanent.}}'**
+  String deleteListConfirmationText(int count);
+
+  /// Character counter under a text field.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String characterCounter(int count, int max);
 }
 
 class _AppLocalizationsDelegate
@@ -880,7 +878,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['fr'].contains(locale.languageCode);
+      <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -889,6 +887,8 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
     case 'fr':
       return AppLocalizationsFr();
   }

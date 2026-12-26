@@ -1,8 +1,8 @@
 import 'package:characters/characters.dart';
 import 'package:gifto/profile/display_name_rules.dart';
 
-/// US-GFT-14: client-side list name checks, the display name rules with 80
-/// characters; the server stays the source of truth (design §5.2).
+/// Client-side list name checks, sharing the display name rules with an 80-
+/// character limit; the server stays the source of truth.
 sealed class ListNameCheck {
   const ListNameCheck();
 }

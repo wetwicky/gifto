@@ -1,7 +1,7 @@
 namespace Gifto.Domain;
 
 /// <summary>
-/// US-GFT-14: the list name rules (design §5), the shared text rules with 80
+/// List name rules: the shared text rules with an 80-
 /// characters at most.
 /// </summary>
 public static class ListName

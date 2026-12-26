@@ -4,7 +4,7 @@ using Gifto.Domain;
 
 namespace Gifto.Api.Tests;
 
-/// <summary>US-GFT-14: the projected list ETag (design §4.5, ADR 0003).</summary>
+/// <summary>Projected list ETag tests (ADR 0003).</summary>
 public sealed class ListETagTests
 {
     private const string Id = "3f0c2a9e-6d1b-4c55-9a7e-2b8f0d4e1a63";

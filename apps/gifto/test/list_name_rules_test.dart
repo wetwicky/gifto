@@ -4,7 +4,7 @@ import 'package:gifto/lists/list_name_rules.dart';
 void main() {
   const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
 
-  group('US-GFT-14 list name rules', () {
+  group('list name rules', () {
     test('a valid name is trimmed', () {
       expect(checkListName('  No\u00EBl  '), const ListNameValid('No\u00EBl'));
     });

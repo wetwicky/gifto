@@ -1,409 +1,131 @@
 {
   "@@locale": "fr",
   "appTitle": "gifto",
-  "@appTitle": {
-    "description": "Application title"
-  },
   "homeTitle": "gifto",
-  "@homeTitle": {
-    "description": "Title of the placeholder home screen"
-  },
   "offlineBanner": "Hors ligne",
-  "@offlineBanner": {
-    "description": "Banner shown when the API is unreachable"
-  },
   "signUpStart": "Créer un compte",
-  "@signUpStart": {
-    "description": "Home button that starts sign-up"
-  },
   "homeAccount": "Compte : {email}",
-  "@homeAccount": {
-    "description": "Home line naming the signed-in account (US-GFT-04)",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
   "signOut": "Se déconnecter",
-  "@signOut": {
-    "description": "Home button that signs out (US-GFT-04)"
-  },
   "ageScreenQuestion": "Quel est ton mois et ton année de naissance?",
-  "@ageScreenQuestion": {
-    "description": "Age screen question (ADR 0005); never states a threshold"
-  },
   "ageScreenMonth": "Mois",
-  "@ageScreenMonth": {
-    "description": "Birth month selector hint"
-  },
   "ageScreenYear": "Année",
-  "@ageScreenYear": {
-    "description": "Birth year selector hint"
-  },
   "continueAction": "Continuer",
-  "@continueAction": {
-    "description": "Button that moves to the next sign-up step"
-  },
   "ageScreenUnderFourteen": "Cette version de l'app n'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d'un parent ou tuteur est prévu plus tard.",
-  "@ageScreenUnderFourteen": {
-    "description": "Neutral message shown under 14 (ADR 0005, US-GFT-34)"
-  },
   "legalTitle": "Politique et conditions",
-  "@legalTitle": {
-    "description": "Title of the policy and terms step"
-  },
   "legalPrivacyPolicy": "Politique de confidentialité",
-  "@legalPrivacyPolicy": {
-    "description": "Link to the privacy policy"
-  },
   "legalTerms": "Conditions d'utilisation",
-  "@legalTerms": {
-    "description": "Link to the terms"
-  },
   "linkOpenFailed": "Impossible d'ouvrir le lien.",
-  "@linkOpenFailed": {
-    "description": "Shown when a policy or terms link cannot be opened"
-  },
   "legalAcknowledge": "J'ai lu et j'accepte la politique de confidentialité et les conditions d'utilisation.",
-  "@legalAcknowledge": {
-    "description": "Mandatory acknowledgement checkbox"
-  },
   "accountStepTitle": "Courriel et mot de passe",
-  "@accountStepTitle": {
-    "description": "Title of the account step (US-GFT-01)"
-  },
   "emailLabel": "Courriel",
-  "@emailLabel": {
-    "description": "Email field label"
-  },
   "passwordLabel": "Mot de passe",
-  "@passwordLabel": {
-    "description": "Password field label"
-  },
   "passwordHint": "Au moins 12 caractères.",
-  "@passwordHint": {
-    "description": "Password rule (architecture §9.1: 12 characters, no composition rule)"
-  },
   "passwordTooShort": "Le mot de passe doit avoir au moins 12 caractères.",
-  "@passwordTooShort": {
-    "description": "Shown when the password has fewer than 12 characters"
-  },
   "passwordRefused": "Ce mot de passe est refusé. Choisis-en un autre.",
-  "@passwordRefused": {
-    "description": "Firebase refused the password"
-  },
   "emailInvalid": "Ce courriel n'est pas valide.",
-  "@emailInvalid": {
-    "description": "Firebase refused the email address"
-  },
   "emailAlreadyInUse": "Un compte existe déjà avec ce courriel. Connecte-toi.",
-  "@emailAlreadyInUse": {
-    "description": "US-GFT-01 AC2 (architecture §5.1, flag F3)"
-  },
   "accountCreationFailed": "La création du compte n’a pas abouti. Réessaie.",
-  "@accountCreationFailed": {
-    "description": "Any other account creation error"
-  },
   "createAccountAction": "Créer le compte",
-  "@createAccountAction": {
-    "description": "Button that creates the account"
-  },
   "verifyEmailTitle": "Vérifie ta boîte courriel",
-  "@verifyEmailTitle": {
-    "description": "Title of the email verification wait screen"
-  },
   "verifyEmailBody": "Nous t'avons envoyé un lien de confirmation. Ouvre-le pour activer ton compte; cette page continue ensuite toute seule.",
-  "@verifyEmailBody": {
-    "description": "Email verification wait screen text"
-  },
   "verifyEmailSpamHint": "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, regarde dans tes courriels indésirables.",
-  "@verifyEmailSpamHint": {
-    "description": "US-GFT-01 help text about the spam folder (flag F17)"
-  },
   "onboardingFailed": "La création du compte n’a pas abouti. Nouvel essai bientôt.",
-  "@onboardingFailed": {
-    "description": "POST /v1/onboarding failed; the screen retries on the next check"
-  },
   "legalVersionsFailed": "Impossible de charger la version de la politique et des conditions.",
-  "@legalVersionsFailed": {
-    "description": "The legal versions file could not be fetched; the checkbox stays disabled"
-  },
   "retryAction": "Réessayer",
-  "@retryAction": {
-    "description": "Retry button"
-  },
   "signInStart": "Se connecter",
-  "@signInStart": {
-    "description": "Start screen button that opens sign-in (US-GFT-45)"
-  },
   "signInTitle": "Se connecter",
-  "@signInTitle": {
-    "description": "Title of the sign-in screen (US-GFT-45)"
-  },
   "signInAction": "Se connecter",
-  "@signInAction": {
-    "description": "Button that signs in (US-GFT-45)"
-  },
   "signInInvalidCredentials": "Le courriel ou le mot de passe n'est pas correct.",
-  "@signInInvalidCredentials": {
-    "description": "Wrong password, unknown email or disabled account: never says which (enumeration protection, ADR 0004)"
-  },
   "signInInvalidEmail": "Ce courriel n'est pas valide.",
-  "@signInInvalidEmail": {
-    "description": "The email address is not well formed (format only)"
-  },
   "signInEmailRequired": "Entre ton courriel.",
-  "@signInEmailRequired": {
-    "description": "The email field is empty on sign-in"
-  },
   "signInPasswordRequired": "Entre ton mot de passe.",
-  "@signInPasswordRequired": {
-    "description": "The password field is empty on sign-in"
-  },
   "signInTooManyRequests": "Trop de tentatives. Réessaie plus tard.",
-  "@signInTooManyRequests": {
-    "description": "Firebase throttled repeated sign-in attempts"
-  },
   "signInNetworkFailed": "Pas de connexion. Vérifie ton réseau et réessaie.",
-  "@signInNetworkFailed": {
-    "description": "Sign-in could not reach Firebase"
-  },
   "signInFailed": "La connexion n'a pas abouti. Réessaie.",
-  "@signInFailed": {
-    "description": "Any other sign-in error"
-  },
   "signInNoAccount": "Pas encore de compte? Créer un compte",
-  "@signInNoAccount": {
-    "description": "Link from sign-in to sign-up"
-  },
   "showPassword": "Afficher le mot de passe",
-  "@showPassword": {
-    "description": "Password visibility toggle, when the password is hidden"
-  },
   "hidePassword": "Masquer le mot de passe",
-  "@hidePassword": {
-    "description": "Password visibility toggle, when the password is shown"
-  },
   "goToSignIn": "Se connecter",
-  "@goToSignIn": {
-    "description": "Button under the sign-up message that an account already exists"
-  },
   "resendVerification": "Renvoyer le courriel",
-  "@resendVerification": {
-    "description": "Verification screen button that sends the verification email again (US-GFT-45)"
-  },
   "resendVerificationFailed": "L'envoi n'a pas abouti. Réessaie plus tard.",
-  "@resendVerificationFailed": {
-    "description": "Sending the verification email again failed"
-  },
   "finishSignUpTitle": "Termine la création de ton compte",
-  "@finishSignUpTitle": {
-    "description": "Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)"
-  },
   "finishSignUpBody": "Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.",
-  "@finishSignUpBody": {
-    "description": "Finish sign-up screen text"
-  },
   "finishSignUpFailed": "La création du compte n'a pas abouti. Réessaie.",
-  "@finishSignUpFailed": {
-    "description": "Finishing the sign-up failed; the person can try again"
-  },
   "sessionUnreadable": "Impossible de lire la session.",
-  "@sessionUnreadable": {
-    "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"
-  },
   "homeDisplayName": "Nom affiché : {name}",
-  "@homeDisplayName": {
-    "description": "Home line with the display name (US-GFT-05)",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "homeDisplayNameNotSet": "Aucun nom affiché",
-  "@homeDisplayNameNotSet": {
-    "description": "Home line when no display name is set (US-GFT-05)"
-  },
   "editDisplayName": "Modifier le nom",
-  "@editDisplayName": {
-    "description": "Home button that opens the display name screen"
-  },
   "addDisplayName": "Ajouter un nom",
-  "@addDisplayName": {
-    "description": "Home button that opens the display name screen when no name is set"
-  },
   "displayNameTitle": "Nom affiché",
-  "@displayNameTitle": {
-    "description": "Title of the display name screen"
-  },
   "displayNameLabel": "Nom affiché",
-  "@displayNameLabel": {
-    "description": "Display name field label"
-  },
   "displayNameHint": "Au plus 50 caractères.",
-  "@displayNameHint": {
-    "description": "Display name field helper"
-  },
   "displayNameRequired": "Entre un nom affiché.",
-  "@displayNameRequired": {
-    "description": "Empty display name"
-  },
   "displayNameTooLong": "Le nom affiché doit avoir au plus 50 caractères.",
-  "@displayNameTooLong": {
-    "description": "Display name over 50 characters"
-  },
   "displayNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
-  "@displayNameInvalidCharacters": {
-    "description": "Display name with forbidden characters"
-  },
   "saveAction": "Enregistrer",
-  "@saveAction": {
-    "description": "Button that saves the display name"
-  },
   "cancelAction": "Annuler",
-  "@cancelAction": {
-    "description": "Button that leaves the display name screen without saving"
-  },
   "displayNameSaved": "Nom affiché enregistré.",
-  "@displayNameSaved": {
-    "description": "Confirmation after saving the display name"
-  },
   "displayNameSaveFailed": "Le nom n'a pas été enregistré. Réessaie.",
-  "@displayNameSaveFailed": {
-    "description": "Saving the display name failed"
-  },
   "displayNameConflict": "Ton nom a été modifié ailleurs. Vérifie-le et enregistre de nouveau.",
-  "@displayNameConflict": {
-    "description": "The display name changed on another device (412)"
-  },
   "displayNameOffline": "Hors ligne : le nom ne peut pas être modifié.",
-  "@displayNameOffline": {
-    "description": "Shown when offline, editing is disabled"
-  },
   "profileLoadFailed": "Impossible de charger ton profil. Réessaie.",
-  "@profileLoadFailed": {
-    "description": "The profile could not be loaded"
-  },
   "listsTitle": "Mes listes",
-  "@listsTitle": {"description": "US-GFT-14"},
   "profileTooltip": "Profil",
-  "@profileTooltip": {"description": "US-GFT-14"},
   "profileTitle": "Profil",
-  "@profileTitle": {"description": "US-GFT-14"},
   "listsEmpty": "Tu n'as pas encore de liste.",
-  "@listsEmpty": {"description": "US-GFT-14"},
   "createListAction": "Créer une liste",
-  "@createListAction": {"description": "US-GFT-14"},
   "createListTitle": "Nouvelle liste",
-  "@createListTitle": {"description": "US-GFT-14"},
   "createListSubmit": "Créer",
-  "@createListSubmit": {"description": "US-GFT-14"},
   "renameListTitle": "Renommer la liste",
-  "@renameListTitle": {"description": "US-GFT-14"},
   "renameListTooltip": "Renommer « {name} »",
-  "@renameListTooltip": {"description": "US-GFT-14", "placeholders": {"name": {"type": "String"}}},
   "listNameLabel": "Nom de la liste",
-  "@listNameLabel": {"description": "US-GFT-14"},
   "listNameHint": "Au plus 80 caractères.",
-  "@listNameHint": {"description": "US-GFT-14"},
   "listNameRequired": "Entre un nom de liste.",
-  "@listNameRequired": {"description": "US-GFT-14"},
   "listNameTooLong": "Le nom de la liste doit avoir au plus 80 caractères.",
-  "@listNameTooLong": {"description": "US-GFT-14"},
   "listNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
-  "@listNameInvalidCharacters": {"description": "US-GFT-14"},
   "listCreated": "Liste créée.",
-  "@listCreated": {"description": "US-GFT-14"},
   "listRenamed": "Liste renommée.",
-  "@listRenamed": {"description": "US-GFT-14"},
   "listLimitReached": "Tu as déjà 50 listes.",
-  "@listLimitReached": {"description": "US-GFT-14"},
   "listSaveFailed": "La liste n'a pas été enregistrée. Réessaie.",
-  "@listSaveFailed": {"description": "US-GFT-14"},
   "listRenameConflict": "Cette liste a été modifiée ailleurs. Vérifie son nom et enregistre de nouveau.",
-  "@listRenameConflict": {"description": "US-GFT-14"},
   "listGone": "Cette liste n'est plus disponible.",
-  "@listGone": {"description": "US-GFT-14"},
   "listsLoadFailed": "Impossible de charger tes listes. Réessaie.",
-  "@listsLoadFailed": {"description": "US-GFT-14"},
   "listsOffline": "Hors ligne : tes listes ne peuvent pas être modifiées.",
-  "@listsOffline": {"description": "US-GFT-14"},
   "addWishAction": "Ajouter un souhait",
-  "@addWishAction": {"description": "US-GFT-15"},
   "addWishTitle": "Nouveau souhait",
-  "@addWishTitle": {"description": "US-GFT-15"},
   "addWishSubmit": "Ajouter",
-  "@addWishSubmit": {"description": "US-GFT-15"},
   "editWishTitle": "Modifier le souhait",
-  "@editWishTitle": {"description": "US-GFT-15"},
   "editWishTooltip": "Modifier « {name} »",
-  "@editWishTooltip": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
   "deleteWishTooltip": "Supprimer « {name} »",
-  "@deleteWishTooltip": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
   "wishNameLabel": "Nom du souhait",
-  "@wishNameLabel": {"description": "US-GFT-15"},
   "wishNameHint": "Au plus 120 caractères.",
-  "@wishNameHint": {"description": "US-GFT-15"},
   "wishNameRequired": "Entre un nom de souhait.",
-  "@wishNameRequired": {"description": "US-GFT-15"},
   "wishNameTooLong": "Le nom du souhait doit avoir au plus 120 caractères.",
-  "@wishNameTooLong": {"description": "US-GFT-15"},
   "wishNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
-  "@wishNameInvalidCharacters": {"description": "US-GFT-15"},
   "wishNotesLabel": "Notes (facultatif)",
-  "@wishNotesLabel": {"description": "US-GFT-15"},
   "wishNotesHint": "Au plus 1 000 caractères.",
-  "@wishNotesHint": {"description": "US-GFT-15"},
   "wishNotesTooLong": "Les notes doivent avoir au plus 1 000 caractères.",
-  "@wishNotesTooLong": {"description": "US-GFT-15"},
   "wishNotesInvalidCharacters": "Les notes contiennent des caractères qui ne sont pas permis.",
-  "@wishNotesInvalidCharacters": {"description": "US-GFT-15"},
   "wishesEmpty": "Cette liste n'a pas encore de souhait.",
-  "@wishesEmpty": {"description": "US-GFT-15"},
   "wishAdded": "Souhait ajouté.",
-  "@wishAdded": {"description": "US-GFT-15"},
   "wishUpdated": "Souhait modifié.",
-  "@wishUpdated": {"description": "US-GFT-15"},
   "wishDeleted": "Souhait supprimé.",
-  "@wishDeleted": {"description": "US-GFT-15"},
   "wishLimitReached": "Cette liste a déjà 200 souhaits.",
-  "@wishLimitReached": {"description": "US-GFT-15"},
   "wishSaveFailed": "Le souhait n'a pas été enregistré. Réessaie.",
-  "@wishSaveFailed": {"description": "US-GFT-15"},
   "wishDeleteFailed": "Le souhait n'a pas été supprimé. Réessaie.",
-  "@wishDeleteFailed": {"description": "US-GFT-15"},
   "wishEditConflict": "Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.",
-  "@wishEditConflict": {"description": "US-GFT-15"},
   "wishDeleteConflict": "Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.",
-  "@wishDeleteConflict": {"description": "US-GFT-15"},
   "wishGone": "Ce souhait n'est plus dans la liste.",
-  "@wishGone": {"description": "US-GFT-15"},
   "deleteWishTitle": "Supprimer ce souhait?",
-  "@deleteWishTitle": {"description": "US-GFT-15"},
   "deleteWishText": "« {name} » sera retiré de la liste.",
-  "@deleteWishText": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
   "deleteAction": "Supprimer",
-  "@deleteAction": {"description": "US-GFT-15"},
   "listDetailLoadFailed": "Impossible de charger cette liste. Réessaie.",
-  "@listDetailLoadFailed": {"description": "US-GFT-15"},
   "listDetailOffline": "Hors ligne : les souhaits ne peuvent pas être modifiés.",
-  "@listDetailOffline": {"description": "US-GFT-15"},
   "deleteListTooltip": "Supprimer la liste",
-  "@deleteListTooltip": {"description": "US-GFT-38"},
   "deleteListTitle": "Supprimer la liste « {name} »?",
-  "@deleteListTitle": {"description": "US-GFT-38", "placeholders": {"name": {"type": "String"}}},
-  "deleteListTextEmpty": "Cette action est définitive.",
-  "@deleteListTextEmpty": {"description": "US-GFT-38"},
-  "deleteListTextOne": "Son souhait sera aussi supprimé. Cette action est définitive.",
-  "@deleteListTextOne": {"description": "US-GFT-38"},
-  "deleteListTextMany": "Ses {count} souhaits seront aussi supprimés. Cette action est définitive.",
-  "@deleteListTextMany": {"description": "US-GFT-38", "placeholders": {"count": {"type": "int"}}},
   "listDeleted": "Liste supprimée.",
-  "@listDeleted": {"description": "US-GFT-38"},
   "listDeleteFailed": "La liste n'a pas été supprimée. Réessaie.",
-  "@listDeleteFailed": {"description": "US-GFT-38"},
   "listDeleteConflict": "Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.",
-  "@listDeleteConflict": {"description": "US-GFT-38"}
+  "deleteListConfirmationText": "{count, plural, =0{Cette action est définitive.} =1{Son souhait sera aussi supprimé. Cette action est définitive.} other{Ses {count} souhaits seront aussi supprimés. Cette action est définitive.}}",
+  "characterCounter": "{count}/{max}"
 }

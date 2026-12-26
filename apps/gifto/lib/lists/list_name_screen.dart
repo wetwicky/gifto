@@ -10,8 +10,8 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-14: /listes/nouvelle ([listId] null) and
-/// /listes/:listId/renommer.
+/// Create-list ([listId] null) and rename-list ([listId] non-null) form.
+/// Used for /lists/new and /lists/:listId/rename.
 class ListNameScreen extends ConsumerStatefulWidget {
   const ListNameScreen({this.listId, super.key});
 
@@ -219,8 +219,10 @@ class _ListNameScreenState extends ConsumerState<ListNameScreen> {
               decoration: InputDecoration(
                 labelText: l10n.listNameLabel,
                 helperText: l10n.listNameHint,
-                counterText:
-                    '${listNameLength(value.text.trim())}/$listNameMaxCharacters',
+                counterText: l10n.characterCounter(
+                  listNameLength(value.text.trim()),
+                  listNameMaxCharacters,
+                ),
               ),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,

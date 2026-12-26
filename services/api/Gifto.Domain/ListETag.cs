@@ -5,7 +5,7 @@ using System.Text;
 namespace Gifto.Domain;
 
 /// <summary>
-/// US-GFT-14: the ETag of a list as its owner sees it (design §4.5, ADR 0003):
+/// Projected ETag of a list as its owner sees it (ADR 0003):
 /// a hash of the projected payload, never the Cosmos <c>_etag</c>, so a hidden
 /// change to the list document cannot be detected through it.
 /// </summary>

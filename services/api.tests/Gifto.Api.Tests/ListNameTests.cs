@@ -4,7 +4,7 @@ using Gifto.Domain;
 
 namespace Gifto.Api.Tests;
 
-/// <summary>US-GFT-14: list name normalization and validation (design §5), the display name rules with 80 characters.</summary>
+/// <summary>List name normalization and validation tests (shared rules with an 80-character limit).</summary>
 public sealed class ListNameTests
 {
     private static readonly string Family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";

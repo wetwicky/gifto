@@ -2,7 +2,7 @@ using Gifto.Domain;
 
 namespace Gifto.Api.Tests;
 
-/// <summary>US-GFT-15: wish name validation and normalization rules (design §5.1).</summary>
+/// <summary>Wish name validation and normalization tests.</summary>
 public sealed class WishNameTests
 {
     [Fact]

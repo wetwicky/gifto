@@ -10,12 +10,13 @@ import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const maxWishes = 200;
 
-/// US-GFT-15: /listes/:listId — a wishlist and its wishes, oldest first.
+/// Wishlist detail screen showing a list and its wishes, oldest first.
 class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({required this.listId, super.key});
 
@@ -110,7 +111,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Future<void> _renameList() async {
-    await context.push('/listes/${widget.listId}/renommer');
+    await context.push(AppRoutes.renameListPath(widget.listId));
     if (mounted && ref.read(offlineStatusProvider) != OfflineStatus.offline) {
       await ref.read(listDetailProvider(widget.listId).notifier).refreshed();
     }
@@ -252,9 +253,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ? FloatingActionButton.extended(
               key: const Key('addWishFab'),
               onPressed: canAdd
-                  ? () => context.push(
-                      '/listes/${widget.listId}/souhaits/nouveau',
-                    )
+                  ? () => context.push(AppRoutes.newWishPath(widget.listId))
                   : null,
               icon: const Icon(Icons.add),
               label: Text(l10n.addWishAction),
@@ -333,7 +332,7 @@ class _WishList extends ConsumerWidget {
               key: const Key('addWishEmpty'),
               onPressed: offline
                   ? null
-                  : () => context.push('/listes/$listId/souhaits/nouveau'),
+                  : () => context.push(AppRoutes.newWishPath(listId)),
               child: Text(l10n.addWishAction),
             ),
             if (offline) ...[
@@ -379,7 +378,7 @@ class _WishList extends ConsumerWidget {
                     onPressed: offline
                         ? null
                         : () => context.push(
-                            '/listes/$listId/souhaits/${wish.id}/modifier',
+                            AppRoutes.editWishPath(listId, wish.id),
                           ),
                   ),
                   IconButton(
@@ -506,14 +505,7 @@ class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
   }
 
   String _message() {
-    final count = widget.detail.wishes.length;
-    if (count == 0) {
-      return widget.l10n.deleteListTextEmpty;
-    }
-    if (count == 1) {
-      return widget.l10n.deleteListTextOne;
-    }
-    return widget.l10n.deleteListTextMany(count);
+    return widget.l10n.deleteListConfirmationText(widget.detail.wishes.length);
   }
 
   @override

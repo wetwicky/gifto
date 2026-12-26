@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/lists/lists_client.dart';
 
-/// What « Mes listes » knows about the signed-in person's lists.
+/// What the lists view (listsTitle) knows about the signed-in person's lists.
 sealed class ListsState {
   const ListsState();
 }
@@ -26,7 +26,7 @@ final class ListsUnavailable extends ListsState {
   const ListsUnavailable();
 }
 
-/// The in-memory cache of my lists for this session (US-GFT-39 rules). It lives
+/// The in-memory cache of the user's lists for this session. It lives
 /// in the SessionScope, so signing out drops it.
 final myListsProvider = AsyncNotifierProvider<MyListsController, ListsState>(
   MyListsController.new,

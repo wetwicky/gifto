@@ -93,7 +93,7 @@ final class MeSaveFailed extends MeSaveOutcome {
   const MeSaveFailed();
 }
 
-/// `GET` and `PATCH /v1/me` (US-GFT-05).
+/// `GET` and `PATCH /v1/me`.
 abstract class MeClient {
   Future<MeLoadOutcome> get(String idToken);
 

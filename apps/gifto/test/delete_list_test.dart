@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
@@ -64,6 +67,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       SessionScope(
         overrides: [
@@ -100,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-38 delete a list I own', () {
+  group('delete a list I own', () {
     testWidgets(
       'delete icon lives on the list detail app bar and not on Mes listes rows',
       (tester) async {
@@ -143,7 +147,7 @@ void main() {
         await tester.tap(find.text('Annuler'));
         await tester.pumpAndSettle();
         expect(lists.deleted, isEmpty);
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
 
         // 1 wish
         wishes.details[_noel.id] = [
@@ -303,7 +307,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Noël 2026'), findsOneWidget);
         expect(
           find.text(
@@ -328,7 +332,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(
           find.text("La liste n'a pas été supprimée. Réessaie."),
           findsOneWidget,
@@ -370,7 +374,7 @@ void main() {
       },
     );
 
-    testWidgets('403 onboarding_required triggers US-GFT-05 routing', (
+    testWidgets('403 onboarding_required triggers onboarding routing', (
       tester,
     ) async {
       wishes.details[_noel.id] = [ListDetailLoaded(_detail(_noel, []))];
@@ -386,7 +390,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
       await tester.pumpAndSettle();
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
     });
 
     testWidgets('401 signs out', (tester) async {

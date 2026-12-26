@@ -4,8 +4,8 @@ using System.Text;
 namespace Gifto.Domain;
 
 /// <summary>
-/// The text rules shared by the names a person types (display name, US-GFT-05;
-/// list name, US-GFT-14; wish name, US-GFT-15). The raw value is checked for
+/// The text rules shared by the names a person types (display name,
+/// list name, and wish name). The raw value is checked for
 /// forbidden characters before trimming, then trimmed, normalized to NFC, and
 /// counted in extended grapheme clusters.
 /// </summary>

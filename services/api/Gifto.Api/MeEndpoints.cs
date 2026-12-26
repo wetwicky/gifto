@@ -6,7 +6,7 @@ using Gifto.Infrastructure.Cosmos;
 namespace Gifto.Api;
 
 /// <summary>
-/// GET and PATCH /v1/me (US-GFT-05): the signed-in person reads their gifto
+/// GET and PATCH /v1/me: the signed-in person reads their gifto
 /// profile and sets the display name others will see.
 /// </summary>
 internal static class MeEndpoints
