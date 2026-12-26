@@ -416,18 +416,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteListTextEmpty => 'This action is permanent.';
-
-  @override
-  String get deleteListTextOne =>
-      'Its wish will also be deleted. This action is permanent.';
-
-  @override
-  String deleteListTextMany(int count) {
-    return 'Its $count wishes will also be deleted. This action is permanent.';
-  }
-
-  @override
   String get listDeleted => 'List deleted.';
 
   @override
@@ -436,4 +424,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listDeleteConflict =>
       'This list was changed elsewhere. Review it before deleting.';
+
+  @override
+  String deleteListConfirmationText(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Its $countString wishes will also be deleted. This action is permanent.',
+      one: 'Its wish will also be deleted. This action is permanent.',
+      zero: 'This action is permanent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterCounter(int count, int max) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return '$countString/$maxString';
+  }
 }

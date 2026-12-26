@@ -219,8 +219,10 @@ class _ListNameScreenState extends ConsumerState<ListNameScreen> {
               decoration: InputDecoration(
                 labelText: l10n.listNameLabel,
                 helperText: l10n.listNameHint,
-                counterText:
-                    '${listNameLength(value.text.trim())}/$listNameMaxCharacters',
+                counterText: l10n.characterCounter(
+                  listNameLength(value.text.trim()),
+                  listNameMaxCharacters,
+                ),
               ),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,

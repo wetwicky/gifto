@@ -527,23 +527,6 @@
       }
     }
   },
-  "deleteListTextEmpty": "This action is permanent.",
-  "@deleteListTextEmpty": {
-    "description": "Body text of the delete-list dialog when the list has no wishes"
-  },
-  "deleteListTextOne": "Its wish will also be deleted. This action is permanent.",
-  "@deleteListTextOne": {
-    "description": "Body text of the delete-list dialog when the list has one wish"
-  },
-  "deleteListTextMany": "Its {count} wishes will also be deleted. This action is permanent.",
-  "@deleteListTextMany": {
-    "description": "Body text of the delete-list dialog when the list has multiple wishes",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "listDeleted": "List deleted.",
   "@listDeleted": {
     "description": "Snackbar confirmation after deleting a list"
@@ -555,5 +538,29 @@
   "listDeleteConflict": "This list was changed elsewhere. Review it before deleting.",
   "@listDeleteConflict": {
     "description": "Error message when deleting a list conflicts with a concurrent change"
+  },
+  "deleteListConfirmationText": "{count, plural, =0{This action is permanent.} =1{Its wish will also be deleted. This action is permanent.} other{Its {count} wishes will also be deleted. This action is permanent.}}",
+  "@deleteListConfirmationText": {
+    "description": "Body of the list deletion confirmation; counts wishes only.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "characterCounter": "{count}/{max}",
+  "@characterCounter": {
+    "description": "Character counter under a text field.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "max": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

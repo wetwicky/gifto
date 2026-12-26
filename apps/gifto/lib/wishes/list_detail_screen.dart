@@ -506,14 +506,7 @@ class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
   }
 
   String _message() {
-    final count = widget.detail.wishes.length;
-    if (count == 0) {
-      return widget.l10n.deleteListTextEmpty;
-    }
-    if (count == 1) {
-      return widget.l10n.deleteListTextOne;
-    }
-    return widget.l10n.deleteListTextMany(count);
+    return widget.l10n.deleteListConfirmationText(widget.detail.wishes.length);
   }
 
   @override

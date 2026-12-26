@@ -426,18 +426,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get deleteListTextEmpty => 'Cette action est définitive.';
-
-  @override
-  String get deleteListTextOne =>
-      'Son souhait sera aussi supprimé. Cette action est définitive.';
-
-  @override
-  String deleteListTextMany(int count) {
-    return 'Ses $count souhaits seront aussi supprimés. Cette action est définitive.';
-  }
-
-  @override
   String get listDeleted => 'Liste supprimée.';
 
   @override
@@ -446,4 +434,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get listDeleteConflict =>
       'Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.';
+
+  @override
+  String deleteListConfirmationText(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ses $countString souhaits seront aussi supprimés. Cette action est définitive.',
+      one: 'Son souhait sera aussi supprimé. Cette action est définitive.',
+      zero: 'Cette action est définitive.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterCounter(int count, int max) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return '$countString/$maxString';
+  }
 }

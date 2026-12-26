@@ -7,6 +7,7 @@ import 'support/locale_test_helper.dart';
 
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
@@ -163,7 +164,13 @@ void main() {
         );
         await tester.pump();
         expect(find.text('16/120'), findsOneWidget);
-        expect(find.text('18/1000'), findsOneWidget);
+        expect(
+          find.text(
+            lookupAppLocalizations(const Locale('fr'))
+                .characterCounter(18, 1000),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();

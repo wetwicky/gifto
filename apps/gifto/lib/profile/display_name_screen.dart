@@ -155,8 +155,10 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
               decoration: InputDecoration(
                 labelText: l10n.displayNameLabel,
                 helperText: l10n.displayNameHint,
-                counterText:
-                    '${displayNameLength(value.text.trim())}/$displayNameMaxCharacters',
+                counterText: l10n.characterCounter(
+                  displayNameLength(value.text.trim()),
+                  displayNameMaxCharacters,
+                ),
               ),
               textCapitalization: TextCapitalization.words,
               keyboardType: TextInputType.name,

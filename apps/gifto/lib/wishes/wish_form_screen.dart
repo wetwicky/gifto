@@ -302,7 +302,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         decoration: InputDecoration(
                           labelText: l10n.wishNameLabel,
                           helperText: l10n.wishNameHint,
-                          counterText: '$count/$wishNameMaxCharacters',
+                          counterText: l10n.characterCounter(
+                            count,
+                            wishNameMaxCharacters,
+                          ),
                         ),
                       );
                     },
@@ -333,7 +336,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         decoration: InputDecoration(
                           labelText: l10n.wishNotesLabel,
                           helperText: l10n.wishNotesHint,
-                          counterText: '$count/$wishNotesMaxCharacters',
+                          counterText: l10n.characterCounter(
+                            count,
+                            wishNotesMaxCharacters,
+                          ),
                         ),
                       );
                     },

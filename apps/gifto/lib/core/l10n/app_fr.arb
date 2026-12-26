@@ -123,10 +123,9 @@
   "listDetailOffline": "Hors ligne : les souhaits ne peuvent pas être modifiés.",
   "deleteListTooltip": "Supprimer la liste",
   "deleteListTitle": "Supprimer la liste « {name} »?",
-  "deleteListTextEmpty": "Cette action est définitive.",
-  "deleteListTextOne": "Son souhait sera aussi supprimé. Cette action est définitive.",
-  "deleteListTextMany": "Ses {count} souhaits seront aussi supprimés. Cette action est définitive.",
   "listDeleted": "Liste supprimée.",
   "listDeleteFailed": "La liste n'a pas été supprimée. Réessaie.",
-  "listDeleteConflict": "Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer."
+  "listDeleteConflict": "Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.",
+  "deleteListConfirmationText": "{count, plural, =0{Cette action est définitive.} =1{Son souhait sera aussi supprimé. Cette action est définitive.} other{Ses {count} souhaits seront aussi supprimés. Cette action est définitive.}}",
+  "characterCounter": "{count}/{max}"
 }

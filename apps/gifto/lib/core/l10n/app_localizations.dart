@@ -836,24 +836,6 @@ abstract class AppLocalizations {
   /// **'Delete list \"{name}\"?'**
   String deleteListTitle(String name);
 
-  /// Body text of the delete-list dialog when the list has no wishes
-  ///
-  /// In en, this message translates to:
-  /// **'This action is permanent.'**
-  String get deleteListTextEmpty;
-
-  /// Body text of the delete-list dialog when the list has one wish
-  ///
-  /// In en, this message translates to:
-  /// **'Its wish will also be deleted. This action is permanent.'**
-  String get deleteListTextOne;
-
-  /// Body text of the delete-list dialog when the list has multiple wishes
-  ///
-  /// In en, this message translates to:
-  /// **'Its {count} wishes will also be deleted. This action is permanent.'**
-  String deleteListTextMany(int count);
-
   /// Snackbar confirmation after deleting a list
   ///
   /// In en, this message translates to:
@@ -871,6 +853,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This list was changed elsewhere. Review it before deleting.'**
   String get listDeleteConflict;
+
+  /// Body of the list deletion confirmation; counts wishes only.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{This action is permanent.} =1{Its wish will also be deleted. This action is permanent.} other{Its {count} wishes will also be deleted. This action is permanent.}}'**
+  String deleteListConfirmationText(int count);
+
+  /// Character counter under a text field.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String characterCounter(int count, int max);
 }
 
 class _AppLocalizationsDelegate
