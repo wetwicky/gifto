@@ -800,6 +800,13 @@ class _FakeLists implements ListsClient {
     renamed.add((listId: listId, ifMatch: ifMatch, name: name));
     return _next(renames);
   }
+
+  @override
+  Future<ListDeleteOutcome> deleteList(
+    String idToken,
+    String listId, {
+    String? ifMatch,
+  }) async => const ListDeleteFailed();
 }
 
 class _FakeOnboarding implements OnboardingClient {

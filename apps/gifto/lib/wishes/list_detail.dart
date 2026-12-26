@@ -124,6 +124,12 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
     ),
   );
 
+  /// Evicts this list detail from the in-memory session cache (US-GFT-38 §6.5).
+  void evict() {
+    ref.read(_listDetailCacheOrderProvider).remove(listId);
+    ref.invalidateSelf();
+  }
+
   void _update(WishlistDetail Function(WishlistDetail detail) change) {
     final current = state.value;
     if (current is ListDetailReady) {
