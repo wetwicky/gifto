@@ -8,10 +8,7 @@ void main() {
         checkWishName('  Livre de cuisine  '),
         const WishNameValid('Livre de cuisine'),
       );
-      expect(
-        checkWishName('a' * 120),
-        WishNameValid('a' * 120),
-      );
+      expect(checkWishName('a' * 120), WishNameValid('a' * 120));
       expect(checkWishName('a' * 121), const WishNameTooLong());
     });
 
@@ -30,20 +27,26 @@ void main() {
       expect(checkWishNotes('  \n\r\n  '), const WishNotesValid(null));
     });
 
-    test('normalizes line endings, keeps multi-line text, enforces 1000 max', () {
-      expect(
-        checkWishNotes('  édition 2026\r\nRelié\rMerci  '),
-        const WishNotesValid('édition 2026\nRelié\nMerci'),
-      );
-      expect(checkWishNotes('n' * 1000), WishNotesValid('n' * 1000));
-      expect(checkWishNotes('n' * 1001), const WishNotesTooLong());
-    });
+    test(
+      'normalizes line endings, keeps multi-line text, enforces 1000 max',
+      () {
+        expect(
+          checkWishNotes('  édition 2026\r\nRelié\rMerci  '),
+          const WishNotesValid('édition 2026\nRelié\nMerci'),
+        );
+        expect(checkWishNotes('n' * 1000), WishNotesValid('n' * 1000));
+        expect(checkWishNotes('n' * 1001), const WishNotesTooLong());
+      },
+    );
 
-    test('refuses tabs, other control chars, line/paragraph separators and bidi', () {
-      expect(checkWishNotes('a\tb'), const WishNotesInvalidCharacters());
-      expect(checkWishNotes('a\u0000b'), const WishNotesInvalidCharacters());
-      expect(checkWishNotes('a\u2028b'), const WishNotesInvalidCharacters());
-      expect(checkWishNotes('a\u2066b'), const WishNotesInvalidCharacters());
-    });
+    test(
+      'refuses tabs, other control chars, line/paragraph separators and bidi',
+      () {
+        expect(checkWishNotes('a\tb'), const WishNotesInvalidCharacters());
+        expect(checkWishNotes('a\u0000b'), const WishNotesInvalidCharacters());
+        expect(checkWishNotes('a\u2028b'), const WishNotesInvalidCharacters());
+        expect(checkWishNotes('a\u2066b'), const WishNotesInvalidCharacters());
+      },
+    );
   });
 }
