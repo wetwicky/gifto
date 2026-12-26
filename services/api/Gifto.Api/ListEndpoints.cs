@@ -47,6 +47,16 @@ internal static class ListEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status412PreconditionFailed)
             .Produces(StatusCodes.Status428PreconditionRequired);
+
+        endpoints.MapDelete("/v1/lists/{listId}", DeleteAsync)
+            .WithName("deleteList")
+            .WithTags("lists")
+            .WithDescription("Delete a wishlist I own, with its wishes. Reservations on those wishes are released.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status412PreconditionFailed);
     }
 
     private static async Task<IResult> GetAsync(
@@ -172,6 +182,30 @@ internal static class ListEndpoints
         var summary = Summary(outcome.List.List);
         context.Response.Headers.ETag = summary.ETag;
         return Results.Ok(summary);
+    }
+
+    private static async Task<IResult> DeleteAsync(
+        string listId,
+        HttpContext context,
+        ClaimsPrincipal user,
+        IUserStore users,
+        IListDeletionService deletion,
+        CancellationToken cancellationToken)
+    {
+        var caller = await CallerAsync(user, users, cancellationToken);
+        if (caller.Refusal is not null)
+        {
+            return caller.Refusal;
+        }
+
+        var ifMatch = context.Request.Headers.IfMatch.ToString();
+        return await deletion.DeleteAsync(listId, caller.UserId!, ifMatch, cancellationToken) switch
+        {
+            ListDeletionResult.Deleted => Results.NoContent(),
+            ListDeletionResult.NotFound => NotFound(),
+            ListDeletionResult.PreconditionFailed => PreconditionFailed(),
+            _ => throw new InvalidOperationException("Unexpected list deletion outcome."),
+        };
     }
 
     /// <summary>The caller's userId, or the refusal to send: 401 without a subject, 403 without an active profile.</summary>
