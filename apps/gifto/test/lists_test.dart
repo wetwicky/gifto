@@ -9,6 +9,7 @@ import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/lists/lists_client.dart';
+import 'package:gifto/wishes/wishes_client.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
@@ -32,12 +33,14 @@ void main() {
   late _FakeAuth auth;
   late _FakeMe me;
   late _FakeLists lists;
+  late _FakeWishes wishes;
   late _Status status;
 
   setUp(() {
     auth = _FakeAuth(signedIn: true);
     me = _FakeMe();
     lists = _FakeLists();
+    wishes = _FakeWishes();
     status = _Status(OfflineStatus.online);
   });
 
@@ -59,6 +62,7 @@ void main() {
           onboardingClientProvider.overrideWithValue(_FakeOnboarding()),
           meClientProvider.overrideWithValue(me),
           listsClientProvider.overrideWithValue(lists),
+          wishesClientProvider.overrideWithValue(wishes),
         ],
         child: const GiftoApp(),
       ),
@@ -156,9 +160,19 @@ void main() {
     );
 
     testWidgets(
-      'lists are shown oldest first, and tapping a row does nothing',
+      'lists are shown oldest first, and tapping a row opens the list detail',
       (tester) async {
         lists.loads.add(ListsLoaded([_noel, _anniv]));
+        wishes.detail = ListDetailLoaded(
+          WishlistDetail(
+            id: _noel.id,
+            name: _noel.name,
+            createdAt: _noel.createdAt,
+            updatedAt: _noel.updatedAt,
+            etag: _noel.etag,
+            wishes: const [],
+          ),
+        );
         await pumpApp(tester);
 
         expect(shownNames(tester), ['No\u00EBl', 'Anniversaire']);
@@ -166,11 +180,11 @@ void main() {
 
         await tester.tap(find.text('No\u00EBl'));
         await tester.pumpAndSettle();
-        expect(location(tester), '/');
-        final tile = tester.widget<ListTile>(
-          find.byKey(const Key('list:l-noel')),
+        expect(location(tester), '/listes/l-noel');
+        expect(
+          find.text("Cette liste n'a pas encore de souhait."),
+          findsOneWidget,
         );
-        expect(tile.onTap, isNull);
       },
     );
 
@@ -822,4 +836,40 @@ class _Status extends OfflineStatusController {
   OfflineStatus build() => initial;
 
   void set(OfflineStatus status) => state = status;
+}
+
+class _FakeWishes implements WishesClient {
+  ListDetailLoadOutcome detail = const ListDetailFailed();
+
+  @override
+  Future<ListDetailLoadOutcome> getDetail(
+    String idToken,
+    String listId,
+  ) async => detail;
+
+  @override
+  Future<WishWriteOutcome> create(
+    String idToken,
+    String listId, {
+    required String name,
+    String? notes,
+  }) async => const WishWriteFailed();
+
+  @override
+  Future<WishWriteOutcome> update(
+    String idToken,
+    String listId,
+    String wishId, {
+    required String ifMatch,
+    required String name,
+    String? notes,
+  }) async => const WishWriteFailed();
+
+  @override
+  Future<WishDeleteOutcome> delete(
+    String idToken,
+    String listId,
+    String wishId, {
+    String? ifMatch,
+  }) async => const WishDeleteFailed();
 }

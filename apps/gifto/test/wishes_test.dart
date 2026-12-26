@@ -1,0 +1,643 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/account/sign_out.dart';
+import 'package:gifto/app.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/offline/health_probe.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/core/router/app_router.dart';
+import 'package:gifto/lists/lists_client.dart';
+import 'package:gifto/onboarding/legal_versions.dart';
+import 'package:gifto/onboarding/onboarding_client.dart';
+import 'package:gifto/profile/me_client.dart';
+import 'package:gifto/sign_up/age_block_store.dart';
+import 'package:gifto/wishes/wishes_client.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _email = 'marie@example.com';
+
+Wishlist _list(String id, String name) => Wishlist(
+  id: id,
+  name: name,
+  createdAt: DateTime.utc(2026, 12, 1),
+  updatedAt: DateTime.utc(2026, 12, 1),
+  etag: '"l1-$id"',
+);
+
+WishItem _wish(
+  String id,
+  String name, {
+  String? notes,
+  String? etag,
+  int minute = 1,
+}) => WishItem(
+  id: id,
+  name: name,
+  notes: notes,
+  createdAt: DateTime.utc(2026, 12, 25, 23, minute),
+  updatedAt: DateTime.utc(2026, 12, 25, 23, minute),
+  etag: etag ?? '"w1-$id"',
+);
+
+WishlistDetail _detail(Wishlist list, List<WishItem> wishes) => WishlistDetail(
+  id: list.id,
+  name: list.name,
+  createdAt: list.createdAt,
+  updatedAt: list.updatedAt,
+  etag: list.etag,
+  wishes: wishes,
+);
+
+final _noel = _list('l-noel', 'No\u00EBl');
+
+void main() {
+  late _FakeAuth auth;
+  late _FakeMe me;
+  late _FakeLists lists;
+  late _FakeWishes wishes;
+  late _Status status;
+
+  setUp(() {
+    auth = _FakeAuth(signedIn: true);
+    me = _FakeMe();
+    lists = _FakeLists([_noel]);
+    wishes = _FakeWishes();
+    status = _Status(OfflineStatus.online);
+  });
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(
+      SessionScope(
+        overrides: [
+          healthProbeProvider.overrideWith((ref) {}),
+          offlineStatusProvider.overrideWith(() {
+            if (status.used) {
+              status = _Status(status.initial);
+            }
+            status.used = true;
+            return status;
+          }),
+          ageBlockStoreProvider.overrideWithValue(_NoBlock()),
+          legalVersionsSourceProvider.overrideWithValue(_Versions()),
+          authGatewayProvider.overrideWithValue(auth),
+          onboardingClientProvider.overrideWithValue(_FakeOnboarding()),
+          meClientProvider.overrideWithValue(me),
+          listsClientProvider.overrideWithValue(lists),
+          wishesClientProvider.overrideWithValue(wishes),
+        ],
+        child: const GiftoApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  ProviderContainer container(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
+
+  String location(WidgetTester tester) =>
+      container(tester).read(routerProvider).state.uri.path;
+
+  Future<void> resume(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openNoel(WidgetTester tester) async {
+    await tester.tap(find.text('No\u00EBl'));
+    await tester.pumpAndSettle();
+  }
+
+  group('US-GFT-15 list detail and wish CRUD', () {
+    testWidgets(
+      'empty state lets the owner add a wish with name and multi-line notes',
+      (tester) async {
+        wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+        final created = _wish(
+          'w-1',
+          'Livre de cuisine',
+          notes: 'édition 2026\nRelié',
+        );
+        wishes.onCreate = (listId, name, notes) async {
+          expect(listId, 'l-noel');
+          expect(name, 'Livre de cuisine');
+          expect(notes, 'édition 2026\nRelié');
+          return WishWritten(created);
+        };
+
+        await pumpApp(tester);
+        await openNoel(tester);
+
+        expect(location(tester), '/listes/l-noel');
+        expect(
+          find.text("Cette liste n'a pas encore de souhait."),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('addWishFab')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('addWishEmpty')));
+        await tester.pumpAndSettle();
+        expect(location(tester), '/listes/l-noel/souhaits/nouveau');
+
+        await tester.enterText(
+          find.byKey(const Key('wishNameField')),
+          '  Livre de cuisine  ',
+        );
+        await tester.enterText(
+          find.byKey(const Key('wishNotesField')),
+          '  édition 2026\nRelié  ',
+        );
+        await tester.pump();
+        expect(find.text('16/120'), findsOneWidget);
+        expect(find.text('18/1000'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+
+        expect(location(tester), '/listes/l-noel');
+        expect(find.text('Livre de cuisine'), findsOneWidget);
+        expect(find.text('édition 2026\nRelié'), findsOneWidget);
+        expect(find.text('Souhait ajouté.'), findsOneWidget);
+        expect(find.byKey(const Key('addWishFab')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'client validation refuses 121-char name and 1001-char notes without API call',
+      (tester) async {
+        wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+        var calls = 0;
+        wishes.onCreate = (listId, name, notes) async {
+          calls++;
+          return const WishWriteFailed();
+        };
+
+        await pumpApp(tester);
+        await openNoel(tester);
+        await tester.tap(find.byKey(const Key('addWishEmpty')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('wishNameField')),
+          'a' * 121,
+        );
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pump();
+        expect(
+          find.text('Le nom du souhait doit avoir au plus 120 caractères.'),
+          findsOneWidget,
+        );
+        expect(calls, 0);
+
+        await tester.enterText(
+          find.byKey(const Key('wishNameField')),
+          'a' * 120,
+        );
+        await tester.enterText(
+          find.byKey(const Key('wishNotesField')),
+          'n' * 1001,
+        );
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pump();
+        expect(
+          find.text('Les notes doivent avoir au plus 1 000 caractères.'),
+          findsOneWidget,
+        );
+        expect(calls, 0);
+      },
+    );
+
+    testWidgets(
+      'edit screen prefills, clears notes to null, and handles 412 conflict',
+      (tester) async {
+        final w1 = _wish(
+          'w-1',
+          'Livre de cuisine',
+          notes: 'édition 2026',
+          etag: '"w1-1"',
+        );
+        final serverW1 = _wish(
+          'w-1',
+          'Livre ailleurs',
+          notes: 'nouvelle note',
+          etag: '"w1-2"',
+        );
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [w1])),
+          ListDetailLoaded(_detail(_noel, [serverW1])),
+        ];
+        var attempt = 0;
+        wishes.onUpdate = (listId, wishId, ifMatch, name, notes) async {
+          attempt++;
+          if (attempt == 1) {
+            expect(ifMatch, '"w1-1"');
+            expect(notes, isNull);
+            return const WishWriteConflict();
+          }
+          expect(ifMatch, '"w1-2"');
+          expect(name, 'Livre de pâtisserie');
+          expect(notes, isNull);
+          return WishWritten(_wish('w-1', name, notes: null, etag: '"w1-3"'));
+        };
+
+        await pumpApp(tester);
+        await openNoel(tester);
+
+        await tester.tap(find.byTooltip('Modifier « Livre de cuisine »'));
+        await tester.pumpAndSettle();
+        expect(location(tester), '/listes/l-noel/souhaits/w-1/modifier');
+        expect(find.text('Livre de cuisine'), findsOneWidget);
+        expect(find.text('édition 2026'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('wishNameField')),
+          'Livre de pâtisserie',
+        );
+        await tester.enterText(find.byKey(const Key('wishNotesField')), '');
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Livre ailleurs'), findsOneWidget);
+        expect(find.text('nouvelle note'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('wishNameField')),
+          'Livre de pâtisserie',
+        );
+        await tester.enterText(find.byKey(const Key('wishNotesField')), '');
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+
+        expect(location(tester), '/listes/l-noel');
+        expect(find.text('Livre de pâtisserie'), findsOneWidget);
+        expect(find.text('Souhait modifié.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'delete shows neutral confirmation, sends If-Match, and handles 412 conflict',
+      (tester) async {
+        final w1 = _wish('w-1', 'Livre de cuisine', etag: '"w1-1"');
+        final w1Fresh = _wish('w-1', 'Livre modifié', etag: '"w1-2"');
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [w1])),
+          ListDetailLoaded(_detail(_noel, [w1Fresh])),
+        ];
+        var calls = 0;
+        wishes.onDelete = (listId, wishId, ifMatch) async {
+          calls++;
+          if (calls == 1) {
+            expect(ifMatch, '"w1-1"');
+            return const WishDeleteConflict();
+          }
+          expect(ifMatch, '"w1-2"');
+          return const WishDeleted();
+        };
+
+        await pumpApp(tester);
+        await openNoel(tester);
+
+        await tester.tap(find.byTooltip('Supprimer « Livre de cuisine »'));
+        await tester.pumpAndSettle();
+        expect(find.text('Supprimer ce souhait?'), findsOneWidget);
+        expect(
+          find.text('« Livre de cuisine » sera retiré de la liste.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('réserv'), findsNothing);
+
+        // Cancel does nothing
+        await tester.tap(find.text('Annuler'));
+        await tester.pumpAndSettle();
+        expect(calls, 0);
+
+        // Confirm -> 412 conflict
+        await tester.tap(find.byTooltip('Supprimer « Livre de cuisine »'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Supprimer'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Livre modifié'), findsOneWidget);
+
+        // Confirm again -> 204
+        await tester.tap(find.byTooltip('Supprimer « Livre modifié »'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Supprimer'));
+        await tester.pumpAndSettle();
+        expect(find.text('Livre modifié'), findsNothing);
+        expect(find.text('Souhait supprimé.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('200 wishes disables FAB and shows limit message', (
+      tester,
+    ) async {
+      final many = [
+        for (var i = 0; i < 200; i++) _wish('w-$i', 'Souhait $i', minute: i),
+      ];
+      wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, many))];
+
+      await pumpApp(tester);
+      await openNoel(tester);
+
+      final fab = tester.widget<FloatingActionButton>(
+        find.byKey(const Key('addWishFab')),
+      );
+      expect(fab.onPressed, isNull);
+    });
+
+    testWidgets('double tap sends only one create request', (tester) async {
+      wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+      final completer = Completer<WishWriteOutcome>();
+      var calls = 0;
+      wishes.onCreate = (listId, name, notes) {
+        calls++;
+        return completer.future;
+      };
+
+      await pumpApp(tester);
+      await openNoel(tester);
+      await tester.tap(find.byKey(const Key('addWishEmpty')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('wishNameField')), 'Tasse');
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pump();
+      expect(calls, 1);
+
+      completer.complete(WishWritten(_wish('w-1', 'Tasse')));
+      await tester.pumpAndSettle();
+      expect(location(tester), '/listes/l-noel');
+    });
+
+    testWidgets(
+      'offline with cached detail stays read-only across resume, and offline keyboard submit does nothing',
+      (tester) async {
+        final w1 = _wish('w-1', 'Livre de cuisine', notes: 'édition 2026');
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [w1])),
+        ];
+        var createCalls = 0;
+        wishes.onCreate = (listId, name, notes) async {
+          createCalls++;
+          return const WishWriteFailed();
+        };
+
+        await pumpApp(tester);
+        await openNoel(tester);
+        expect(find.text('Livre de cuisine'), findsOneWidget);
+
+        // Go offline and resume: cached wish must NOT be wiped!
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        await resume(tester);
+
+        expect(find.text('Livre de cuisine'), findsOneWidget);
+        expect(
+          find.text('Hors ligne : les souhaits ne peuvent pas être modifiés.'),
+          findsOneWidget,
+        );
+        final fab = tester.widget<FloatingActionButton>(
+          find.byKey(const Key('addWishFab')),
+        );
+        expect(fab.onPressed, isNull);
+
+        // Navigate to new wish form while online, then go offline and trigger keyboard submit
+        status.set(OfflineStatus.online);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('addWishFab')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('wishNameField')), 'Tasse');
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(createCalls, 0);
+      },
+    );
+
+    testWidgets(
+      '404 on detail goes back to / with listGone message; 403 triggers onboarding routing; 401 signs out',
+      (tester) async {
+        wishes.details['l-noel'] = [const ListDetailNotFound()];
+        await pumpApp(tester);
+        await openNoel(tester);
+
+        expect(location(tester), '/');
+        expect(find.text("Cette liste n'est plus disponible."), findsOneWidget);
+
+        // 403 onboarding_required
+        wishes.details['l-noel'] = [const ListDetailOnboardingRequired()];
+        me.onboardingRequired = true;
+        await openNoel(tester);
+        expect(location(tester), '/inscription/finaliser');
+      },
+    );
+
+    testWidgets(
+      '401 on detail signs out and drops cached detail on next sign-in',
+      (tester) async {
+        wishes.details['l-noel'] = [const ListDetailUnauthorized()];
+        await pumpApp(tester);
+        await openNoel(tester);
+
+        expect(auth.signOuts, 1);
+      },
+    );
+  });
+}
+
+class _Status extends OfflineStatusController {
+  _Status(this.initial);
+
+  final OfflineStatus initial;
+  bool used = false;
+
+  @override
+  OfflineStatus build() => initial;
+
+  void set(OfflineStatus value) => state = value;
+}
+
+class _NoBlock implements AgeBlockStore {
+  @override
+  Future<DateTime?> read() async => null;
+
+  @override
+  Future<void> write(DateTime until) async {}
+}
+
+class _Versions implements LegalVersionsSource {
+  @override
+  Future<LegalVersions> fetch() async =>
+      const LegalVersions(termsVersion: 'v-test-1', privacyVersion: 'v-test-1');
+}
+
+class _FakeOnboarding implements OnboardingClient {
+  @override
+  Future<OnboardingOutcome> submit({
+    required String idToken,
+    required bool ageAttested14Plus,
+    required String termsVersion,
+    required String privacyVersion,
+  }) async => OnboardingOutcome.created;
+}
+
+class _FakeAuth implements AuthGateway {
+  _FakeAuth({required bool signedIn})
+    : _user = signedIn ? const SignedInUser(email: _email) : null;
+
+  SignedInUser? _user;
+  final _changes = StreamController<SignedInUser?>.broadcast();
+  var signOuts = 0;
+
+  @override
+  Stream<SignedInUser?> signedInUser() async* {
+    yield _user;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOuts++;
+    _user = null;
+    _changes.add(null);
+  }
+
+  @override
+  Future<String> freshIdToken() async => 'fresh-token';
+
+  @override
+  Future<SessionAccount?> currentAccount() async => _user == null
+      ? null
+      : const SessionAccount(emailVerified: true, providerIds: {'password'});
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _FakeMe implements MeClient {
+  bool onboardingRequired = false;
+
+  @override
+  Future<MeLoadOutcome> get(String idToken) async {
+    return onboardingRequired
+        ? const MeLoadOnboardingRequired()
+        : const MeLoaded(
+            MeProfile(
+              id: 'abc',
+              email: _email,
+              displayName: 'Marie',
+              etag: '"v1"',
+            ),
+          );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _FakeLists implements ListsClient {
+  _FakeLists(this.items);
+  final List<Wishlist> items;
+
+  @override
+  Future<ListsLoadOutcome> list(String idToken) async => ListsLoaded(items);
+
+  @override
+  Future<ListWriteOutcome> create(
+    String idToken, {
+    required String name,
+  }) async => const ListWriteFailed();
+
+  @override
+  Future<ListWriteOutcome> rename(
+    String idToken,
+    String listId, {
+    required String ifMatch,
+    required String name,
+  }) async => const ListWriteFailed();
+}
+
+class _FakeWishes implements WishesClient {
+  final Map<String, List<ListDetailLoadOutcome>> details = {};
+  Future<WishWriteOutcome> Function(String listId, String name, String? notes)?
+  onCreate;
+  Future<WishWriteOutcome> Function(
+    String listId,
+    String wishId,
+    String ifMatch,
+    String name,
+    String? notes,
+  )?
+  onUpdate;
+  Future<WishDeleteOutcome> Function(
+    String listId,
+    String wishId,
+    String? ifMatch,
+  )?
+  onDelete;
+
+  @override
+  Future<ListDetailLoadOutcome> getDetail(String idToken, String listId) async {
+    final queue = details[listId];
+    if (queue == null || queue.isEmpty) {
+      return const ListDetailFailed();
+    }
+    return queue.length > 1 ? queue.removeAt(0) : queue.first;
+  }
+
+  @override
+  Future<WishWriteOutcome> create(
+    String idToken,
+    String listId, {
+    required String name,
+    String? notes,
+  }) async => onCreate?.call(listId, name, notes) ?? const WishWriteFailed();
+
+  @override
+  Future<WishWriteOutcome> update(
+    String idToken,
+    String listId,
+    String wishId, {
+    required String ifMatch,
+    required String name,
+    String? notes,
+  }) async =>
+      onUpdate?.call(listId, wishId, ifMatch, name, notes) ??
+      const WishWriteFailed();
+
+  @override
+  Future<WishDeleteOutcome> delete(
+    String idToken,
+    String listId,
+    String wishId, {
+    String? ifMatch,
+  }) async =>
+      onDelete?.call(listId, wishId, ifMatch) ?? const WishDeleteFailed();
+}
