@@ -5,6 +5,7 @@ import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
@@ -115,6 +116,50 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
+  Future<void> _confirmDeleteList(WishlistDetail detail) async {
+    final l10n = AppLocalizations.of(context);
+    final outcome = await showDialog<ListDeleteOutcome>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) =>
+          _DeleteListDialog(listId: widget.listId, detail: detail, l10n: l10n),
+    );
+    if (!mounted || outcome == null) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final notifier = ref.read(listDetailProvider(widget.listId).notifier);
+    switch (outcome) {
+      case ListDeleted():
+      case ListDeleteNotFound():
+        _handledTerminal = true;
+        ref.read(myListsProvider.notifier).removed(widget.listId);
+        notifier.evict();
+        context.go('/');
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.listDeleted)));
+      case ListDeleteConflict():
+        await notifier.refreshed();
+        if (mounted) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.listDeleteConflict)));
+        }
+      case ListDeleteOnboardingRequired():
+        _handledTerminal = true;
+        await _routeOnboarding();
+      case ListDeleteUnauthorized():
+        _handledTerminal = true;
+        await signOut(ref);
+      case ListDeleteFailed():
+        unawaited(ref.read(myListsProvider.notifier).refreshed());
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.listDeleteFailed)));
+    }
+  }
+
   Future<void> _confirmDelete(WishItem wish) async {
     final l10n = AppLocalizations.of(context);
     final outcome = await showDialog<WishDeleteOutcome>(
@@ -192,6 +237,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             tooltip: l10n.renameListTitle,
             icon: const Icon(Icons.edit_outlined),
             onPressed: offline ? null : _renameList,
+          ),
+          IconButton(
+            key: const Key('deleteListFromDetail'),
+            tooltip: l10n.deleteListTooltip,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: !offline && ready != null
+                ? () => _confirmDeleteList(ready)
+                : null,
           ),
         ],
       ),
@@ -411,6 +464,83 @@ class _DeleteWishDialogState extends ConsumerState<_DeleteWishDialog> {
               : Text(widget.l10n.deleteAction),
         ),
       ],
+    );
+  }
+}
+
+class _DeleteListDialog extends ConsumerStatefulWidget {
+  const _DeleteListDialog({
+    required this.listId,
+    required this.detail,
+    required this.l10n,
+  });
+
+  final String listId;
+  final WishlistDetail detail;
+  final AppLocalizations l10n;
+
+  @override
+  ConsumerState<_DeleteListDialog> createState() => _DeleteListDialogState();
+}
+
+class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
+  bool _deleting = false;
+
+  Future<void> _delete() async {
+    if (_deleting) {
+      return;
+    }
+    setState(() => _deleting = true);
+    ListDeleteOutcome outcome;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      outcome = await ref
+          .read(listsClientProvider)
+          .deleteList(token, widget.listId, ifMatch: widget.detail.etag);
+    } on Object {
+      outcome = const ListDeleteFailed();
+    }
+    if (mounted) {
+      Navigator.of(context).pop(outcome);
+    }
+  }
+
+  String _message() {
+    final count = widget.detail.wishes.length;
+    if (count == 0) {
+      return widget.l10n.deleteListTextEmpty;
+    }
+    if (count == 1) {
+      return widget.l10n.deleteListTextOne;
+    }
+    return widget.l10n.deleteListTextMany(count);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_deleting,
+      child: AlertDialog(
+        title: Text(widget.l10n.deleteListTitle(widget.detail.name)),
+        content: Text(_message()),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: _deleting ? null : () => Navigator.of(context).pop(),
+            child: Text(widget.l10n.cancelAction),
+          ),
+          FilledButton(
+            onPressed: _deleting ? null : _delete,
+            child: _deleting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(widget.l10n.deleteAction),
+          ),
+        ],
+      ),
     );
   }
 }

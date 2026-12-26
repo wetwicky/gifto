@@ -416,4 +416,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get listDetailOffline =>
       'Hors ligne : les souhaits ne peuvent pas être modifiés.';
+
+  @override
+  String get deleteListTooltip => 'Supprimer la liste';
+
+  @override
+  String deleteListTitle(String name) {
+    return 'Supprimer la liste « $name »?';
+  }
+
+  @override
+  String get deleteListTextEmpty => 'Cette action est définitive.';
+
+  @override
+  String get deleteListTextOne =>
+      'Son souhait sera aussi supprimé. Cette action est définitive.';
+
+  @override
+  String deleteListTextMany(int count) {
+    return 'Ses $count souhaits seront aussi supprimés. Cette action est définitive.';
+  }
+
+  @override
+  String get listDeleted => 'Liste supprimée.';
+
+  @override
+  String get listDeleteFailed => 'La liste n\'a pas été supprimée. Réessaie.';
+
+  @override
+  String get listDeleteConflict =>
+      'Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.';
 }

@@ -389,5 +389,21 @@
   "listDetailLoadFailed": "Impossible de charger cette liste. Réessaie.",
   "@listDetailLoadFailed": {"description": "US-GFT-15"},
   "listDetailOffline": "Hors ligne : les souhaits ne peuvent pas être modifiés.",
-  "@listDetailOffline": {"description": "US-GFT-15"}
+  "@listDetailOffline": {"description": "US-GFT-15"},
+  "deleteListTooltip": "Supprimer la liste",
+  "@deleteListTooltip": {"description": "US-GFT-38"},
+  "deleteListTitle": "Supprimer la liste « {name} »?",
+  "@deleteListTitle": {"description": "US-GFT-38", "placeholders": {"name": {"type": "String"}}},
+  "deleteListTextEmpty": "Cette action est définitive.",
+  "@deleteListTextEmpty": {"description": "US-GFT-38"},
+  "deleteListTextOne": "Son souhait sera aussi supprimé. Cette action est définitive.",
+  "@deleteListTextOne": {"description": "US-GFT-38"},
+  "deleteListTextMany": "Ses {count} souhaits seront aussi supprimés. Cette action est définitive.",
+  "@deleteListTextMany": {"description": "US-GFT-38", "placeholders": {"count": {"type": "int"}}},
+  "listDeleted": "Liste supprimée.",
+  "@listDeleted": {"description": "US-GFT-38"},
+  "listDeleteFailed": "La liste n'a pas été supprimée. Réessaie.",
+  "@listDeleteFailed": {"description": "US-GFT-38"},
+  "listDeleteConflict": "Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.",
+  "@listDeleteConflict": {"description": "US-GFT-38"}
 }
