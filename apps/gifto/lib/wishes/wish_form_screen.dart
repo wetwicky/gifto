@@ -313,7 +313,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                   ),
                   if (_nameError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsetsDirectional.only(top: 8),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -347,7 +347,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                   ),
                   if (_notesError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsetsDirectional.only(top: 8),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -358,7 +358,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                     ),
                   if (_generalError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsetsDirectional.only(top: 12),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -368,14 +368,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    spacing: 8,
+                    overflowSpacing: 8,
                     children: [
                       TextButton(
                         onPressed: _saving ? null : () => _leaveToDetail(null),
                         child: Text(l10n.cancelAction),
                       ),
-                      const SizedBox(width: 8),
                       FilledButton(
                         key: const Key('wishSubmitButton'),
                         onPressed: (_saving || offline) ? null : _submit,
