@@ -59,8 +59,12 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *ListsApi* | [**createList**](doc//ListsApi.md#createlist) | **POST** /v1/lists | 
+*ListsApi* | [**createWish**](doc//ListsApi.md#createwish) | **POST** /v1/lists/{listId}/wishes | 
+*ListsApi* | [**deleteWish**](doc//ListsApi.md#deletewish) | **DELETE** /v1/lists/{listId}/wishes/{wishId} | 
+*ListsApi* | [**getList**](doc//ListsApi.md#getlist) | **GET** /v1/lists/{listId} | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
+*ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
@@ -69,12 +73,15 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [ListCollection](doc//ListCollection.md)
+ - [ListDetail](doc//ListDetail.md)
  - [ListNameRequest](doc//ListNameRequest.md)
  - [ListSummary](doc//ListSummary.md)
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)
+ - [Wish](doc//Wish.md)
+ - [WishRequest](doc//WishRequest.md)
 
 
 ## Documentation For Authorization

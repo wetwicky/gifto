@@ -185,6 +185,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'ListCollection':
           return ListCollection.fromJson(value);
+        case 'ListDetail':
+          return ListDetail.fromJson(value);
         case 'ListNameRequest':
           return ListNameRequest.fromJson(value);
         case 'ListSummary':
@@ -197,6 +199,10 @@ class ApiClient {
           return OnboardingResponse.fromJson(value);
         case 'UpdateMeRequest':
           return UpdateMeRequest.fromJson(value);
+        case 'Wish':
+          return Wish.fromJson(value);
+        case 'WishRequest':
+          return WishRequest.fromJson(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {
