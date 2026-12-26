@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-15 list detail and wish CRUD', () {
+  group('list detail and wish CRUD', () {
     testWidgets(
       'empty state lets the owner add a wish with name and multi-line notes',
       (tester) async {

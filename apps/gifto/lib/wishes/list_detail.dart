@@ -33,7 +33,7 @@ final class ListDetailUnavailable extends ListDetailState {
 }
 
 /// Tracks insertion order of cached list details inside [SessionScope] to cap
-/// memory cache at 50 entries (ADR 0003, US-GFT-15 design §6.6).
+/// memory cache at 50 entries (ADR 0003).
 final _listDetailCacheOrderProvider = Provider<List<String>>((ref) => []);
 
 final listDetailProvider =
@@ -124,7 +124,7 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
     ),
   );
 
-  /// Evicts this list detail from the in-memory session cache (US-GFT-38 §6.5).
+  /// Evicts this list detail from the in-memory session cache.
   void evict() {
     ref.read(_listDetailCacheOrderProvider).remove(listId);
     ref.invalidateSelf();

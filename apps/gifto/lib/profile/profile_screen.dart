@@ -7,8 +7,8 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-14: /profil holds what the signed-in home showed before « Mes
-/// listes »: the display name, the account and « Se déconnecter ».
+/// Profile screen holding the display name, the signed-in account, and
+/// the sign-out action (signOut).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 

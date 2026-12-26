@@ -130,7 +130,7 @@ void main() {
       .map((tile) => (tile.title! as Text).data!)
       .toList();
 
-  group('US-GFT-14 Mes listes', () {
+  group('My lists', () {
     testWidgets('signed in with no list: empty state and one call to action', (
       tester,
     ) async {
@@ -233,32 +233,30 @@ void main() {
       expect(find.text('Se connecter'), findsOneWidget);
     });
 
-    testWidgets(
-      'onboarding_required on the profile keeps the US-GFT-05 routing',
-      (tester) async {
-        me.onboardingRequired = true;
-        await pumpApp(tester);
+    testWidgets('onboarding_required on the profile keeps onboarding routing', (
+      tester,
+    ) async {
+      me.onboardingRequired = true;
+      await pumpApp(tester);
 
-        expect(location(tester), '/inscription/finaliser');
-        expect(lists.tokens, isEmpty);
-      },
-    );
+      expect(location(tester), '/inscription/finaliser');
+      expect(lists.tokens, isEmpty);
+    });
 
-    testWidgets(
-      'onboarding_required on the lists applies the US-GFT-05 routing',
-      (tester) async {
-        me.onboardingRequiredAfterFirstLoad = true;
-        lists.loads.add(const ListsLoadOnboardingRequired());
-        await pumpApp(tester);
+    testWidgets('onboarding_required on the lists applies onboarding routing', (
+      tester,
+    ) async {
+      me.onboardingRequiredAfterFirstLoad = true;
+      lists.loads.add(const ListsLoadOnboardingRequired());
+      await pumpApp(tester);
 
-        expect(location(tester), '/inscription/finaliser');
-        expect(
-          find.text('Impossible de charger tes listes. Réessaie.'),
-          findsNothing,
-        );
-        expect(find.text('Réessayer'), findsNothing);
-      },
-    );
+      expect(location(tester), '/inscription/finaliser');
+      expect(
+        find.text('Impossible de charger tes listes. Réessaie.'),
+        findsNothing,
+      );
+      expect(find.text('Réessayer'), findsNothing);
+    });
 
     testWidgets('offline with cached lists shows them read-only', (
       tester,
@@ -366,7 +364,7 @@ void main() {
     );
   });
 
-  group('US-GFT-14 create a list', () {
+  group('create a list', () {
     testWidgets('creates the trimmed name, shows it and confirms', (
       tester,
     ) async {
@@ -558,7 +556,7 @@ void main() {
     });
   });
 
-  group('US-GFT-14 rename a list', () {
+  group('rename a list', () {
     setUp(() {
       lists.loads.add(ListsLoaded([_noel, _anniv]));
     });
@@ -673,7 +671,7 @@ void main() {
     });
   });
 
-  group('US-GFT-14 signed out', () {
+  group('signed out', () {
     testWidgets('the new routes go to /', (tester) async {
       auth = _FakeAuth(signedIn: false);
       await pumpApp(tester);

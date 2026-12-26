@@ -18,7 +18,7 @@
   },
   "homeAccount": "Compte : {email}",
   "@homeAccount": {
-    "description": "Home line naming the signed-in account (US-GFT-04)",
+    "description": "Profile line naming the signed-in account",
     "placeholders": {
       "email": {
         "type": "String"
@@ -27,7 +27,7 @@
   },
   "signOut": "Se déconnecter",
   "@signOut": {
-    "description": "Home button that signs out (US-GFT-04)"
+    "description": "Button that signs out of the current session"
   },
   "ageScreenQuestion": "Quel est ton mois et ton année de naissance?",
   "@ageScreenQuestion": {
@@ -47,7 +47,7 @@
   },
   "ageScreenUnderFourteen": "Cette version de l'app n'offre pas de compte aux personnes de moins de 14 ans. Un accès avec le consentement d'un parent ou tuteur est prévu plus tard.",
   "@ageScreenUnderFourteen": {
-    "description": "Neutral message shown under 14 (ADR 0005, US-GFT-34)"
+    "description": "Neutral message shown when the user is under 14 (ADR 0005)"
   },
   "legalTitle": "Politique et conditions",
   "@legalTitle": {
@@ -71,7 +71,7 @@
   },
   "accountStepTitle": "Courriel et mot de passe",
   "@accountStepTitle": {
-    "description": "Title of the account step (US-GFT-01)"
+    "description": "Title of the email and password sign-up step"
   },
   "emailLabel": "Courriel",
   "@emailLabel": {
@@ -99,7 +99,7 @@
   },
   "emailAlreadyInUse": "Un compte existe déjà avec ce courriel. Connecte-toi.",
   "@emailAlreadyInUse": {
-    "description": "US-GFT-01 AC2 (architecture §5.1, flag F3)"
+    "description": "Error shown when the email address is already registered"
   },
   "accountCreationFailed": "La création du compte n’a pas abouti. Réessaie.",
   "@accountCreationFailed": {
@@ -119,7 +119,7 @@
   },
   "verifyEmailSpamHint": "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, regarde dans tes courriels indésirables.",
   "@verifyEmailSpamHint": {
-    "description": "US-GFT-01 help text about the spam folder (flag F17)"
+    "description": "Help text reminding the user to check their spam folder"
   },
   "onboardingFailed": "La création du compte n’a pas abouti. Nouvel essai bientôt.",
   "@onboardingFailed": {
@@ -135,15 +135,15 @@
   },
   "signInStart": "Se connecter",
   "@signInStart": {
-    "description": "Start screen button that opens sign-in (US-GFT-45)"
+    "description": "Start screen button that opens sign-in"
   },
   "signInTitle": "Se connecter",
   "@signInTitle": {
-    "description": "Title of the sign-in screen (US-GFT-45)"
+    "description": "Title of the sign-in screen"
   },
   "signInAction": "Se connecter",
   "@signInAction": {
-    "description": "Button that signs in (US-GFT-45)"
+    "description": "Button that submits sign-in"
   },
   "signInInvalidCredentials": "Le courriel ou le mot de passe n'est pas correct.",
   "@signInInvalidCredentials": {
@@ -191,7 +191,7 @@
   },
   "resendVerification": "Renvoyer le courriel",
   "@resendVerification": {
-    "description": "Verification screen button that sends the verification email again (US-GFT-45)"
+    "description": "Verification screen button that resends the verification email"
   },
   "resendVerificationFailed": "L'envoi n'a pas abouti. Réessaie plus tard.",
   "@resendVerificationFailed": {
@@ -199,7 +199,7 @@
   },
   "finishSignUpTitle": "Termine la création de ton compte",
   "@finishSignUpTitle": {
-    "description": "Title of the screen that finishes a sign-up resumed by signing in (US-GFT-45)"
+    "description": "Title of the screen that finishes a sign-up resumed by signing in"
   },
   "finishSignUpBody": "Ton adresse courriel est confirmée. Accepte la politique et les conditions pour terminer.",
   "@finishSignUpBody": {
@@ -211,11 +211,11 @@
   },
   "sessionUnreadable": "Impossible de lire la session.",
   "@sessionUnreadable": {
-    "description": "Start screen message when the session could not be read (Review of PR #48, Q3)"
+    "description": "Start screen message shown when the session could not be read"
   },
   "homeDisplayName": "Nom affiché : {name}",
   "@homeDisplayName": {
-    "description": "Home line with the display name (US-GFT-05)",
+    "description": "Profile line showing the user's display name",
     "placeholders": {
       "name": {
         "type": "String"
@@ -224,7 +224,7 @@
   },
   "homeDisplayNameNotSet": "Aucun nom affiché",
   "@homeDisplayNameNotSet": {
-    "description": "Home line when no display name is set (US-GFT-05)"
+    "description": "Profile line shown when no display name is set"
   },
   "editDisplayName": "Modifier le nom",
   "@editDisplayName": {
@@ -287,123 +287,273 @@
     "description": "The profile could not be loaded"
   },
   "listsTitle": "Mes listes",
-  "@listsTitle": {"description": "US-GFT-14"},
+  "@listsTitle": {
+    "description": "Title of the My Lists screen"
+  },
   "profileTooltip": "Profil",
-  "@profileTooltip": {"description": "US-GFT-14"},
+  "@profileTooltip": {
+    "description": "Tooltip for the profile icon button in the app bar"
+  },
   "profileTitle": "Profil",
-  "@profileTitle": {"description": "US-GFT-14"},
+  "@profileTitle": {
+    "description": "Title of the profile screen"
+  },
   "listsEmpty": "Tu n'as pas encore de liste.",
-  "@listsEmpty": {"description": "US-GFT-14"},
+  "@listsEmpty": {
+    "description": "Empty state message when the user has no wishlists"
+  },
   "createListAction": "Créer une liste",
-  "@createListAction": {"description": "US-GFT-14"},
+  "@createListAction": {
+    "description": "Button label to open the create-list form"
+  },
   "createListTitle": "Nouvelle liste",
-  "@createListTitle": {"description": "US-GFT-14"},
+  "@createListTitle": {
+    "description": "Title of the create-list screen"
+  },
   "createListSubmit": "Créer",
-  "@createListSubmit": {"description": "US-GFT-14"},
+  "@createListSubmit": {
+    "description": "Submit button label on the create-list form"
+  },
   "renameListTitle": "Renommer la liste",
-  "@renameListTitle": {"description": "US-GFT-14"},
+  "@renameListTitle": {
+    "description": "Title of the rename-list screen"
+  },
   "renameListTooltip": "Renommer « {name} »",
-  "@renameListTooltip": {"description": "US-GFT-14", "placeholders": {"name": {"type": "String"}}},
+  "@renameListTooltip": {
+    "description": "Tooltip for the rename-list action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "listNameLabel": "Nom de la liste",
-  "@listNameLabel": {"description": "US-GFT-14"},
+  "@listNameLabel": {
+    "description": "Label for the list name text field"
+  },
   "listNameHint": "Au plus 80 caractères.",
-  "@listNameHint": {"description": "US-GFT-14"},
+  "@listNameHint": {
+    "description": "Placeholder hint for the list name text field"
+  },
   "listNameRequired": "Entre un nom de liste.",
-  "@listNameRequired": {"description": "US-GFT-14"},
+  "@listNameRequired": {
+    "description": "Validation message when the list name is empty"
+  },
   "listNameTooLong": "Le nom de la liste doit avoir au plus 80 caractères.",
-  "@listNameTooLong": {"description": "US-GFT-14"},
+  "@listNameTooLong": {
+    "description": "Validation message when the list name exceeds the maximum length"
+  },
   "listNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
-  "@listNameInvalidCharacters": {"description": "US-GFT-14"},
+  "@listNameInvalidCharacters": {
+    "description": "Validation message when the list name contains disallowed characters"
+  },
   "listCreated": "Liste créée.",
-  "@listCreated": {"description": "US-GFT-14"},
+  "@listCreated": {
+    "description": "Snackbar confirmation after creating a list"
+  },
   "listRenamed": "Liste renommée.",
-  "@listRenamed": {"description": "US-GFT-14"},
+  "@listRenamed": {
+    "description": "Snackbar confirmation after renaming a list"
+  },
   "listLimitReached": "Tu as déjà 50 listes.",
-  "@listLimitReached": {"description": "US-GFT-14"},
+  "@listLimitReached": {
+    "description": "Error message when the user has reached the maximum number of lists"
+  },
   "listSaveFailed": "La liste n'a pas été enregistrée. Réessaie.",
-  "@listSaveFailed": {"description": "US-GFT-14"},
+  "@listSaveFailed": {
+    "description": "Error message when creating or renaming a list fails"
+  },
   "listRenameConflict": "Cette liste a été modifiée ailleurs. Vérifie son nom et enregistre de nouveau.",
-  "@listRenameConflict": {"description": "US-GFT-14"},
+  "@listRenameConflict": {
+    "description": "Error message when renaming a list conflicts with a concurrent change"
+  },
   "listGone": "Cette liste n'est plus disponible.",
-  "@listGone": {"description": "US-GFT-14"},
+  "@listGone": {
+    "description": "Error message when the requested list no longer exists"
+  },
   "listsLoadFailed": "Impossible de charger tes listes. Réessaie.",
-  "@listsLoadFailed": {"description": "US-GFT-14"},
+  "@listsLoadFailed": {
+    "description": "Error message when loading the user's lists fails"
+  },
   "listsOffline": "Hors ligne : tes listes ne peuvent pas être modifiées.",
-  "@listsOffline": {"description": "US-GFT-14"},
+  "@listsOffline": {
+    "description": "Message shown on the lists screen when offline with no cached lists"
+  },
   "addWishAction": "Ajouter un souhait",
-  "@addWishAction": {"description": "US-GFT-15"},
+  "@addWishAction": {
+    "description": "Button label to open the add-wish form"
+  },
   "addWishTitle": "Nouveau souhait",
-  "@addWishTitle": {"description": "US-GFT-15"},
+  "@addWishTitle": {
+    "description": "Title of the add-wish screen"
+  },
   "addWishSubmit": "Ajouter",
-  "@addWishSubmit": {"description": "US-GFT-15"},
+  "@addWishSubmit": {
+    "description": "Submit button label on the add-wish form"
+  },
   "editWishTitle": "Modifier le souhait",
-  "@editWishTitle": {"description": "US-GFT-15"},
+  "@editWishTitle": {
+    "description": "Title of the edit-wish screen"
+  },
   "editWishTooltip": "Modifier « {name} »",
-  "@editWishTooltip": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
+  "@editWishTooltip": {
+    "description": "Tooltip for the edit-wish action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteWishTooltip": "Supprimer « {name} »",
-  "@deleteWishTooltip": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
+  "@deleteWishTooltip": {
+    "description": "Tooltip for the delete-wish action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "wishNameLabel": "Nom du souhait",
-  "@wishNameLabel": {"description": "US-GFT-15"},
+  "@wishNameLabel": {
+    "description": "Label for the wish name text field"
+  },
   "wishNameHint": "Au plus 120 caractères.",
-  "@wishNameHint": {"description": "US-GFT-15"},
+  "@wishNameHint": {
+    "description": "Placeholder hint for the wish name text field"
+  },
   "wishNameRequired": "Entre un nom de souhait.",
-  "@wishNameRequired": {"description": "US-GFT-15"},
+  "@wishNameRequired": {
+    "description": "Validation message when the wish name is empty"
+  },
   "wishNameTooLong": "Le nom du souhait doit avoir au plus 120 caractères.",
-  "@wishNameTooLong": {"description": "US-GFT-15"},
+  "@wishNameTooLong": {
+    "description": "Validation message when the wish name exceeds the maximum length"
+  },
   "wishNameInvalidCharacters": "Ce nom contient des caractères qui ne sont pas permis.",
-  "@wishNameInvalidCharacters": {"description": "US-GFT-15"},
+  "@wishNameInvalidCharacters": {
+    "description": "Validation message when the wish name contains disallowed characters"
+  },
   "wishNotesLabel": "Notes (facultatif)",
-  "@wishNotesLabel": {"description": "US-GFT-15"},
+  "@wishNotesLabel": {
+    "description": "Label for the optional wish notes text field"
+  },
   "wishNotesHint": "Au plus 1 000 caractères.",
-  "@wishNotesHint": {"description": "US-GFT-15"},
+  "@wishNotesHint": {
+    "description": "Placeholder hint for the wish notes text field"
+  },
   "wishNotesTooLong": "Les notes doivent avoir au plus 1 000 caractères.",
-  "@wishNotesTooLong": {"description": "US-GFT-15"},
+  "@wishNotesTooLong": {
+    "description": "Validation message when the wish notes exceed the maximum length"
+  },
   "wishNotesInvalidCharacters": "Les notes contiennent des caractères qui ne sont pas permis.",
-  "@wishNotesInvalidCharacters": {"description": "US-GFT-15"},
+  "@wishNotesInvalidCharacters": {
+    "description": "Validation message when the wish notes contain disallowed characters"
+  },
   "wishesEmpty": "Cette liste n'a pas encore de souhait.",
-  "@wishesEmpty": {"description": "US-GFT-15"},
+  "@wishesEmpty": {
+    "description": "Empty state message when a wishlist has no wishes"
+  },
   "wishAdded": "Souhait ajouté.",
-  "@wishAdded": {"description": "US-GFT-15"},
+  "@wishAdded": {
+    "description": "Snackbar confirmation after adding a wish"
+  },
   "wishUpdated": "Souhait modifié.",
-  "@wishUpdated": {"description": "US-GFT-15"},
+  "@wishUpdated": {
+    "description": "Snackbar confirmation after updating a wish"
+  },
   "wishDeleted": "Souhait supprimé.",
-  "@wishDeleted": {"description": "US-GFT-15"},
+  "@wishDeleted": {
+    "description": "Snackbar confirmation after deleting a wish"
+  },
   "wishLimitReached": "Cette liste a déjà 200 souhaits.",
-  "@wishLimitReached": {"description": "US-GFT-15"},
+  "@wishLimitReached": {
+    "description": "Error message when a list has reached the maximum number of wishes"
+  },
   "wishSaveFailed": "Le souhait n'a pas été enregistré. Réessaie.",
-  "@wishSaveFailed": {"description": "US-GFT-15"},
+  "@wishSaveFailed": {
+    "description": "Error message when saving a wish fails"
+  },
   "wishDeleteFailed": "Le souhait n'a pas été supprimé. Réessaie.",
-  "@wishDeleteFailed": {"description": "US-GFT-15"},
+  "@wishDeleteFailed": {
+    "description": "Error message when deleting a wish fails"
+  },
   "wishEditConflict": "Ce souhait a été modifié ailleurs. Vérifie-le et enregistre de nouveau.",
-  "@wishEditConflict": {"description": "US-GFT-15"},
+  "@wishEditConflict": {
+    "description": "Error message when editing a wish conflicts with a concurrent change"
+  },
   "wishDeleteConflict": "Ce souhait a été modifié ailleurs. Vérifie-le avant de le supprimer.",
-  "@wishDeleteConflict": {"description": "US-GFT-15"},
+  "@wishDeleteConflict": {
+    "description": "Error message when deleting a wish conflicts with a concurrent change"
+  },
   "wishGone": "Ce souhait n'est plus dans la liste.",
-  "@wishGone": {"description": "US-GFT-15"},
+  "@wishGone": {
+    "description": "Error message when the requested wish no longer exists"
+  },
   "deleteWishTitle": "Supprimer ce souhait?",
-  "@deleteWishTitle": {"description": "US-GFT-15"},
+  "@deleteWishTitle": {
+    "description": "Title of the delete-wish confirmation dialog"
+  },
   "deleteWishText": "« {name} » sera retiré de la liste.",
-  "@deleteWishText": {"description": "US-GFT-15", "placeholders": {"name": {"type": "String"}}},
+  "@deleteWishText": {
+    "description": "Body text of the delete-wish confirmation dialog",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAction": "Supprimer",
-  "@deleteAction": {"description": "US-GFT-15"},
+  "@deleteAction": {
+    "description": "Destructive confirm button label in deletion dialogs"
+  },
   "listDetailLoadFailed": "Impossible de charger cette liste. Réessaie.",
-  "@listDetailLoadFailed": {"description": "US-GFT-15"},
+  "@listDetailLoadFailed": {
+    "description": "Error message when loading a list's details fails"
+  },
   "listDetailOffline": "Hors ligne : les souhaits ne peuvent pas être modifiés.",
-  "@listDetailOffline": {"description": "US-GFT-15"},
+  "@listDetailOffline": {
+    "description": "Message shown on the list detail screen when offline with no cached data"
+  },
   "deleteListTooltip": "Supprimer la liste",
-  "@deleteListTooltip": {"description": "US-GFT-38"},
+  "@deleteListTooltip": {
+    "description": "Tooltip for the delete-list action button"
+  },
   "deleteListTitle": "Supprimer la liste « {name} »?",
-  "@deleteListTitle": {"description": "US-GFT-38", "placeholders": {"name": {"type": "String"}}},
+  "@deleteListTitle": {
+    "description": "Title of the delete-list confirmation dialog",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteListTextEmpty": "Cette action est définitive.",
-  "@deleteListTextEmpty": {"description": "US-GFT-38"},
+  "@deleteListTextEmpty": {
+    "description": "Body text of the delete-list dialog when the list has no wishes"
+  },
   "deleteListTextOne": "Son souhait sera aussi supprimé. Cette action est définitive.",
-  "@deleteListTextOne": {"description": "US-GFT-38"},
+  "@deleteListTextOne": {
+    "description": "Body text of the delete-list dialog when the list has one wish"
+  },
   "deleteListTextMany": "Ses {count} souhaits seront aussi supprimés. Cette action est définitive.",
-  "@deleteListTextMany": {"description": "US-GFT-38", "placeholders": {"count": {"type": "int"}}},
+  "@deleteListTextMany": {
+    "description": "Body text of the delete-list dialog when the list has multiple wishes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "listDeleted": "Liste supprimée.",
-  "@listDeleted": {"description": "US-GFT-38"},
+  "@listDeleted": {
+    "description": "Snackbar confirmation after deleting a list"
+  },
   "listDeleteFailed": "La liste n'a pas été supprimée. Réessaie.",
-  "@listDeleteFailed": {"description": "US-GFT-38"},
+  "@listDeleteFailed": {
+    "description": "Error message when deleting a list fails"
+  },
   "listDeleteConflict": "Cette liste a été modifiée ailleurs. Vérifie-la avant de la supprimer.",
-  "@listDeleteConflict": {"description": "US-GFT-38"}
+  "@listDeleteConflict": {
+    "description": "Error message when deleting a list conflicts with a concurrent change"
+  }
 }

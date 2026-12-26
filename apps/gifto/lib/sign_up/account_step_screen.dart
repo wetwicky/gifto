@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 const minPasswordLength = 12;
 
-/// US-GFT-01: email and password, after the age screen and the policy and
+/// Email and password step, after the age screen and the policy and
 /// terms (architecture §5.1 step 3). Passwords need 12 characters, with no
 /// composition rule (§9.1).
 class AccountStepScreen extends ConsumerStatefulWidget {

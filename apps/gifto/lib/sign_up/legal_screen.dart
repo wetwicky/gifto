@@ -7,7 +7,7 @@ import 'package:gifto/sign_up/sign_up_draft.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-09: the privacy policy and terms, acknowledged before the account
+/// Privacy policy and terms screen, acknowledged before the account
 /// step.
 class LegalScreen extends ConsumerStatefulWidget {
   const LegalScreen({super.key});

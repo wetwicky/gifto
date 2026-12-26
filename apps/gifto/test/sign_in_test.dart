@@ -24,7 +24,7 @@ const _signUp = 'Créer un compte';
 const _signOut = 'Se déconnecter';
 const _homeAccount = 'Compte : marie@example.com';
 
-/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+/// The account details and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -90,7 +90,7 @@ void main() {
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
 
-  group('US-GFT-45 start screen', () {
+  group('start screen', () {
     testWidgets('a signed-out person is offered sign-in and sign-up', (
       tester,
     ) async {
@@ -148,7 +148,7 @@ void main() {
     });
   });
 
-  group('US-GFT-45 sign in with an email address and password', () {
+  group('sign in with an email address and password', () {
     const invalid = 'Le courriel ou le mot de passe n\'est pas correct.';
 
     testWidgets('« Se connecter » opens the sign-in screen, without the age '
@@ -395,7 +395,7 @@ void main() {
     });
   });
 
-  group('US-GFT-45 unfinished email sign-up resumed by signing in', () {
+  group('unfinished email sign-up resumed by signing in', () {
     const finishTitle = 'Termine la création de ton compte';
     const finishBody =
         'Ton adresse courriel est confirmée. Accepte la politique et les '

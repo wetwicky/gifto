@@ -23,7 +23,7 @@ const _verifyTitle = 'Vérifie ta boîte courriel';
 MeProfile _profile(String? name, {String etag = '"v1"'}) =>
     MeProfile(id: 'abc', email: _email, displayName: name, etag: etag);
 
-/// US-GFT-14: the display name, the account and « Se déconnecter » are on /profil.
+/// The display name, account details, and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-05 home', () {
+  group('home profile routing', () {
     testWidgets('shows the display name and a way to change it', (
       tester,
     ) async {
@@ -229,7 +229,7 @@ void main() {
     );
   });
 
-  group('US-GFT-05 edit the display name', () {
+  group('edit the display name', () {
     testWidgets(
       'saves the trimmed name with the loaded ETag and shows it on home',
       (tester) async {
@@ -442,7 +442,7 @@ void main() {
     });
   });
 
-  group('US-GFT-05 onboarding_required', () {
+  group('onboarding_required', () {
     testWidgets(
       'a verified password account finishes its sign-up, then sees home',
       (tester) async {

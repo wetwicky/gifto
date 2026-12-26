@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 const maxLists = 50;
 
-/// US-GFT-14: the body of « Mes listes », shown once the profile is loaded.
+/// Body of the lists screen (listsTitle), shown once the profile is loaded.
 class ListsView extends ConsumerWidget {
   const ListsView({super.key});
 
@@ -26,7 +26,7 @@ class ListsView extends ConsumerWidget {
       if (next is AsyncData<ListsState> && next.value is ListsSignedOut) {
         unawaited(signOut(ref));
       }
-      // The profile decides the US-GFT-05 routing (design §7.2).
+      // The profile decides whether onboarding routing applies.
       if (next is AsyncData<ListsState> &&
           next.value is ListsOnboardingRequired) {
         unawaited(ref.read(meProfileProvider.notifier).reload());
@@ -61,7 +61,7 @@ class ListsView extends ConsumerWidget {
   }
 }
 
-/// « Créer une liste », hidden while there is no list yet (the empty state has
+/// createListAction button, hidden while there is no list yet (the empty state has
 /// its own button) and while the lists are not shown.
 class CreateListFab extends ConsumerWidget {
   const CreateListFab({super.key});

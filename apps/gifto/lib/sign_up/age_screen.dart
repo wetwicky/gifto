@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 const _blockDuration = Duration(hours: 24);
 const _yearRange = 120;
 
-/// US-GFT-33: neutral age screen, the first step of sign-up (ADR 0005).
+/// Neutral age screen, the first step of sign-up (ADR 0005).
 ///
 /// The age is computed on the device. Nothing is sent and the month and year
 /// are dropped with this widget's state.

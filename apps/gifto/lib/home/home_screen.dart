@@ -45,7 +45,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _reloadIfSignedIn() {
     // Offline, a reload can only fail and would replace the cached lists
-    // and profile; coming back online reloads them (design §6.6).
+    // and profile; coming back online reloads them.
     if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
@@ -57,7 +57,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Applies the routing of design §5.2 to a loaded profile state.
+  /// Applies profile-driven onboarding routing to a loaded profile state.
   Future<void> _route(MeState state) async {
     if (_routing || !mounted) {
       return;
@@ -123,7 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: switch (session) {
             AsyncData() => _StartButtons(l10n: l10n),
             // The session could not be read: say so, and still offer a way out
-            // on a shared device (Review of PR #48, Q3).
+            // on a shared device.
             AsyncError() => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -201,8 +201,8 @@ class _SignedInHome extends ConsumerWidget {
   }
 }
 
-/// Signed out: « Se connecter » (filled) and « Créer un compte » (outlined).
-/// Signing in asks neither the age nor the legal texts (US-GFT-45).
+/// Signed out: signInStart (filled) and signUpStart (outlined).
+/// Signing in asks neither the age nor the legal texts.
 class _StartButtons extends StatelessWidget {
   const _StartButtons({required this.l10n});
 

@@ -6,7 +6,7 @@ namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>
 /// Wish documents in the <c>lists</c> container, partitioned by <c>/listId</c>
-/// (ADR 0002, US-GFT-15 design §3).
+/// (ADR 0002).
 /// </summary>
 public sealed class CosmosWishStore : IWishStore, IDisposable
 {
@@ -167,7 +167,7 @@ public sealed class CosmosWishStore : IWishStore, IDisposable
                 return false;
             }
 
-            // Close the race where a reservation was committed between the check and the wish delete (design §3.4).
+            // Close the race where a reservation was committed between the check and the wish delete.
             await DeleteOrphanReservationAsync(container, listId, wishId, reservationId, partitionKey, cancellationToken);
             return true;
         }

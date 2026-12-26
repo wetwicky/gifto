@@ -120,7 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return signedOut ? '/' : null;
       }
       // Someone who signed in with an unverified email has no draft: the
-      // verification screen stays open for them (US-GFT-45).
+      // verification screen stays open for them.
       final resumed = path == _verifyRoute && !signedOut;
       if ((path == _legalRoute ||
               path == _accountRoute ||

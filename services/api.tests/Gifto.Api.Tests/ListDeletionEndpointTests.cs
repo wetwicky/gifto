@@ -14,7 +14,7 @@ using Microsoft.Extensions.Hosting;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-38: DELETE /v1/lists/{listId} and hide-first cascade (design §3, §4, §7.1),
+/// Tests for DELETE /v1/lists/{listId} and hide-first cascade,
 /// over HTTP through the real pipeline with a shared in-memory partition store.
 /// </summary>
 public sealed class ListDeletionEndpointTests : IDisposable

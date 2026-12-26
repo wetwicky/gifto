@@ -10,7 +10,7 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-14: /listes/nouvelle ([listId] null) and
+/// Create-list ([listId] null) and rename-list ([listId] non-null) form.
 /// /listes/:listId/renommer.
 class ListNameScreen extends ConsumerStatefulWidget {
   const ListNameScreen({this.listId, super.key});

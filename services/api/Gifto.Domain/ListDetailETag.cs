@@ -8,7 +8,7 @@ namespace Gifto.Domain;
 public sealed record ListDetailWishProjection(string Id, string Name, string? Notes, DateTimeOffset UpdatedAt);
 
 /// <summary>
-/// US-GFT-15: the projected ETag of <c>GET /v1/lists/{listId}</c> (design §4.6,
+/// Projected ETag of <c>GET /v1/lists/{listId}</c> (
 /// ADR 0003). Changes when the list or any wish changes, never when a reservation changes.
 /// </summary>
 public static class ListDetailETag

@@ -10,7 +10,7 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-45: « Termine la création de ton compte ». A person who signed in
+/// Finish sign-up screen (finishSignUpTitle). A person who signed in
 /// with an email that was not verified yet, and whose sign-up draft is gone.
 /// The legal acceptance is asked again, because the accepted versions were
 /// never recorded; the age is not, because an email account could only be

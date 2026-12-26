@@ -7,7 +7,7 @@ using Gifto.Infrastructure.Cosmos;
 namespace Gifto.Api;
 
 /// <summary>
-/// GET and POST /v1/lists and PATCH /v1/lists/{listId} (US-GFT-14): the
+/// GET and POST /v1/lists and PATCH /v1/lists/{listId}: the
 /// signed-in person lists, creates and renames their wishlists.
 /// </summary>
 internal static class ListEndpoints

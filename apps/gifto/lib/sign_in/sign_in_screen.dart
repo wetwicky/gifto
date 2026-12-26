@@ -5,7 +5,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-45: sign in with an email address and password. No age question
+/// Sign in with an email address and password. No age question
 /// and no legal step: the account already exists.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});

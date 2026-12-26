@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 const maxWishes = 200;
 
-/// US-GFT-15: /listes/:listId — a wishlist and its wishes, oldest first.
+/// Wishlist detail screen showing a list and its wishes, oldest first.
 class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({required this.listId, super.key});
 

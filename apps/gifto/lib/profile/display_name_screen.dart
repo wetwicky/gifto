@@ -8,7 +8,7 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-05: /profil/nom, where the person sets the name others see.
+/// Screen where the signed-in user sets the display name others see.
 class DisplayNameScreen extends ConsumerStatefulWidget {
   const DisplayNameScreen({super.key});
 

@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 const verificationCheckInterval = Duration(seconds: 5);
 const resendCooldown = Duration(seconds: 60);
 
-/// US-GFT-01: "Vérifie ta boîte courriel" (architecture §5.1 steps 4 and 5).
+/// Email verification screen (verifyEmailTitle; architecture §5.1 steps 4 and 5).
 ///
 /// Checks every 5 s while visible and on resume. Once the email is verified,
 /// creates the gifto profile with the age attestation and the versions the
@@ -79,7 +79,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       final legal = draft.acceptedLegal;
       if (legal == null) {
         // Signed in earlier with an unverified email, so the draft is gone:
-        // the legal acceptance is asked again, not the age (US-GFT-45).
+        // the legal acceptance is asked again, not the age.
         _stop();
         if (mounted) {
           context.go('/inscription/finaliser');

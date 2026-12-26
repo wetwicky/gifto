@@ -97,7 +97,7 @@ void main() {
     return button.onPressed != null;
   }
 
-  group('US-GFT-33 age screen', () {
+  group('age screen', () {
     testWidgets('asks month and year with no default and no threshold', (
       tester,
     ) async {
@@ -204,7 +204,7 @@ void main() {
     });
   });
 
-  group('US-GFT-09 policy and terms', () {
+  group('policy and terms', () {
     Future<void> reachTerms(WidgetTester tester) async {
       await openAgeScreen(tester);
       await answerAge(tester, 'mai', 1990);

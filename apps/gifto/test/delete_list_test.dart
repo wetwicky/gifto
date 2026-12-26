@@ -100,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-38 delete a list I own', () {
+  group('delete a list I own', () {
     testWidgets(
       'delete icon lives on the list detail app bar and not on Mes listes rows',
       (tester) async {
@@ -370,7 +370,7 @@ void main() {
       },
     );
 
-    testWidgets('403 onboarding_required triggers US-GFT-05 routing', (
+    testWidgets('403 onboarding_required triggers onboarding routing', (
       tester,
     ) async {
       wishes.details[_noel.id] = [ListDetailLoaded(_detail(_noel, []))];

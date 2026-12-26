@@ -30,7 +30,7 @@ void main() {
   ApiListsClient client(Future<http.Response> Function(http.Request) handler) =>
       ApiListsClient('http://api.test/', MockClient(handler));
 
-  group('US-GFT-14 ListsClient', () {
+  group('ListsClient', () {
     test(
       'GET /v1/lists sends the token and reads the lists in order',
       () async {

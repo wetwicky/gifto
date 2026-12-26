@@ -10,7 +10,7 @@ import 'package:gifto/wishes/wishes_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-15: /listes/:listId/souhaits/nouveau ([wishId] null) and
+/// Add-wish ([wishId] null) and edit-wish ([wishId] non-null) form.
 /// /listes/:listId/souhaits/:wishId/modifier.
 class WishFormScreen extends ConsumerStatefulWidget {
   const WishFormScreen({required this.listId, this.wishId, super.key});
