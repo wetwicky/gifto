@@ -1,0 +1,559 @@
+{
+  "@@locale": "en",
+  "appTitle": "gifto",
+  "@appTitle": {
+    "description": "Application title"
+  },
+  "homeTitle": "gifto",
+  "@homeTitle": {
+    "description": "Title of the placeholder home screen"
+  },
+  "offlineBanner": "Offline",
+  "@offlineBanner": {
+    "description": "Banner shown when the API is unreachable"
+  },
+  "signUpStart": "Create an account",
+  "@signUpStart": {
+    "description": "Home button that starts sign-up"
+  },
+  "homeAccount": "Account: {email}",
+  "@homeAccount": {
+    "description": "Profile line naming the signed-in account",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that signs out of the current session"
+  },
+  "ageScreenQuestion": "What is your month and year of birth?",
+  "@ageScreenQuestion": {
+    "description": "Age screen question (ADR 0005); never states a threshold"
+  },
+  "ageScreenMonth": "Month",
+  "@ageScreenMonth": {
+    "description": "Birth month selector hint"
+  },
+  "ageScreenYear": "Year",
+  "@ageScreenYear": {
+    "description": "Birth year selector hint"
+  },
+  "continueAction": "Continue",
+  "@continueAction": {
+    "description": "Button that moves to the next sign-up step"
+  },
+  "ageScreenUnderFourteen": "This version of the app does not offer accounts to people under 14. Access with a parent or guardian's consent is planned for later.",
+  "@ageScreenUnderFourteen": {
+    "description": "Neutral message shown when the user is under 14 (ADR 0005)"
+  },
+  "legalTitle": "Privacy policy and terms",
+  "@legalTitle": {
+    "description": "Title of the policy and terms step"
+  },
+  "legalPrivacyPolicy": "Privacy policy",
+  "@legalPrivacyPolicy": {
+    "description": "Link to the privacy policy"
+  },
+  "legalTerms": "Terms of use",
+  "@legalTerms": {
+    "description": "Link to the terms"
+  },
+  "linkOpenFailed": "Could not open the link.",
+  "@linkOpenFailed": {
+    "description": "Shown when a policy or terms link cannot be opened"
+  },
+  "legalAcknowledge": "I have read and accept the privacy policy and terms of use.",
+  "@legalAcknowledge": {
+    "description": "Mandatory acknowledgement checkbox"
+  },
+  "accountStepTitle": "Email and password",
+  "@accountStepTitle": {
+    "description": "Title of the email and password sign-up step"
+  },
+  "emailLabel": "Email",
+  "@emailLabel": {
+    "description": "Email field label"
+  },
+  "passwordLabel": "Password",
+  "@passwordLabel": {
+    "description": "Password field label"
+  },
+  "passwordHint": "At least 12 characters.",
+  "@passwordHint": {
+    "description": "Password rule (architecture §9.1: 12 characters, no composition rule)"
+  },
+  "passwordTooShort": "Password must be at least 12 characters.",
+  "@passwordTooShort": {
+    "description": "Shown when the password has fewer than 12 characters"
+  },
+  "passwordRefused": "This password was refused. Choose another one.",
+  "@passwordRefused": {
+    "description": "Firebase refused the password"
+  },
+  "emailInvalid": "This email address is not valid.",
+  "@emailInvalid": {
+    "description": "Firebase refused the email address"
+  },
+  "emailAlreadyInUse": "An account already exists with this email address. Sign in instead.",
+  "@emailAlreadyInUse": {
+    "description": "Error shown when the email address is already registered"
+  },
+  "accountCreationFailed": "Could not create your account. Try again.",
+  "@accountCreationFailed": {
+    "description": "Any other account creation error"
+  },
+  "createAccountAction": "Create account",
+  "@createAccountAction": {
+    "description": "Button that creates the account"
+  },
+  "verifyEmailTitle": "Check your email",
+  "@verifyEmailTitle": {
+    "description": "Title of the email verification wait screen"
+  },
+  "verifyEmailBody": "We sent you a confirmation link. Open it to activate your account; this page will then continue automatically.",
+  "@verifyEmailBody": {
+    "description": "Email verification wait screen text"
+  },
+  "verifyEmailSpamHint": "The email comes from a free address: if it does not arrive, check your spam folder.",
+  "@verifyEmailSpamHint": {
+    "description": "Help text reminding the user to check their spam folder"
+  },
+  "onboardingFailed": "Could not finish creating your account. Retrying shortly.",
+  "@onboardingFailed": {
+    "description": "POST /v1/onboarding failed; the screen retries on the next check"
+  },
+  "legalVersionsFailed": "Could not load the privacy policy and terms version.",
+  "@legalVersionsFailed": {
+    "description": "The legal versions file could not be fetched; the checkbox stays disabled"
+  },
+  "retryAction": "Try again",
+  "@retryAction": {
+    "description": "Retry button"
+  },
+  "signInStart": "Sign in",
+  "@signInStart": {
+    "description": "Start screen button that opens sign-in"
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen"
+  },
+  "signInAction": "Sign in",
+  "@signInAction": {
+    "description": "Button that submits sign-in"
+  },
+  "signInInvalidCredentials": "The email address or password is not correct.",
+  "@signInInvalidCredentials": {
+    "description": "Wrong password, unknown email or disabled account: never says which (enumeration protection, ADR 0004)"
+  },
+  "signInInvalidEmail": "This email address is not valid.",
+  "@signInInvalidEmail": {
+    "description": "The email address is not well formed (format only)"
+  },
+  "signInEmailRequired": "Enter your email address.",
+  "@signInEmailRequired": {
+    "description": "The email field is empty on sign-in"
+  },
+  "signInPasswordRequired": "Enter your password.",
+  "@signInPasswordRequired": {
+    "description": "The password field is empty on sign-in"
+  },
+  "signInTooManyRequests": "Too many attempts. Try again later.",
+  "@signInTooManyRequests": {
+    "description": "Firebase throttled repeated sign-in attempts"
+  },
+  "signInNetworkFailed": "No connection. Check your network and try again.",
+  "@signInNetworkFailed": {
+    "description": "Sign-in could not reach Firebase"
+  },
+  "signInFailed": "Could not sign in. Try again.",
+  "@signInFailed": {
+    "description": "Any other sign-in error"
+  },
+  "signInNoAccount": "No account yet? Create an account",
+  "@signInNoAccount": {
+    "description": "Link from sign-in to sign-up"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Password visibility toggle, when the password is hidden"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Password visibility toggle, when the password is shown"
+  },
+  "goToSignIn": "Sign in",
+  "@goToSignIn": {
+    "description": "Button under the sign-up message that an account already exists"
+  },
+  "resendVerification": "Resend email",
+  "@resendVerification": {
+    "description": "Verification screen button that resends the verification email"
+  },
+  "resendVerificationFailed": "Could not resend the email. Try again later.",
+  "@resendVerificationFailed": {
+    "description": "Sending the verification email again failed"
+  },
+  "finishSignUpTitle": "Finish creating your account",
+  "@finishSignUpTitle": {
+    "description": "Title of the screen that finishes a sign-up resumed by signing in"
+  },
+  "finishSignUpBody": "Your email address is confirmed. Accept the privacy policy and terms to finish.",
+  "@finishSignUpBody": {
+    "description": "Finish sign-up screen text"
+  },
+  "finishSignUpFailed": "Could not finish creating your account. Try again.",
+  "@finishSignUpFailed": {
+    "description": "Finishing the sign-up failed; the person can try again"
+  },
+  "sessionUnreadable": "Could not read your session.",
+  "@sessionUnreadable": {
+    "description": "Start screen message shown when the session could not be read"
+  },
+  "homeDisplayName": "Display name: {name}",
+  "@homeDisplayName": {
+    "description": "Profile line showing the user's display name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDisplayNameNotSet": "No display name set",
+  "@homeDisplayNameNotSet": {
+    "description": "Profile line shown when no display name is set"
+  },
+  "editDisplayName": "Edit name",
+  "@editDisplayName": {
+    "description": "Home button that opens the display name screen"
+  },
+  "addDisplayName": "Add a name",
+  "@addDisplayName": {
+    "description": "Home button that opens the display name screen when no name is set"
+  },
+  "displayNameTitle": "Display name",
+  "@displayNameTitle": {
+    "description": "Title of the display name screen"
+  },
+  "displayNameLabel": "Display name",
+  "@displayNameLabel": {
+    "description": "Display name field label"
+  },
+  "displayNameHint": "At most 50 characters.",
+  "@displayNameHint": {
+    "description": "Display name field helper"
+  },
+  "displayNameRequired": "Enter a display name.",
+  "@displayNameRequired": {
+    "description": "Empty display name"
+  },
+  "displayNameTooLong": "Display name must be at most 50 characters.",
+  "@displayNameTooLong": {
+    "description": "Display name over 50 characters"
+  },
+  "displayNameInvalidCharacters": "This name contains characters that are not allowed.",
+  "@displayNameInvalidCharacters": {
+    "description": "Display name with forbidden characters"
+  },
+  "saveAction": "Save",
+  "@saveAction": {
+    "description": "Button that saves the display name"
+  },
+  "cancelAction": "Cancel",
+  "@cancelAction": {
+    "description": "Button that leaves the display name screen without saving"
+  },
+  "displayNameSaved": "Display name saved.",
+  "@displayNameSaved": {
+    "description": "Confirmation after saving the display name"
+  },
+  "displayNameSaveFailed": "Could not save your name. Try again.",
+  "@displayNameSaveFailed": {
+    "description": "Saving the display name failed"
+  },
+  "displayNameConflict": "Your name was changed elsewhere. Review it and save again.",
+  "@displayNameConflict": {
+    "description": "The display name changed on another device (412)"
+  },
+  "displayNameOffline": "Offline: your name cannot be edited.",
+  "@displayNameOffline": {
+    "description": "Shown when offline, editing is disabled"
+  },
+  "profileLoadFailed": "Could not load your profile. Try again.",
+  "@profileLoadFailed": {
+    "description": "The profile could not be loaded"
+  },
+  "listsTitle": "My lists",
+  "@listsTitle": {
+    "description": "Title of the My Lists screen"
+  },
+  "profileTooltip": "Profile",
+  "@profileTooltip": {
+    "description": "Tooltip for the profile icon button in the app bar"
+  },
+  "profileTitle": "Profile",
+  "@profileTitle": {
+    "description": "Title of the profile screen"
+  },
+  "listsEmpty": "You do not have any lists yet.",
+  "@listsEmpty": {
+    "description": "Empty state message when the user has no wishlists"
+  },
+  "createListAction": "Create a list",
+  "@createListAction": {
+    "description": "Button label to open the create-list form"
+  },
+  "createListTitle": "New list",
+  "@createListTitle": {
+    "description": "Title of the create-list screen"
+  },
+  "createListSubmit": "Create",
+  "@createListSubmit": {
+    "description": "Submit button label on the create-list form"
+  },
+  "renameListTitle": "Rename list",
+  "@renameListTitle": {
+    "description": "Title of the rename-list screen"
+  },
+  "renameListTooltip": "Rename \"{name}\"",
+  "@renameListTooltip": {
+    "description": "Tooltip for the rename-list action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listNameLabel": "List name",
+  "@listNameLabel": {
+    "description": "Label for the list name text field"
+  },
+  "listNameHint": "At most 80 characters.",
+  "@listNameHint": {
+    "description": "Placeholder hint for the list name text field"
+  },
+  "listNameRequired": "Enter a list name.",
+  "@listNameRequired": {
+    "description": "Validation message when the list name is empty"
+  },
+  "listNameTooLong": "List name must be at most 80 characters.",
+  "@listNameTooLong": {
+    "description": "Validation message when the list name exceeds the maximum length"
+  },
+  "listNameInvalidCharacters": "This name contains characters that are not allowed.",
+  "@listNameInvalidCharacters": {
+    "description": "Validation message when the list name contains disallowed characters"
+  },
+  "listCreated": "List created.",
+  "@listCreated": {
+    "description": "Snackbar confirmation after creating a list"
+  },
+  "listRenamed": "List renamed.",
+  "@listRenamed": {
+    "description": "Snackbar confirmation after renaming a list"
+  },
+  "listLimitReached": "You already have 50 lists.",
+  "@listLimitReached": {
+    "description": "Error message when the user has reached the maximum number of lists"
+  },
+  "listSaveFailed": "Could not save the list. Try again.",
+  "@listSaveFailed": {
+    "description": "Error message when creating or renaming a list fails"
+  },
+  "listRenameConflict": "This list was changed elsewhere. Review its name and save again.",
+  "@listRenameConflict": {
+    "description": "Error message when renaming a list conflicts with a concurrent change"
+  },
+  "listGone": "This list is no longer available.",
+  "@listGone": {
+    "description": "Error message when the requested list no longer exists"
+  },
+  "listsLoadFailed": "Could not load your lists. Try again.",
+  "@listsLoadFailed": {
+    "description": "Error message when loading the user's lists fails"
+  },
+  "listsOffline": "Offline: your lists cannot be edited.",
+  "@listsOffline": {
+    "description": "Message shown on the lists screen when offline with no cached lists"
+  },
+  "addWishAction": "Add a wish",
+  "@addWishAction": {
+    "description": "Button label to open the add-wish form"
+  },
+  "addWishTitle": "New wish",
+  "@addWishTitle": {
+    "description": "Title of the add-wish screen"
+  },
+  "addWishSubmit": "Add",
+  "@addWishSubmit": {
+    "description": "Submit button label on the add-wish form"
+  },
+  "editWishTitle": "Edit wish",
+  "@editWishTitle": {
+    "description": "Title of the edit-wish screen"
+  },
+  "editWishTooltip": "Edit \"{name}\"",
+  "@editWishTooltip": {
+    "description": "Tooltip for the edit-wish action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWishTooltip": "Delete \"{name}\"",
+  "@deleteWishTooltip": {
+    "description": "Tooltip for the delete-wish action button",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishNameLabel": "Wish name",
+  "@wishNameLabel": {
+    "description": "Label for the wish name text field"
+  },
+  "wishNameHint": "At most 120 characters.",
+  "@wishNameHint": {
+    "description": "Placeholder hint for the wish name text field"
+  },
+  "wishNameRequired": "Enter a wish name.",
+  "@wishNameRequired": {
+    "description": "Validation message when the wish name is empty"
+  },
+  "wishNameTooLong": "Wish name must be at most 120 characters.",
+  "@wishNameTooLong": {
+    "description": "Validation message when the wish name exceeds the maximum length"
+  },
+  "wishNameInvalidCharacters": "This name contains characters that are not allowed.",
+  "@wishNameInvalidCharacters": {
+    "description": "Validation message when the wish name contains disallowed characters"
+  },
+  "wishNotesLabel": "Notes (optional)",
+  "@wishNotesLabel": {
+    "description": "Label for the optional wish notes text field"
+  },
+  "wishNotesHint": "At most 1,000 characters.",
+  "@wishNotesHint": {
+    "description": "Placeholder hint for the wish notes text field"
+  },
+  "wishNotesTooLong": "Notes must be at most 1,000 characters.",
+  "@wishNotesTooLong": {
+    "description": "Validation message when the wish notes exceed the maximum length"
+  },
+  "wishNotesInvalidCharacters": "Notes contain characters that are not allowed.",
+  "@wishNotesInvalidCharacters": {
+    "description": "Validation message when the wish notes contain disallowed characters"
+  },
+  "wishesEmpty": "This list does not have any wishes yet.",
+  "@wishesEmpty": {
+    "description": "Empty state message when a wishlist has no wishes"
+  },
+  "wishAdded": "Wish added.",
+  "@wishAdded": {
+    "description": "Snackbar confirmation after adding a wish"
+  },
+  "wishUpdated": "Wish updated.",
+  "@wishUpdated": {
+    "description": "Snackbar confirmation after updating a wish"
+  },
+  "wishDeleted": "Wish deleted.",
+  "@wishDeleted": {
+    "description": "Snackbar confirmation after deleting a wish"
+  },
+  "wishLimitReached": "This list already has 200 wishes.",
+  "@wishLimitReached": {
+    "description": "Error message when a list has reached the maximum number of wishes"
+  },
+  "wishSaveFailed": "Could not save the wish. Try again.",
+  "@wishSaveFailed": {
+    "description": "Error message when saving a wish fails"
+  },
+  "wishDeleteFailed": "Could not delete the wish. Try again.",
+  "@wishDeleteFailed": {
+    "description": "Error message when deleting a wish fails"
+  },
+  "wishEditConflict": "This wish was changed elsewhere. Review it and save again.",
+  "@wishEditConflict": {
+    "description": "Error message when editing a wish conflicts with a concurrent change"
+  },
+  "wishDeleteConflict": "This wish was changed elsewhere. Review it before deleting.",
+  "@wishDeleteConflict": {
+    "description": "Error message when deleting a wish conflicts with a concurrent change"
+  },
+  "wishGone": "This wish is no longer in the list.",
+  "@wishGone": {
+    "description": "Error message when the requested wish no longer exists"
+  },
+  "deleteWishTitle": "Delete this wish?",
+  "@deleteWishTitle": {
+    "description": "Title of the delete-wish confirmation dialog"
+  },
+  "deleteWishText": "\"{name}\" will be removed from the list.",
+  "@deleteWishText": {
+    "description": "Body text of the delete-wish confirmation dialog",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAction": "Delete",
+  "@deleteAction": {
+    "description": "Destructive confirm button label in deletion dialogs"
+  },
+  "listDetailLoadFailed": "Could not load this list. Try again.",
+  "@listDetailLoadFailed": {
+    "description": "Error message when loading a list's details fails"
+  },
+  "listDetailOffline": "Offline: wishes cannot be edited.",
+  "@listDetailOffline": {
+    "description": "Message shown on the list detail screen when offline with no cached data"
+  },
+  "deleteListTooltip": "Delete list",
+  "@deleteListTooltip": {
+    "description": "Tooltip for the delete-list action button"
+  },
+  "deleteListTitle": "Delete list \"{name}\"?",
+  "@deleteListTitle": {
+    "description": "Title of the delete-list confirmation dialog",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteListTextEmpty": "This action is permanent.",
+  "@deleteListTextEmpty": {
+    "description": "Body text of the delete-list dialog when the list has no wishes"
+  },
+  "deleteListTextOne": "Its wish will also be deleted. This action is permanent.",
+  "@deleteListTextOne": {
+    "description": "Body text of the delete-list dialog when the list has one wish"
+  },
+  "deleteListTextMany": "Its {count} wishes will also be deleted. This action is permanent.",
+  "@deleteListTextMany": {
+    "description": "Body text of the delete-list dialog when the list has multiple wishes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listDeleted": "List deleted.",
+  "@listDeleted": {
+    "description": "Snackbar confirmation after deleting a list"
+  },
+  "listDeleteFailed": "Could not delete the list. Try again.",
+  "@listDeleteFailed": {
+    "description": "Error message when deleting a list fails"
+  },
+  "listDeleteConflict": "This list was changed elsewhere. Review it before deleting.",
+  "@listDeleteConflict": {
+    "description": "Error message when deleting a list conflicts with a concurrent change"
+  }
+}
