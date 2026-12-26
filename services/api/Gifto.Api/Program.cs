@@ -76,6 +76,17 @@ builder.Services.AddSingleton<IUserStore>(_ => new CosmosUserStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 builder.Services.AddSingleton<IListStore>(_ => new CosmosListStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+builder.Services.AddSingleton<IWishStore>(sp =>
+{
+    var logger = sp.GetRequiredService<ILogger<CosmosWishStore>>();
+    return new CosmosWishStore(
+        builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions(),
+        (listId, wishId, ex) => logger.LogError(
+            ex,
+            "Failed to delete orphan reservation for wish {WishId} in list {ListId}.",
+            wishId,
+            listId));
+});
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options =>
@@ -93,6 +104,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOnboarding();
 app.MapMe();
 app.MapLists();
+app.MapWishes();
 
 app.Run();
 
