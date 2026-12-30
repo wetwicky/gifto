@@ -105,10 +105,10 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
         }
     }
 
-    public async Task<IReadOnlyList<InboundInvitation>> InboundAsync(string verifiedEmail, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PendingInboundInvitation>> InboundAsync(string verifiedEmail, CancellationToken cancellationToken)
     {
         var candidates = await store.FindPendingForEmailAsync(verifiedEmail, cancellationToken);
-        var result = new List<InboundInvitation>();
+        var result = new List<PendingInboundInvitation>();
         foreach (var relationship in candidates)
         {
             if (relationship.Status != "pending")
@@ -118,11 +118,11 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
 
             if (relationship.FirstEmail == verifiedEmail && relationship.SecondToFirst is { } fromSecond)
             {
-                result.Add(new InboundInvitation(relationship.SecondEmail, fromSecond.CreatedAt));
+                result.Add(new PendingInboundInvitation(relationship.SecondEmail, fromSecond.SenderId, fromSecond.CreatedAt));
             }
             else if (relationship.SecondEmail == verifiedEmail && relationship.FirstToSecond is { } fromFirst)
             {
-                result.Add(new InboundInvitation(relationship.FirstEmail, fromFirst.CreatedAt));
+                result.Add(new PendingInboundInvitation(relationship.FirstEmail, fromFirst.SenderId, fromFirst.CreatedAt));
             }
         }
 
@@ -187,4 +187,4 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
     }
 }
 
-internal sealed record InboundInvitation(string FromEmail, DateTimeOffset CreatedAt);
+internal sealed record PendingInboundInvitation(string FromEmail, string SenderId, DateTimeOffset CreatedAt);

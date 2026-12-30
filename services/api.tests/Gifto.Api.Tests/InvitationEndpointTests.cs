@@ -42,9 +42,83 @@ public sealed class InvitationEndpointTests : IDisposable
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var invitation = Assert.Single(json.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal("marie@example.com", invitation.GetProperty("fromEmail").GetString());
-        Assert.Equal(2, invitation.EnumerateObject().Count());
+        Assert.Equal(JsonValueKind.Null, invitation.GetProperty("fromDisplayName").ValueKind);
+        Assert.Equal(3, invitation.EnumerateObject().Count());
         Assert.Empty(await Items(marie));
         Assert.Empty(await Items(other));
+    }
+
+    [Fact]
+    public async Task InboxReadsCurrentSenderNameAndOnlyForAuthorizedRecipient()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        Seed("other", "other@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        using var other = Client("other", "other@example.com");
+        using var unverified = Client("alex", "alex@example.com", verified: false);
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        Assert.Equal(JsonValueKind.Null, Assert.Single(await Items(alex)).GetProperty("fromDisplayName").ValueKind);
+
+        foreach (var name in new[] { "Marie", "Marie Nouvelle" })
+        {
+            var profile = await marie.GetAsync("/v1/me");
+            using var patch = new HttpRequestMessage(HttpMethod.Patch, "/v1/me");
+            patch.Headers.TryAddWithoutValidation("If-Match", profile.Headers.ETag!.ToString());
+            patch.Content = JsonContent.Create(new { displayName = name });
+            Assert.Equal(HttpStatusCode.OK, (await marie.SendAsync(patch)).StatusCode);
+            var invitation = Assert.Single(await Items(alex));
+            Assert.Equal(name, invitation.GetProperty("fromDisplayName").GetString());
+            Assert.Equal("marie@example.com", invitation.GetProperty("fromEmail").GetString());
+            Assert.Equal(3, invitation.EnumerateObject().Count());
+            Assert.Empty(await Items(other));
+            Assert.Empty(await Items(marie));
+            Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
+        }
+    }
+
+    [Theory]
+    [InlineData("inactive")]
+    [InlineData("deleting")]
+    [InlineData("deleted")]
+    public async Task InboxOmitsMissingAndNonActiveSendersOnlyForAuthorizedRecipient(string status)
+    {
+        Seed("alex", "alex@example.com");
+        Seed("other", "other@example.com");
+        Seed("inactive", "inactive@example.com");
+        Seed("missing", "missing@example.com");
+        Seed("named", "named@example.com");
+        Seed("unnamed", "unnamed@example.com");
+        var inactiveId = UserIds.ForAuthUid("inactive");
+        var namedId = UserIds.ForAuthUid("named");
+        _users.Seed(_users.Document(namedId)! with { DisplayName = "Named sender" });
+        _users.Seed(_users.Document(inactiveId)! with { DisplayName = "Former sender" });
+        using var alex = Client("alex", "alex@example.com");
+        using var other = Client("other", "other@example.com");
+        using var wrongEmail = Client("alex", "elsewhere@example.com");
+        using var unverified = Client("alex", "alex@example.com", verified: false);
+        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        await service.InviteAsync(inactiveId, "inactive@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(UserIds.ForAuthUid("missing"), "missing@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(namedId, "named@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(UserIds.ForAuthUid("unnamed"), "unnamed@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(namedId, "named@example.com", "other@example.com", CancellationToken.None);
+
+        Assert.Equal(4, (await Items(alex)).Length);
+        _users.Remove(UserIds.ForAuthUid("missing"));
+        _users.Seed(_users.Document(inactiveId)! with { Status = status });
+
+        var invitations = await Items(alex);
+        Assert.Equal(2, invitations.Length);
+        var named = Assert.Single(invitations, item => item.GetProperty("fromEmail").GetString() == "named@example.com");
+        var unnamed = Assert.Single(invitations, item => item.GetProperty("fromEmail").GetString() == "unnamed@example.com");
+        Assert.Equal("Named sender", named.GetProperty("fromDisplayName").GetString());
+        Assert.Equal(JsonValueKind.Null, unnamed.GetProperty("fromDisplayName").ValueKind);
+        Assert.All(invitations, item => Assert.Equal(3, item.EnumerateObject().Count()));
+        Assert.Equal("named@example.com", Assert.Single(await Items(other)).GetProperty("fromEmail").GetString());
+        Assert.Empty(await Items(wrongEmail));
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
     }
 
     [Fact]

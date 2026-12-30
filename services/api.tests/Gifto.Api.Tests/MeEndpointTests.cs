@@ -509,6 +509,8 @@ internal sealed class InMemoryUserStore : IUserStore
 
     public void Seed(UserDocument user) => _users[user.Id] = (user, NextETag());
 
+    public void Remove(string id) => _users.Remove(id);
+
     public UserDocument? Document(string id) => _users.TryGetValue(id, out var stored) ? stored.User : null;
 
     public void Touch(string id) => _users[id] = (_users[id].User, NextETag());

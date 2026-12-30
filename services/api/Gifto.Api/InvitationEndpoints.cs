@@ -69,7 +69,23 @@ internal static class InvitationEndpoints
             return refusal;
         }
 
-        return Results.Ok(new InvitationCollection(await relationships.InboundAsync(email!, cancellationToken)));
+        var incoming = await relationships.InboundAsync(email!, cancellationToken);
+        var items = new List<InboundInvitation>();
+        foreach (var invitation in incoming)
+        {
+            // Only resolve profiles after selecting the recipient's incoming slots.
+            var profile = await users.FindAsync(invitation.SenderId, cancellationToken);
+            if (profile?.User.Status != "active")
+            {
+                continue;
+            }
+
+            var name = profile.User.DisplayName;
+            items.Add(new InboundInvitation(invitation.FromEmail, invitation.CreatedAt,
+                string.IsNullOrWhiteSpace(name) ? null : name));
+        }
+
+        return Results.Ok(new InvitationCollection(items));
     }
 
     private static async Task<(string? Id, string? Email, IResult? Refusal)> CallerAsync(
@@ -118,3 +134,4 @@ internal static class InvitationEndpoints
 
 internal sealed record InvitationRequest(string? Email);
 internal sealed record InvitationCollection(IReadOnlyList<InboundInvitation> Items);
+internal sealed record InboundInvitation(string FromEmail, DateTimeOffset CreatedAt, string? FromDisplayName);

@@ -492,12 +492,17 @@ components:
       required:
         - fromEmail
         - createdAt
+        - fromDisplayName
       properties:
         fromEmail:
           type: string
         createdAt:
           type: string
           format: date-time
+        fromDisplayName:
+          type:
+            - "null"
+            - string
     InvitationCollection:
       type: object
       required:
