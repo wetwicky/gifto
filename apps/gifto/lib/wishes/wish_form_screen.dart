@@ -207,6 +207,11 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     WishWriteOutcome outcome;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _saving = false);
+        return;
+      }
       outcome = currentWish == null
           ? await client.create(
               token,

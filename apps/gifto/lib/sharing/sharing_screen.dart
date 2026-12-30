@@ -99,15 +99,15 @@ class _SharingScreenState extends ConsumerState<SharingScreen> {
     setState(() => _busy = true);
     SharingReply reply;
     try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || generation != _generation) return;
+      if (_offline) {
+        setState(() => _busy = false);
+        return;
+      }
       reply = await ref
           .read(sharingClientProvider)
-          .change(
-            await ref.read(authGatewayProvider).freshIdToken(),
-            widget.listId,
-            target.id,
-            etag,
-            share: share,
-          );
+          .change(token, widget.listId, target.id, etag, share: share);
     } on Object {
       reply = const SharingReply(SharingResult.failed);
     }
