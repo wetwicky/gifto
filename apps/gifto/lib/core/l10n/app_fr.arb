@@ -1,5 +1,10 @@
 {
   "@@locale": "fr",
+  "inviteAccept": "Accepter",
+  "inviteDecline": "Refuser",
+  "inviteAccepted": "Invitation acceptée.",
+  "inviteDeclined": "Invitation refusée.",
+  "inviteUnavailable": "Cette invitation n’est plus disponible.",
   "invitationsTitle": "Relations",
   "invitationsTooltip": "Relations et invitations",
   "inviteEmail": "Adresse courriel",

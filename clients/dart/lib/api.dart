@@ -36,6 +36,7 @@ part 'api/profile_api.dart';
 
 part 'model/inbound_invitation.dart';
 part 'model/invitation_collection.dart';
+part 'model/invitation_decision_request.dart';
 part 'model/invitation_request.dart';
 part 'model/list_collection.dart';
 part 'model/list_detail.dart';

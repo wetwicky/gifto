@@ -13,19 +13,37 @@ enum InvitationResult {
   invalid,
   verifyEmail,
   unauthorized,
+  accepted,
+  declined,
+  unavailable,
   failed,
 }
 
+class IncomingInvitation {
+  const IncomingInvitation(this.fromEmail, this.displayName, this.invitationId);
+
+  final String fromEmail;
+  final String displayName;
+  final String? invitationId;
+}
+
 class InvitationReply {
-  const InvitationReply(this.result, [this.senders = const []]);
+  const InvitationReply(this.result, [this.invitations = const []]);
 
   final InvitationResult result;
-  final List<String> senders;
+  final List<IncomingInvitation> invitations;
+  List<String> get senders =>
+      invitations.map((item) => item.displayName).toList();
 }
 
 abstract class InvitationsClient {
   Future<InvitationReply> get(String token);
   Future<InvitationReply> send(String token, String email);
+  Future<InvitationReply> decide(
+    String token,
+    IncomingInvitation invitation, {
+    required bool accept,
+  });
 }
 
 final invitationsClientProvider = Provider<InvitationsClient>((ref) {
@@ -66,11 +84,45 @@ class ApiInvitationsClient implements InvitationsClient {
         items.map((item) {
           final invitation = item as Map<String, dynamic>;
           final name = invitation['fromDisplayName'] as String?;
-          return name != null && name.trim().isNotEmpty
-              ? name
-              : invitation['fromEmail'] as String;
+          final email = invitation['fromEmail'] as String;
+          return IncomingInvitation(
+            email,
+            name != null && name.trim().isNotEmpty ? name : email,
+            invitation['invitationId'] as String?,
+          );
         }).toList(),
       );
+    } on Object {
+      return const InvitationReply(InvitationResult.failed);
+    }
+  }
+
+  @override
+  Future<InvitationReply> decide(
+    String token,
+    IncomingInvitation invitation, {
+    required bool accept,
+  }) async {
+    final id = invitation.invitationId;
+    if (id == null || id.isEmpty) {
+      return const InvitationReply(InvitationResult.unavailable);
+    }
+    try {
+      final api = _api(token);
+      final request = InvitationDecisionRequest(
+        fromEmail: invitation.fromEmail,
+        invitationId: id,
+      );
+      final response =
+          await (accept
+                  ? api.acceptInvitationWithHttpInfo(request)
+                  : api.declineInvitationWithHttpInfo(request))
+              .timeout(const Duration(seconds: 10));
+      return InvitationReply(switch (response.statusCode) {
+        204 => accept ? InvitationResult.accepted : InvitationResult.declined,
+        404 => InvitationResult.unavailable,
+        _ => _refusal(response),
+      });
     } on Object {
       return const InvitationReply(InvitationResult.failed);
     }

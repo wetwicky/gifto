@@ -16,6 +16,104 @@ class InvitationsApi {
 
   final ApiClient apiClient;
 
+  /// Accept a received invitation
+  ///
+  /// Accept a pending invitation to the signed-in person's verified email.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [InvitationDecisionRequest] invitationDecisionRequest (required):
+  Future<Response> acceptInvitationWithHttpInfo(InvitationDecisionRequest invitationDecisionRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/invitations/accept';
+
+    // ignore: prefer_final_locals
+    Object? postBody = invitationDecisionRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Accept a received invitation
+  ///
+  /// Accept a pending invitation to the signed-in person's verified email.
+  ///
+  /// Parameters:
+  ///
+  /// * [InvitationDecisionRequest] invitationDecisionRequest (required):
+  Future<void> acceptInvitation(InvitationDecisionRequest invitationDecisionRequest, { Future<void>? abortTrigger, }) async {
+    final response = await acceptInvitationWithHttpInfo(invitationDecisionRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Decline a received invitation
+  ///
+  /// Decline a pending invitation to the signed-in person's verified email.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [InvitationDecisionRequest] invitationDecisionRequest (required):
+  Future<Response> declineInvitationWithHttpInfo(InvitationDecisionRequest invitationDecisionRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/invitations/decline';
+
+    // ignore: prefer_final_locals
+    Object? postBody = invitationDecisionRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Decline a received invitation
+  ///
+  /// Decline a pending invitation to the signed-in person's verified email.
+  ///
+  /// Parameters:
+  ///
+  /// * [InvitationDecisionRequest] invitationDecisionRequest (required):
+  Future<void> declineInvitation(InvitationDecisionRequest invitationDecisionRequest, { Future<void>? abortTrigger, }) async {
+    final response = await declineInvitationWithHttpInfo(invitationDecisionRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// View received invitations
   ///
   /// Pending invitations to the signed-in person's verified email.

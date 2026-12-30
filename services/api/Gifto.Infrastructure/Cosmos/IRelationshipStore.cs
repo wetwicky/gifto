@@ -5,7 +5,7 @@ namespace Gifto.Infrastructure.Cosmos;
 /// key are derived from the sorted, verified email pair. All state transitions
 /// use create-if-absent or an ETag-conditional replace.
 /// </summary>
-public sealed record InvitationSlot(string SenderId, DateTimeOffset CreatedAt);
+public sealed record InvitationSlot(string SenderId, DateTimeOffset CreatedAt, string? InvitationId = null);
 
 public sealed record RelationshipDocument(
     string Id,
