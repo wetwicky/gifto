@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 
@@ -45,9 +46,25 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
   ListDetailController(this.listId);
 
   final String listId;
+  ListDetailReady? _lastReady;
 
   @override
-  Future<ListDetailState> build() => _load();
+  Future<ListDetailState> build() {
+    ref.listen(offlineStatusProvider, (_, next) {
+      if (next == OfflineStatus.offline &&
+          state.value is ListDetailUnavailable &&
+          _lastReady != null) {
+        state = AsyncData(_lastReady!);
+      }
+    });
+    return _load();
+  }
+
+  ListDetailState _unavailable() =>
+      ref.read(offlineStatusProvider) == OfflineStatus.offline &&
+          _lastReady != null
+      ? _lastReady!
+      : const ListDetailUnavailable();
 
   Future<ListDetailState> _load() async {
     final auth = ref.read(authGatewayProvider);
@@ -57,16 +74,22 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
           .read(wishesClientProvider)
           .getDetail(await auth.freshIdToken(), listId);
     } on Object {
-      return const ListDetailUnavailable();
+      return _unavailable();
     }
     return switch (outcome) {
       ListDetailLoaded(:final detail) => _remember(detail),
       ListDetailNotFound() => _evict(),
-      ListDetailOnboardingRequired() =>
+      ListDetailOnboardingRequired() => _clear(
         const ListDetailOnboardingRequiredState(),
-      ListDetailUnauthorized() => const ListDetailSignedOut(),
-      ListDetailFailed() => const ListDetailUnavailable(),
+      ),
+      ListDetailUnauthorized() => _clear(const ListDetailSignedOut()),
+      ListDetailFailed() => _unavailable(),
     };
+  }
+
+  ListDetailState _clear(ListDetailState value) {
+    _lastReady = null;
+    return value;
   }
 
   ListDetailState _remember(WishlistDetail detail) {
@@ -79,11 +102,12 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
         ref.invalidate(listDetailProvider(oldest));
       }
     }
-    return ListDetailReady(detail);
+    return _lastReady = ListDetailReady(detail);
   }
 
   ListDetailState _evict() {
     ref.read(_listDetailCacheOrderProvider).remove(listId);
+    _lastReady = null;
     return const ListDetailGone();
   }
 
@@ -127,6 +151,7 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
   /// Evicts this list detail from the in-memory session cache.
   void evict() {
     ref.read(_listDetailCacheOrderProvider).remove(listId);
+    _lastReady = null;
     ref.invalidateSelf();
   }
 
@@ -134,9 +159,10 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
     final current = state.value;
     if (current is ListDetailReady) {
       final next = change(current.detail);
-      state = AsyncData(
-        ListDetailReady(next.copyWith(wishes: List.unmodifiable(next.wishes))),
+      _lastReady = ListDetailReady(
+        next.copyWith(wishes: List.unmodifiable(next.wishes)),
       );
+      state = AsyncData(_lastReady!);
     } else {
       ref.invalidateSelf();
     }

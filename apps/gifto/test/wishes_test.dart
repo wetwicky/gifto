@@ -19,6 +19,7 @@ import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/list_detail.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _email = 'marie@example.com';
@@ -647,6 +648,78 @@ void main() {
     );
 
     testWidgets(
+      'a failed refresh preserves wish links when offline is detected',
+      (tester) async {
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(
+            _detail(_noel, [
+              _wish('w1', 'Book', links: ['https://shop.example.org/b']),
+            ]),
+          ),
+        ];
+        await pumpApp(tester);
+        await openNoel(tester);
+        wishes.details['l-noel'] = [const ListDetailFailed()];
+        await container(tester)
+            .read(listDetailProvider('l-noel').notifier)
+            .refreshed();
+        await tester.pumpAndSettle();
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        expect(find.text('Book'), findsOneWidget);
+        expect(find.text('https://shop.example.org/b'), findsOneWidget);
+        expect(
+          find.text('Hors ligne : les souhaits ne peuvent pas être modifiés.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a refresh failing after offline detection keeps cached wishes',
+      (tester) async {
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [_wish('w1', 'Book')])),
+        ];
+        await pumpApp(tester);
+        await openNoel(tester);
+        final pending = Completer<ListDetailLoadOutcome>();
+        wishes.onGetDetail = () => pending.future;
+        final refresh = container(tester)
+            .read(listDetailProvider('l-noel').notifier)
+            .refreshed();
+        await tester.pump();
+        status.set(OfflineStatus.offline);
+        await tester.pump();
+        pending.complete(const ListDetailFailed());
+        await refresh;
+        await tester.pumpAndSettle();
+        expect(find.text('Book'), findsOneWidget);
+        expect(
+          find.text('Hors ligne : les souhaits ne peuvent pas être modifiés.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('a deleted list is not restored when offline', (tester) async {
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(_detail(_noel, [_wish('w1', 'Book')])),
+      ];
+      await pumpApp(tester);
+      await openNoel(tester);
+      wishes.details['l-noel'] = [const ListDetailNotFound()];
+      await container(tester)
+          .read(listDetailProvider('l-noel').notifier)
+          .refreshed();
+      await tester.pumpAndSettle();
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      expect(find.text('Book'), findsNothing);
+      expect(location(tester), '/');
+    });
+
+    testWidgets(
       '404 on detail goes back to / with listGone message; 403 triggers onboarding routing; 401 signs out',
       (tester) async {
         wishes.details['l-noel'] = [const ListDetailNotFound()];
@@ -800,6 +873,7 @@ class _FakeLists implements ListsClient {
 
 class _FakeWishes implements WishesClient {
   final Map<String, List<ListDetailLoadOutcome>> details = {};
+  Future<ListDetailLoadOutcome> Function()? onGetDetail;
   List<String>? lastLinks;
   Future<WishWriteOutcome> Function(String listId, String name, String? notes)?
   onCreate;
@@ -820,6 +894,9 @@ class _FakeWishes implements WishesClient {
 
   @override
   Future<ListDetailLoadOutcome> getDetail(String idToken, String listId) async {
+    if (onGetDetail case final getDetail?) {
+      return getDetail();
+    }
     final queue = details[listId];
     if (queue == null || queue.isEmpty) {
       return const ListDetailFailed();
