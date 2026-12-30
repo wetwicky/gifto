@@ -113,6 +113,23 @@ public sealed class CosmosListStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AccountCleanupDiscovery_IncludesHiddenAndUnknownStatusesOnlyForOwnerLists()
+    {
+        var owner = NewOwner();
+        var active = await _store.CreateAsync(NewList(owner, "Active"), CancellationToken.None);
+        var hidden = await _store.CreateAsync(NewList(owner, "Hidden") with { Status = "deleting" }, CancellationToken.None);
+        var unknown = await _store.CreateAsync(NewList(owner, "Unknown") with { Status = "archived" }, CancellationToken.None);
+        await _store.CreateAsync(NewList(owner, "Not a list") with { Type = "wish" }, CancellationToken.None);
+        await _store.CreateAsync(NewList(NewOwner(), "Another owner"), CancellationToken.None);
+
+        var found = await _store.ListForAccountCleanupAsync(owner, CancellationToken.None);
+
+        Assert.Equal(
+            new[] { active.List.Id, hidden.List.Id, unknown.List.Id }.Order(StringComparer.Ordinal),
+            found.Select(list => list.Id).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task TryReplace_WritesOnlyIfTheCosmosETagIsUnchanged_AndReportsAMissingList()
     {
         var created = await _store.CreateAsync(NewList(NewOwner(), "No\u00EBl"), CancellationToken.None);

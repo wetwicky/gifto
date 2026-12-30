@@ -5,7 +5,7 @@ using Microsoft.Azure.Cosmos;
 namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>The <c>lists</c> container, partitioned by <c>/listId</c> (ADR 0002).</summary>
-public sealed class CosmosListStore : IListStore, IDisposable
+public sealed class CosmosListStore : IListStore, IAccountOwnedListStore, IDisposable
 {
     private const string ContainerName = "lists";
     private const string ActiveListsOfOwner =
@@ -46,6 +46,22 @@ public sealed class CosmosListStore : IListStore, IDisposable
             {
                 lists.Add(new StoredList(list, ""));
             }
+        }
+
+        return lists;
+    }
+
+    public async Task<IReadOnlyList<ListDocument>> ListForAccountCleanupAsync(
+        string ownerId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var query = new QueryDefinition("SELECT * FROM c WHERE c.type = \"list\" AND c.ownerId = @ownerId")
+            .WithParameter("@ownerId", ownerId);
+        var lists = new List<ListDocument>();
+        using var iterator = container.GetItemQueryIterator<ListDocument>(query);
+        while (iterator.HasMoreResults)
+        {
+            lists.AddRange(await iterator.ReadNextAsync(cancellationToken));
         }
 
         return lists;
