@@ -33,13 +33,19 @@ internal static class SharedPurchaseEndpoints
     private static async Task<IResult> CreateAsync(
         string listId, string wishId, string token, CreateSharedPurchaseRequest request,
         HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists, IWishStore wishes,
-        ISharedPurchaseStore store, TimeProvider time, CancellationToken ct)
+        ListSharingService sharing, ISharedPurchaseStore store, TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (user, refusal) = await CallerAsync(principal, users, ct);
         if (refusal is not null) return refusal;
+        var (sharingId, email, sharingRefusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
+        if (sharingRefusal is not null) return sharingRefusal;
+        var connections = await sharing.ConnectionsAsync(sharingId!, email!, ct);
+        var readable = await sharing.ReadableAsync(listId, sharingId!, connections, ct);
+        if (readable is null || readable.List.OwnerId == sharingId) return Results.NotFound();
         var access = await AccessAsync(listId, wishId, token, user!.User.Id, lists, store, ct);
         if (access is null) return Results.NotFound();
+        if (access.List.ETag != readable.ETag) return Results.Conflict();
         if (access.Reservation.Reservation.PurchaseId is not null) return Results.Conflict();
         var wish = await wishes.FindAsync(access.List.List.Id, access.Reservation.Reservation.WishId, ct);
         if (wish is null || wish.Wish.Type != "wish") return Results.NotFound();
