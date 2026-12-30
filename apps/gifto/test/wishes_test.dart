@@ -348,6 +348,34 @@ void main() {
       auth.switchUser('other@example.com');
       await tester.pumpAndSettle();
       expect(find.text('Reserved by Alex'), findsNothing);
+      expect(find.text('Full'), findsNothing);
+      expect(find.text('Noël'), findsNothing);
+    });
+
+    testWidgets('a late detail response cannot restore an earlier account', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(_detail(_noel, [_wish('w1', 'Original')])),
+      ];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      final pending = Completer<ListDetailLoadOutcome>();
+      wishes.onGetDetail = () => pending.future;
+      final refresh = container(tester)
+          .read(listDetailProvider('l-noel').notifier)
+          .refreshed();
+      await tester.pump();
+      status.set(OfflineStatus.offline);
+      auth.switchUser('other@example.com');
+      await tester.pumpAndSettle();
+      pending.complete(
+        ListDetailLoaded(_detail(_noel, [_wish('w2', 'Late secret')])),
+      );
+      await refresh;
+      await tester.pumpAndSettle();
+      expect(find.text('Original'), findsNothing);
+      expect(find.text('Late secret'), findsNothing);
     });
 
     testWidgets('invalid amount and currency are rejected without a write', (
@@ -1043,13 +1071,16 @@ class _FakeReservations implements ReservationClient {
 class _Status extends OfflineStatusController {
   _Status(this.initial);
 
-  final OfflineStatus initial;
+  OfflineStatus initial;
   bool used = false;
 
   @override
   OfflineStatus build() => initial;
 
-  void set(OfflineStatus value) => state = value;
+  void set(OfflineStatus value) {
+    initial = value;
+    state = value;
+  }
 }
 
 class _NoBlock implements AgeBlockStore {
