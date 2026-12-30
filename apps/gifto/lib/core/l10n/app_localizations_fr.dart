@@ -811,6 +811,50 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get eventsTitle => 'Événements';
+
+  @override
+  String get eventCreate => 'Créer un événement';
+
+  @override
+  String get eventBirthday => 'Anniversaire';
+
+  @override
+  String get eventExchange => 'Échange de cadeaux';
+
+  @override
+  String get eventBeneficiary => 'Personne fêtée';
+
+  @override
+  String get eventParticipants => 'Participants';
+
+  @override
+  String get eventYou => 'Toi';
+
+  @override
+  String get eventDate => 'Date';
+
+  @override
+  String get eventTarget => 'Montant cible';
+
+  @override
+  String get eventEmpty => 'Aucun événement pour le moment.';
+
+  @override
+  String get eventFailed =>
+      'Impossible de charger ou d\'enregistrer les événements. Réessaie.';
+
+  @override
+  String get eventOffline => 'Connecte-toi pour voir ou créer des événements.';
+
+  @override
+  String get eventInvalid =>
+      'Vérifie la date, la personne, le montant et la devise.';
+
+  @override
+  String get eventCreated => 'Événement créé.';
+
+  @override
   String characterCounter(int count, int max) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);

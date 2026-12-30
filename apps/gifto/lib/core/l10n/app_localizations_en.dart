@@ -794,6 +794,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get eventsTitle => 'Events';
+
+  @override
+  String get eventCreate => 'Create event';
+
+  @override
+  String get eventBirthday => 'Birthday';
+
+  @override
+  String get eventExchange => 'Gift exchange';
+
+  @override
+  String get eventBeneficiary => 'Birthday person';
+
+  @override
+  String get eventParticipants => 'Participants';
+
+  @override
+  String get eventYou => 'You';
+
+  @override
+  String get eventDate => 'Date';
+
+  @override
+  String get eventTarget => 'Target amount';
+
+  @override
+  String get eventEmpty => 'No events yet.';
+
+  @override
+  String get eventFailed => 'Could not load or save events. Please try again.';
+
+  @override
+  String get eventOffline => 'Connect to view or create events.';
+
+  @override
+  String get eventInvalid => 'Check the date, person, amount and currency.';
+
+  @override
+  String get eventCreated => 'Event created.';
+
+  @override
   String characterCounter(int count, int max) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
