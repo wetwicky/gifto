@@ -89,6 +89,9 @@ builder.Services.AddSingleton<IWishStore>(sp =>
 });
 
 builder.Services.AddSingleton<IListDeletionService, ListDeletionService>();
+builder.Services.AddSingleton<IRelationshipStore>(_ => new CosmosRelationshipStore(
+    builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+builder.Services.AddSingleton<RelationshipService>();
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options =>
@@ -107,6 +110,7 @@ app.MapOnboarding();
 app.MapMe();
 app.MapLists();
 app.MapWishes();
+app.MapInvitations();
 
 app.Run();
 

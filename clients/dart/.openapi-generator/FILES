@@ -6,6 +6,7 @@ analysis_options.yaml
 git_push.sh
 lib/api.dart
 lib/api/health_api.dart
+lib/api/invitations_api.dart
 lib/api/lists_api.dart
 lib/api/onboarding_api.dart
 lib/api/profile_api.dart
@@ -17,6 +18,9 @@ lib/auth/authentication.dart
 lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
+lib/model/inbound_invitation.dart
+lib/model/invitation_collection.dart
+lib/model/invitation_request.dart
 lib/model/list_collection.dart
 lib/model/list_detail.dart
 lib/model/list_name_request.dart

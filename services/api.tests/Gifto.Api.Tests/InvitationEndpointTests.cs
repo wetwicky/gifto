@@ -1,0 +1,335 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Gifto.Api;
+using Gifto.Domain;
+using Gifto.Infrastructure.Cosmos;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Gifto.Api.Tests;
+
+public sealed class InvitationEndpointTests : IDisposable
+{
+    private const string ProjectId = "demo-gifto";
+    private readonly InMemoryUserStore _users = new();
+    private readonly InMemoryRelationshipStore _relationships = new();
+    private readonly InvitationFactory _factory;
+
+    public InvitationEndpointTests() => _factory = new InvitationFactory(_users, _relationships);
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public async Task ExistingRecipientSeesOnlyIncomingInvitationsForTheirVerifiedEmail()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        Seed("other", "other@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        using var other = Client("other", "other@example.com");
+
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = " ALEX@EXAMPLE.COM " })).StatusCode);
+        var response = await alex.GetAsync("/v1/invitations");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var invitation = Assert.Single(json.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal("marie@example.com", invitation.GetProperty("fromEmail").GetString());
+        Assert.Equal(2, invitation.EnumerateObject().Count());
+        Assert.Empty(await Items(marie));
+        Assert.Empty(await Items(other));
+    }
+
+    [Fact]
+    public async Task InvitationBeforeRegistrationAppearsAfterActualOnboarding()
+    {
+        Seed("marie", "marie@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await alex.GetAsync("/v1/invitations")).StatusCode);
+
+        var onboard = await alex.PostAsJsonAsync("/v1/onboarding", new
+        {
+            ageAttested14Plus = true,
+            termsVersion = "draft-2026-12-09",
+            privacyVersion = "draft-2026-12-09",
+        });
+        Assert.Equal(HttpStatusCode.Created, onboard.StatusCode);
+        Assert.Single(await Items(alex));
+    }
+
+    [Fact]
+    public async Task UnverifiedOrDifferentCurrentEmailNeverReceivesStoredProfileEmailInvites()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var unverified = Client("alex", "alex@example.com", verified: false);
+        using var different = Client("alex", "different@example.com");
+        using var verified = Client("alex", "alex@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        var denied = await unverified.GetAsync("/v1/invitations");
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        Assert.Equal("email_unverified", await Code(denied));
+        Assert.Empty(await Items(different));
+        Assert.Single(await Items(verified));
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task ExistingProfileWithoutEmailSeesInvitationAfterEmailIsVerified()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", null);
+        using var marie = Client("marie", "marie@example.com");
+        using var unverified = Client("alex", "alex@example.com", verified: false);
+        using var verified = Client("alex", "alex@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
+        Assert.Equal("marie@example.com", Assert.Single(await Items(verified)).GetProperty("fromEmail").GetString());
+    }
+
+    [Fact]
+    public async Task UnauthenticatedAndInvalidRequestsDoNotCreateInvitations()
+    {
+        Seed("marie", "marie@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var anonymous = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/v1/invitations")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "not an address" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "MARIE@example.com" })).StatusCode);
+        Assert.Empty(_relationships.Documents);
+    }
+
+    [Fact]
+    public async Task ParallelIdenticalRequestsCreateOneInvitation()
+    {
+        Seed("marie", "marie@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var start = new ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 30).Select(_ => Task.Run(async () =>
+        {
+            start.Wait();
+            return await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        })).ToArray();
+        start.Set();
+        var responses = await Task.WhenAll(tasks);
+        Assert.Equal(1, responses.Count(response => response.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(29, responses.Count(response => response.StatusCode == HttpStatusCode.OK));
+        Assert.Single(_relationships.Documents);
+    }
+
+    [Fact]
+    public async Task SharedConnectedStateRejectsBothDirectionsAndClearsInvitations()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+
+        var first = await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        var second = await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
+        Assert.Equal(HttpStatusCode.Conflict, first.StatusCode);
+        Assert.Equal("already_connected", await Code(first));
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal("already_connected", await Code(second));
+        Assert.Empty(await Items(alex));
+        Assert.Empty(await Items(marie));
+        Assert.Single(_relationships.Documents);
+        Assert.Equal("connected", _relationships.Documents.Single().Status);
+    }
+
+    [Fact]
+    public async Task ConnectedStateDoesNotRevealRelationshipToDifferentAccountWithSameEmailClaim()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        Seed("impostor", "marie@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var impostor = Client("impostor", "marie@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+
+        var response = await impostor.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("relationship_unavailable", await Code(response));
+        Assert.Single(_relationships.Documents);
+    }
+
+    [Fact]
+    public async Task OppositeDirectionInvitationsShareOneDocumentAndEachRecipientSeesTheirs()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        using var start = new ManualResetEventSlim(false);
+        var first = Task.Run(async () =>
+        {
+            start.Wait();
+            return await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        });
+        var second = Task.Run(async () =>
+        {
+            start.Wait();
+            return await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
+        });
+        start.Set();
+        Assert.Equal(HttpStatusCode.Created, (await first).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await second).StatusCode);
+        Assert.Single(_relationships.Documents);
+        Assert.Equal("alex@example.com", Assert.Single(await Items(marie)).GetProperty("fromEmail").GetString());
+        Assert.Equal("marie@example.com", Assert.Single(await Items(alex)).GetProperty("fromEmail").GetString());
+    }
+
+    [Fact]
+    public async Task ParallelOppositeInvitesAndAcceptanceNeverResurrectPendingAfterConnection()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        using var start = new ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
+        {
+            start.Wait();
+            return await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
+        })).ToArray();
+        var accept = Task.Run(async () =>
+        {
+            start.Wait();
+            return await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None);
+        });
+        start.Set();
+        Assert.True(await accept);
+        await Task.WhenAll(tasks);
+        Assert.Single(_relationships.Documents);
+        Assert.Equal("connected", _relationships.Documents.Single().Status);
+        Assert.Empty(await Items(alex));
+        Assert.Empty(await Items(marie));
+    }
+
+    private void Seed(string uid, string? email) => _users.Seed(new UserDocument(
+        UserIds.ForAuthUid(uid), uid, email, null, DateTimeOffset.UtcNow,
+        "draft-2026-12-09", "draft-2026-12-09", DateTimeOffset.UtcNow, "active"));
+
+    private HttpClient Client(string uid, string email, bool verified = true)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", UnsignedTokens.EmailAccount(ProjectId, uid, email, verified));
+        return client;
+    }
+
+    private static async Task<JsonElement[]> Items(HttpClient client)
+    {
+        using var json = JsonDocument.Parse(await client.GetStringAsync("/v1/invitations"));
+        return json.RootElement.GetProperty("items").EnumerateArray().Select(item => item.Clone()).ToArray();
+    }
+
+    private static async Task<string?> Code(HttpResponseMessage response)
+    {
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("code").GetString();
+    }
+
+    private sealed class InvitationFactory(InMemoryUserStore users, InMemoryRelationshipStore relationships)
+        : WebApplicationFactory<Program>
+    {
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Auth:Issuer"] = $"https://securetoken.google.com/{ProjectId}",
+                ["Auth:Audience"] = ProjectId,
+                ["Auth:ProjectId"] = ProjectId,
+                ["FIREBASE_AUTH_EMULATOR_HOST"] = "127.0.0.1:9099",
+            }));
+            return base.CreateHost(builder);
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+            builder.ConfigureServices(services =>
+            {
+                services.Replace(ServiceDescriptor.Singleton<IUserStore>(users));
+                services.Replace(ServiceDescriptor.Singleton<IRelationshipStore>(relationships));
+            });
+    }
+}
+
+internal sealed class InMemoryRelationshipStore : IRelationshipStore
+{
+    private readonly object _gate = new();
+    private readonly Dictionary<string, StoredRelationship> _documents = new();
+    private long _version;
+
+    public IReadOnlyList<RelationshipDocument> Documents
+    {
+        get { lock (_gate) { return _documents.Values.Select(value => value.Relationship).ToList(); } }
+    }
+
+    public Task<StoredRelationship?> FindAsync(string id, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_documents.GetValueOrDefault(id));
+        }
+    }
+
+    public Task<bool> TryCreateAsync(RelationshipDocument relationship, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (_documents.ContainsKey(relationship.Id))
+            {
+                return Task.FromResult(false);
+            }
+
+            _documents[relationship.Id] = new StoredRelationship(relationship, NextETag());
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<bool> TryReplaceAsync(RelationshipDocument relationship, string etag, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (!_documents.TryGetValue(relationship.Id, out var current) || current.ETag != etag)
+            {
+                return Task.FromResult(false);
+            }
+
+            _documents[relationship.Id] = new StoredRelationship(relationship, NextETag());
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<IReadOnlyList<RelationshipDocument>> FindPendingForEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<RelationshipDocument>>(_documents.Values
+                .Select(value => value.Relationship)
+                .Where(item => item.Status == "pending" && (item.FirstEmail == email || item.SecondEmail == email))
+                .ToList());
+        }
+    }
+
+    private string NextETag() => $"\"v{++_version}\"";
+}

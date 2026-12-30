@@ -12,6 +12,8 @@ tags:
     description: Profile of the signed-in person
   - name: lists
     description: Wishlists of the signed-in person
+  - name: invitations
+    description: Connection invitations
 paths:
   /health:
     get:
@@ -153,6 +155,49 @@ paths:
           description: Precondition Failed
         "428":
           description: Precondition Required
+  /v1/invitations:
+    post:
+      operationId: sendInvitation
+      summary: Send a connection invitation
+      description: Invite an email address to connect.
+      tags:
+        - invitations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationRequest"
+      responses:
+        "201":
+          description: Created
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "409":
+          description: Conflict
+    get:
+      operationId: getInvitations
+      summary: View received invitations
+      description: Pending invitations to the signed-in person's verified email.
+      tags:
+        - invitations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /v1/lists:
     get:
       operationId: listMyLists
@@ -442,6 +487,35 @@ paths:
           description: Precondition Failed
 components:
   schemas:
+    InboundInvitation:
+      type: object
+      required:
+        - fromEmail
+        - createdAt
+      properties:
+        fromEmail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    InvitationCollection:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboundInvitation"
+    InvitationRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type:
+            - "null"
+            - string
     OnboardingRequest:
       type: object
       required:

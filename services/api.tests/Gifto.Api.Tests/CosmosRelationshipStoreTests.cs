@@ -1,0 +1,86 @@
+using System.Text.Json;
+using Gifto.Api;
+using Gifto.Infrastructure.Cosmos;
+using Microsoft.Azure.Cosmos;
+
+namespace Gifto.Api.Tests;
+
+/// <summary>CI runs these against the local Cosmos emulator.</summary>
+public sealed class CosmosRelationshipStoreTests : IDisposable
+{
+    private readonly CosmosOptions _options = new()
+    {
+        Endpoint = Environment.GetEnvironmentVariable("COSMOS_EMULATOR_ENDPOINT") ?? "http://localhost:8081/",
+        Key = "ZW11bGF0b3I=",
+        CreateIfMissing = true,
+    };
+    private readonly CosmosRelationshipStore _store;
+    private readonly CosmosClient _cosmos;
+
+    public CosmosRelationshipStoreTests()
+    {
+        _store = new CosmosRelationshipStore(_options);
+        _cosmos = new CosmosClient(_options.Endpoint, _options.Key, new CosmosClientOptions
+        {
+            ConnectionMode = ConnectionMode.Gateway,
+            LimitToEndpoint = true,
+            UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web),
+        });
+    }
+
+    public void Dispose()
+    {
+        _store.Dispose();
+        _cosmos.Dispose();
+    }
+
+    [Fact]
+    public async Task CreateAndReplaceAreAtomicAndPendingQueryIsScopedToEmail()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var first = $"{id}@example.com";
+        var second = $"other-{id}@example.com";
+        var document = new RelationshipDocument(
+            id, first, second, "pending", new InvitationSlot("sender", DateTimeOffset.UtcNow),
+            null, null, null);
+        var creates = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => _store.TryCreateAsync(document, CancellationToken.None)));
+        Assert.Single(creates, created => created);
+
+        var container = await _cosmos.GetContainer(_options.Database, "relationships").ReadContainerAsync();
+        Assert.Equal("/id", container.Resource.PartitionKeyPath);
+        var stored = await _store.FindAsync(id, CancellationToken.None);
+        Assert.NotNull(stored);
+        var connected = document with
+        {
+            Status = "connected",
+            FirstToSecond = null,
+            FirstUserId = "sender",
+            SecondUserId = "recipient",
+        };
+        var replacements = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => _store.TryReplaceAsync(connected, stored.ETag, CancellationToken.None)));
+        Assert.Single(replacements, replaced => replaced);
+        Assert.Equal("connected", (await _store.FindAsync(id, CancellationToken.None))?.Relationship.Status);
+        Assert.DoesNotContain(await _store.FindPendingForEmailAsync(second, CancellationToken.None), item => item.Id == id);
+    }
+
+    [Fact]
+    public async Task ParallelInvitesAndAcceptanceUseOneSharedCosmosDocument()
+    {
+        var suffix = Guid.NewGuid().ToString("N");
+        var marie = $"marie-{suffix}@example.com";
+        var alex = $"alex-{suffix}@example.com";
+        var service = new RelationshipService(_store, TimeProvider.System);
+        var calls = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => service.InviteAsync("marie", marie, alex, CancellationToken.None)));
+        Assert.Single(calls, outcome => outcome == InvitationOutcome.Created);
+        Assert.Equal(9, calls.Count(outcome => outcome == InvitationOutcome.AlreadyPending));
+
+        Assert.True(await service.AcceptAsync("alex", alex, marie, CancellationToken.None));
+        var after = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => service.InviteAsync("marie", marie, alex, CancellationToken.None)));
+        Assert.All(after, outcome => Assert.Equal(InvitationOutcome.AlreadyConnected, outcome));
+        Assert.Empty(await service.InboundAsync(alex, CancellationToken.None));
+    }
+}
