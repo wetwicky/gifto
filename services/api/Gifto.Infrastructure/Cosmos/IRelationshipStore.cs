@@ -31,4 +31,7 @@ public interface IRelationshipStore
 
     /// <summary>Returns candidates only; callers must project and check the incoming direction.</summary>
     Task<IReadOnlyList<RelationshipDocument>> FindPendingForEmailAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Candidates only: verify both the current email and bound profile id before use.</summary>
+    Task<IReadOnlyList<RelationshipDocument>> FindConnectedForEmailAsync(string email, CancellationToken cancellationToken);
 }

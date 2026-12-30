@@ -432,6 +432,10 @@ public sealed class ListDeletionEndpointTests : IDisposable
         private readonly HashSet<(string ListId, string ResId)> _reservations = [];
         private int _version;
 
+        public Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string viewerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StoredList>>(_lists.Values
+                .Where(s => s.List.Type == "list" && s.List.Status == "active" && s.List.Grants.Contains(viewerId)).ToList());
+
         public Action? BeforeReplace { get; set; }
         public Action? AfterHide { get; set; }
         public bool FailNextCascade { get; set; }

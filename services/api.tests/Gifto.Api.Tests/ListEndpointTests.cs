@@ -608,6 +608,11 @@ internal sealed class InMemoryListStore : IListStore
     private readonly Dictionary<string, (ListDocument List, string ETag)> _lists = new();
     private int _version;
 
+    public Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string viewerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<StoredList>>(_lists.Values
+            .Where(s => s.List.Type == "list" && s.List.Status == "active" && s.List.Grants.Contains(viewerId))
+            .Select(s => new StoredList(s.List, s.ETag)).ToList());
+
     public Action? BeforeReplace { get; set; }
 
     public IReadOnlyList<ListDocument> All => [.. _lists.Values.Select(stored => stored.List)];

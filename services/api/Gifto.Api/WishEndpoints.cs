@@ -21,7 +21,7 @@ internal static class WishEndpoints
         endpoints.MapGet("/v1/lists/{listId}", GetDetailAsync)
             .WithName("getList")
             .WithTags("lists")
-            .WithDescription("A wishlist I own, with its wishes, oldest first.")
+            .WithDescription("A wishlist I own or that a connection shared with me, with wishes oldest first. No reservation or grant identities.")
             .Produces<ListDetail>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
@@ -70,6 +70,7 @@ internal static class WishEndpoints
         IUserStore users,
         IListStore lists,
         IWishStore wishes,
+        ListSharingService sharing,
         CancellationToken cancellationToken)
     {
         var caller = await CallerAsync(user, users, cancellationToken);
@@ -79,6 +80,24 @@ internal static class WishEndpoints
         }
 
         var owned = await FindOwnedListAsync(listId, caller.UserId!, lists, cancellationToken);
+        if (owned is null)
+        {
+            var candidate = Guid.TryParse(listId, out var parsedId)
+                ? await lists.FindAsync(parsedId.ToString("D"), cancellationToken) : null;
+            if (candidate is null || candidate.List.Type != "list" || candidate.List.Status != "active"
+                || !candidate.List.Grants.Contains(caller.UserId!))
+            {
+                return ListNotFound();
+            }
+
+            var (id, email, refusal) = await InvitationEndpoints.CallerAsync(user, users, cancellationToken);
+            // Do not disclose whether an inaccessible list exists.
+            if (refusal is null)
+            {
+                var connections = await sharing.ConnectionsAsync(id!, email!, cancellationToken);
+                owned = await sharing.ReadableAsync(listId, id!, connections, cancellationToken);
+            }
+        }
         if (owned is null)
         {
             return ListNotFound();
@@ -92,6 +111,10 @@ internal static class WishEndpoints
             .ToList();
 
         var projected = ordered.Select(Project).ToList();
+        if (owned.List.OwnerId != caller.UserId && !await sharing.FenceAsync(owned, cancellationToken))
+        {
+            return ListNotFound();
+        }
         var listETag = ListETag.For(owned.List.Id, owned.List.Name, owned.List.UpdatedAt);
         var detailETag = ListDetailETag.For(
             owned.List.Id,

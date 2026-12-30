@@ -183,6 +183,10 @@ class ApiClient {
           return valueString == 'true' || valueString == '1';
         case 'DateTime':
           return value is DateTime ? value : DateTime.tryParse(value);
+        case 'Connection':
+          return Connection.fromJson(value);
+        case 'ConnectionCollection':
+          return ConnectionCollection.fromJson(value);
         case 'InboundInvitation':
           return InboundInvitation.fromJson(value);
         case 'InvitationCollection':
@@ -197,6 +201,8 @@ class ApiClient {
           return ListDetail.fromJson(value);
         case 'ListNameRequest':
           return ListNameRequest.fromJson(value);
+        case 'ListSharing':
+          return ListSharing.fromJson(value);
         case 'ListSummary':
           return ListSummary.fromJson(value);
         case 'MeResponse':
@@ -205,6 +211,12 @@ class ApiClient {
           return OnboardingRequest.fromJson(value);
         case 'OnboardingResponse':
           return OnboardingResponse.fromJson(value);
+        case 'SharedListCollection':
+          return SharedListCollection.fromJson(value);
+        case 'SharedListSummary':
+          return SharedListSummary.fromJson(value);
+        case 'SharingConnection':
+          return SharingConnection.fromJson(value);
         case 'UpdateCurrencyRequest':
           return UpdateCurrencyRequest.fromJson(value);
         case 'UpdateMeRequest':

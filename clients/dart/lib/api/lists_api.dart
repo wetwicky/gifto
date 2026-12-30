@@ -244,7 +244,52 @@ class ListsApi {
     }
   }
 
-  /// A wishlist I own, with its wishes, oldest first.
+  /// My active connections, with stable ids and display names only.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getConnectionsWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/connections';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// My active connections, with stable ids and display names only.
+  Future<ConnectionCollection?> getConnections({ Future<void>? abortTrigger, }) async {
+    final response = await getConnectionsWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ConnectionCollection',) as ConnectionCollection;
+    
+    }
+    return null;
+  }
+
+  /// A wishlist I own or that a connection shared with me, with wishes oldest first. No reservation or grant identities.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -278,7 +323,7 @@ class ListsApi {
     );
   }
 
-  /// A wishlist I own, with its wishes, oldest first.
+  /// A wishlist I own or that a connection shared with me, with wishes oldest first. No reservation or grant identities.
   ///
   /// Parameters:
   ///
@@ -293,6 +338,105 @@ class ListsApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListDetail',) as ListDetail;
+    
+    }
+    return null;
+  }
+
+  /// Connections and grants for a wishlist I own.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<Response> getListSharingWithHttpInfo(String listId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/sharing'
+      .replaceAll('{listId}', listId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Connections and grants for a wishlist I own.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<ListSharing?> getListSharing(String listId, { Future<void>? abortTrigger, }) async {
+    final response = await getListSharingWithHttpInfo(listId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListSharing',) as ListSharing;
+    
+    }
+    return null;
+  }
+
+  /// Active wishlists explicitly shared with me by my connections.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getSharedListsWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/shared-lists';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Active wishlists explicitly shared with me by my connections.
+  Future<SharedListCollection?> getSharedLists({ Future<void>? abortTrigger, }) async {
+    final response = await getSharedListsWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'SharedListCollection',) as SharedListCollection;
     
     }
     return null;
@@ -407,6 +551,124 @@ class ListsApi {
     
     }
     return null;
+  }
+
+  /// Grant access to one of my active connections. Send the list etag in If-Match.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag returned by the last read of the list or its sharing settings.
+  Future<Response> shareListWithHttpInfo(String listId, String connectionId, String ifMatch, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/sharing/{connectionId}'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{connectionId}', connectionId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'If-Match'] = parameterToString(ifMatch);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Grant access to one of my active connections. Send the list etag in If-Match.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag returned by the last read of the list or its sharing settings.
+  Future<void> shareList(String listId, String connectionId, String ifMatch, { Future<void>? abortTrigger, }) async {
+    final response = await shareListWithHttpInfo(listId, connectionId, ifMatch, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Revoke a grant on a wishlist I own, even if the connection is no longer active. Send the list etag in If-Match.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag returned by the last read of the list or its sharing settings.
+  Future<Response> unshareListWithHttpInfo(String listId, String connectionId, String ifMatch, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/sharing/{connectionId}'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{connectionId}', connectionId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'If-Match'] = parameterToString(ifMatch);
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Revoke a grant on a wishlist I own, even if the connection is no longer active. Send the list etag in If-Match.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] ifMatch (required):
+  ///   The etag returned by the last read of the list or its sharing settings.
+  Future<void> unshareList(String listId, String connectionId, String ifMatch, { Future<void>? abortTrigger, }) async {
+    final response = await unshareListWithHttpInfo(listId, connectionId, ifMatch, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 
   /// Change the name, notes and links of a wish on a wishlist I own.

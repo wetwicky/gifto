@@ -236,6 +236,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ),
         actions: [
           IconButton(
+            key: const Key('shareListFromDetail'),
+            tooltip: l10n.sharingTitle,
+            icon: const Icon(Icons.share_outlined),
+            onPressed: offline || ready == null
+                ? null
+                : () => context.push(AppRoutes.sharingPath(widget.listId)),
+          ),
+          IconButton(
             key: const Key('renameListFromDetail'),
             tooltip: l10n.renameListTitle,
             icon: const Icon(Icons.edit_outlined),

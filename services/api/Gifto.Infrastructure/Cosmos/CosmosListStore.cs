@@ -66,6 +66,25 @@ public sealed class CosmosListStore : IListStore, IDisposable
         return count;
     }
 
+    public async Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string viewerId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var query = new QueryDefinition(
+            "SELECT * FROM c WHERE c.type = \"list\" AND c.status = \"active\" AND ARRAY_CONTAINS(c.grants, @viewerId)")
+            .WithParameter("@viewerId", viewerId);
+        var results = new List<StoredList>();
+        using var iterator = container.GetItemQueryIterator<ListDocument>(query);
+        while (iterator.HasMoreResults)
+        {
+            foreach (var list in await iterator.ReadNextAsync(cancellationToken))
+            {
+                results.Add(new StoredList(list, ""));
+            }
+        }
+
+        return results;
+    }
+
     public async Task<StoredList?> FindAsync(string listId, CancellationToken cancellationToken)
     {
         var container = await ContainerAsync(cancellationToken);

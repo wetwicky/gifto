@@ -54,6 +54,25 @@ public sealed class CosmosListStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task GrantDiscoveryIsScopedAndConditionalRevocationFencesStaleReads()
+    {
+        var owner = NewOwner();
+        var marie = NewOwner();
+        var alex = NewOwner();
+        var list = await _store.CreateAsync(NewList(owner, "Anniversaire") with { Grants = [marie] }, CancellationToken.None);
+        await _store.CreateAsync(NewList(owner, "Private"), CancellationToken.None);
+        await _store.CreateAsync(NewList(owner, "Deleting") with { Grants = [marie], Status = "deleting" }, CancellationToken.None);
+        Assert.Equal([list.List.Id], (await _store.ListActiveGrantedToAsync(marie, CancellationToken.None)).Select(s => s.List.Id));
+        Assert.Empty(await _store.ListActiveGrantedToAsync(alex, CancellationToken.None));
+        using var otherInstance = new CosmosListStore(_options);
+        var stale = await otherInstance.FindAsync(list.List.Id, CancellationToken.None);
+        var revoked = await _store.TryReplaceAsync(list.List with { Grants = [] }, list.ETag, CancellationToken.None);
+        Assert.NotNull(revoked.List);
+        Assert.Null((await otherInstance.TryReplaceAsync(stale!.List, stale.ETag, CancellationToken.None)).List);
+        Assert.Empty((await _store.FindAsync(list.List.Id, CancellationToken.None))!.List.Grants);
+    }
+
+    [Fact]
     public async Task CreateAndFind_RoundTripTheDocument_WithItsCosmosETag()
     {
         var list = NewList(NewOwner(), "No\u00EBl");

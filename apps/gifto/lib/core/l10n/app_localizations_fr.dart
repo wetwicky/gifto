@@ -10,6 +10,71 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String sharedListOwnerLabel(String name) {
+    return 'Partagée par $name';
+  }
+
+  @override
+  String get sharedListOwnerUnnamed =>
+      'Partagée par une relation sans nom d’affichage';
+
+  @override
+  String get sharingTitle => 'Partager cette liste';
+
+  @override
+  String get sharingExplanation =>
+      'Seules les relations que tu choisis peuvent voir cette liste. Désactive l’accès pour arrêter le partage.';
+
+  @override
+  String get sharingOffline =>
+      'Hors ligne : le partage ne peut pas être modifié.';
+
+  @override
+  String get sharingNoConnections =>
+      'Aucune relation active. Accepte d’abord une invitation dans Relations.';
+
+  @override
+  String get sharingUnnamed => 'Relation sans nom d’affichage';
+
+  @override
+  String get sharingAllowed => 'Peut voir les souhaits';
+
+  @override
+  String get sharingPrivate => 'Ne peut pas voir cette liste';
+
+  @override
+  String get sharingGranted => 'Liste partagée.';
+
+  @override
+  String get sharingRevoked => 'Accès révoqué.';
+
+  @override
+  String get sharingConflict =>
+      'Le partage a changé ailleurs. Vérifie les paramètres actualisés et réessaie.';
+
+  @override
+  String get sharingFailed =>
+      'Impossible de charger ou de modifier le partage. Réessaie.';
+
+  @override
+  String get sharingGone => 'Cette liste n’est plus accessible.';
+
+  @override
+  String get sharingVerify =>
+      'Vérifie ton courriel dans Relations pour voir ou partager des listes.';
+
+  @override
+  String get sharedListsTitle => 'Partagées avec moi';
+
+  @override
+  String get sharedListsEmpty =>
+      'Aucune liste n’est actuellement partagée avec toi.';
+
+  @override
+  String get sharedListsOffline =>
+      'Hors ligne : les souhaits partagés déjà chargés sont en lecture seule. Reconnecte-toi pour vérifier l’accès.';
+
+  @override
   String get invitationsTitle => 'Relations';
 
   @override

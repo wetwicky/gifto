@@ -66,9 +66,14 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**createWish**](doc//ListsApi.md#createwish) | **POST** /v1/lists/{listId}/wishes | 
 *ListsApi* | [**deleteList**](doc//ListsApi.md#deletelist) | **DELETE** /v1/lists/{listId} | 
 *ListsApi* | [**deleteWish**](doc//ListsApi.md#deletewish) | **DELETE** /v1/lists/{listId}/wishes/{wishId} | 
+*ListsApi* | [**getConnections**](doc//ListsApi.md#getconnections) | **GET** /v1/connections | 
 *ListsApi* | [**getList**](doc//ListsApi.md#getlist) | **GET** /v1/lists/{listId} | 
+*ListsApi* | [**getListSharing**](doc//ListsApi.md#getlistsharing) | **GET** /v1/lists/{listId}/sharing | 
+*ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
+*ListsApi* | [**shareList**](doc//ListsApi.md#sharelist) | **PUT** /v1/lists/{listId}/sharing/{connectionId} | 
+*ListsApi* | [**unshareList**](doc//ListsApi.md#unsharelist) | **DELETE** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
@@ -78,6 +83,8 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [Connection](doc//Connection.md)
+ - [ConnectionCollection](doc//ConnectionCollection.md)
  - [InboundInvitation](doc//InboundInvitation.md)
  - [InvitationCollection](doc//InvitationCollection.md)
  - [InvitationDecisionRequest](doc//InvitationDecisionRequest.md)
@@ -85,10 +92,14 @@ Class | Method | HTTP request | Description
  - [ListCollection](doc//ListCollection.md)
  - [ListDetail](doc//ListDetail.md)
  - [ListNameRequest](doc//ListNameRequest.md)
+ - [ListSharing](doc//ListSharing.md)
  - [ListSummary](doc//ListSummary.md)
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [SharedListCollection](doc//SharedListCollection.md)
+ - [SharedListSummary](doc//SharedListSummary.md)
+ - [SharingConnection](doc//SharingConnection.md)
  - [UpdateCurrencyRequest](doc//UpdateCurrencyRequest.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)
  - [Wish](doc//Wish.md)

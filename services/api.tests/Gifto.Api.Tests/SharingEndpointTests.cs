@@ -1,0 +1,445 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Gifto.Domain;
+using Gifto.Infrastructure.Cosmos;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Gifto.Api.Tests;
+
+public sealed class SharingEndpointTests : IDisposable
+{
+    private const string Project = "demo-gifto";
+    private readonly InMemoryUserStore _users = new();
+    private readonly InMemoryRelationshipStore _relationships = new();
+    private readonly SharingListStore _lists = new();
+    private readonly SharingWishStore _wishes = new();
+    private readonly Factory _factory;
+    private readonly TestClock _clock = new();
+
+    public SharingEndpointTests() => _factory = new Factory(_users, _relationships, _lists, _wishes, _clock);
+    public void Dispose() => _factory.Dispose();
+    private static string Id(string uid) => UserIds.ForAuthUid(uid);
+    private HttpClient Client(string uid, bool verified = true, string? email = null)
+    {
+        _users.Seed(new UserDocument(Id(uid), uid, "stale-profile@example.com", uid,
+            _clock.Now, "draft-2026-12-09", "draft-2026-12-09", _clock.Now, "active"));
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            UnsignedTokens.EmailAccount(Project, uid, email ?? $"{uid}@example.com", verified));
+        return client;
+    }
+
+    private async Task Connect(HttpClient owner, HttpClient recipient, string uid, string senderUid = "owner")
+    {
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync("/v1/invitations", new { email = $"{uid}@example.com" })).StatusCode);
+        using var inbox = JsonDocument.Parse(await recipient.GetStringAsync("/v1/invitations"));
+        var invitation = Assert.Single(inbox.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NoContent, (await recipient.PostAsJsonAsync("/v1/invitations/accept",
+            new { fromEmail = $"{senderUid}@example.com", invitationId = invitation.GetProperty("invitationId").GetString() })).StatusCode);
+    }
+
+    private ListDocument List(string name = "Anniversaire", string status = "active", string owner = "owner")
+    {
+        var id = Guid.NewGuid().ToString("D");
+        var list = new ListDocument(id, id, "list", Id(owner), name, [], status, _clock.Now, _clock.Now);
+        _lists.Seed(list);
+        _wishes.Items[id] = [new WishDocument(Guid.NewGuid().ToString("D"), id, "wish", "Livre",
+            "Édition française", _clock.Now, _clock.Now, ["https://example.com/livre"])];
+        return list;
+    }
+
+    private static string ETag(ListDocument list) => ListETag.For(list.Id, list.Name, list.UpdatedAt);
+
+    private async Task Profile(string uid, string? displayName, string status = "active")
+    {
+        var stored = await _users.FindAsync(Id(uid), default);
+        _users.Seed(stored!.User with { DisplayName = displayName, Status = status });
+    }
+    private static Task<HttpResponseMessage> Change(HttpClient client, ListDocument list, string target, bool share, string? etag)
+    {
+        var request = new HttpRequestMessage(share ? HttpMethod.Put : HttpMethod.Delete,
+            $"/v1/lists/{list.Id}/sharing/{Id(target)}");
+        if (etag is not null) request.Headers.TryAddWithoutValidation("If-Match", etag);
+        return client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task MarieOnlySeesGrantedWishesAndRevocationHidesDiscoveryAndDetail()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var stranger = Client("stranger");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        var privateList = List("Secret");
+        Assert.DoesNotContain((await Json(owner, $"/v1/lists/{list.Id}/sharing")).GetProperty("items").EnumerateArray(), i => i.GetProperty("shared").GetBoolean());
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, "marie", true, ETag(list))).StatusCode);
+        var detailResponse = await marie.GetAsync($"/v1/lists/{list.Id}");
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+        Assert.True(detailResponse.Headers.CacheControl?.NoStore);
+        var detail = JsonDocument.Parse(await detailResponse.Content.ReadAsStringAsync()).RootElement;
+        var wish = Assert.Single(detail.GetProperty("wishes").EnumerateArray());
+        Assert.Equal("Livre", wish.GetProperty("name").GetString());
+        Assert.Equal("Édition française", wish.GetProperty("notes").GetString());
+        Assert.Equal("https://example.com/livre", wish.GetProperty("links")[0].GetString());
+        var payload = detail.GetRawText();
+        Assert.DoesNotContain("reservation", payload, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("ownerId", payload);
+        Assert.DoesNotContain("grants", payload);
+        Assert.DoesNotContain("@example.com", payload);
+        Assert.Equal(list.Id, Assert.Single((await Json(marie, "/v1/shared-lists")).GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        foreach (var denied in new[] { alex, stranger })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await denied.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+            Assert.Empty((await Json(denied, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{privateList.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Empty((await Json(marie, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SharedRecipientsCannotManageGrantsOrWriteWishes()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}/sharing")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Change(marie, list, "owner", true, ETag(_lists.Document(list.Id)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Change(marie, list, "marie", false, ETag(_lists.Document(list.Id)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsJsonAsync($"/v1/lists/{list.Id}/wishes", new { name = "Injected" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.DeleteAsync($"/v1/lists/{list.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ConnectionDiscoveryRequiresVerifiedBoundIdentityNotProfileEmail()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var item = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        Assert.Equal(Id("marie"), item.GetProperty("id").GetString());
+        Assert.Equal("marie", item.GetProperty("displayName").GetString());
+        Assert.Equal(2, item.EnumerateObject().Count());
+        using var impostor = Client("impostor", email: "owner@example.com");
+        Assert.Empty((await Json(impostor, "/v1/connections")).GetProperty("items").EnumerateArray());
+        using var changed = Client("owner", email: "new@example.com");
+        Assert.Empty((await Json(changed, "/v1/connections")).GetProperty("items").EnumerateArray());
+        using var unverified = Client("owner", false);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/connections")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/shared-lists")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/v1/shared-lists")).StatusCode);
+    }
+
+    [Fact]
+    public async Task GrantsRequireConnectedTargetsAndIfMatchAndRemainPrivateOnRefusal()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        var list = List();
+        Assert.Equal((HttpStatusCode)428, (await Change(owner, list, "marie", true, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Change(owner, list, "marie", true, "\"stale\"")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Change(owner, list, "marie", true, ETag(list))).StatusCode);
+        await owner.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
+        Assert.Equal(HttpStatusCode.Conflict, (await Change(owner, list, "marie", true, ETag(list))).StatusCode);
+        Assert.Empty(_lists.Document(list.Id).Grants);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConcurrentDuplicatesHaveOneWinnerAndSafeRetry(bool share)
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        if (!share) await Change(owner, list, "marie", true, ETag(list));
+        var etag = ETag(_lists.Document(list.Id));
+        using var start = new ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
+        {
+            start.Wait();
+            return await Change(owner, list, "marie", share, etag);
+        })).ToArray();
+        start.Set();
+        var responses = await Task.WhenAll(tasks);
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.NoContent);
+        Assert.Equal(19, responses.Count(r => r.StatusCode == HttpStatusCode.PreconditionFailed));
+        var current = _lists.Document(list.Id);
+        Assert.Equal(share ? new[] { Id("marie") } : [], current.Grants);
+        var duplicate = await Change(owner, list, "marie", share, ETag(current));
+        Assert.Equal(HttpStatusCode.NoContent, duplicate.StatusCode);
+        Assert.Equal(ETag(current), duplicate.Headers.ETag?.Tag);
+    }
+
+    [Fact]
+    public async Task ConcurrentDifferentGrantsDoNotLoseUpdates()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        var replies = await Task.WhenAll(Change(owner, list, "marie", true, ETag(list)), Change(owner, list, "alex", true, ETag(list)));
+        Assert.Single(replies, r => r.StatusCode == HttpStatusCode.NoContent);
+        var loser = replies[0].StatusCode == HttpStatusCode.PreconditionFailed ? "marie" : "alex";
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, loser, true, ETag(_lists.Document(list.Id)))).StatusCode);
+        Assert.Equal(2, _lists.Document(list.Id).Grants.Count);
+    }
+
+    [Fact]
+    public async Task RevocationDuringWishReadFencesPayloadAndStaleDiscoveryIsReauthorized()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var replacements = _lists.ReplaceCalls;
+        _wishes.BeforeRead = () => _lists.Seed(_lists.Document(list.Id) with { Grants = [], UpdatedAt = _clock.Now.AddSeconds(1) });
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Equal(replacements + 1, _lists.ReplaceCalls);
+        _lists.StaleCandidate = list with { Grants = [Id("marie")] };
+        Assert.Empty((await Json(marie, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Empty(_lists.Document(list.Id).Grants);
+    }
+
+    [Fact]
+    public async Task OwnerDetailReadsDoNotReplaceListOrChangeCosmosETagEvenWhenReplacementsWouldFail()
+    {
+        using var owner = Client("owner");
+        var list = List();
+        var before = await _lists.FindAsync(list.Id, default);
+        _lists.RejectReplace = true;
+        for (var i = 0; i < 2; i++)
+        {
+            var response = await owner.GetAsync($"/v1/lists/{list.Id}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            using var detail = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("Livre", Assert.Single(detail.RootElement.GetProperty("wishes").EnumerateArray()).GetProperty("name").GetString());
+        }
+        Assert.Equal(0, _lists.ReplaceCalls);
+        Assert.Equal(before!.ETag, (await _lists.FindAsync(list.Id, default))!.ETag);
+    }
+
+    [Fact]
+    public async Task SuccessfulRecipientDetailStillPerformsConditionalListReplacement()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var replacements = _lists.ReplaceCalls;
+        var before = await _lists.FindAsync(list.Id, default);
+        Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Equal(replacements + 1, _lists.ReplaceCalls);
+        Assert.NotEqual(before!.ETag, (await _lists.FindAsync(list.Id, default))!.ETag);
+    }
+
+    [Fact]
+    public async Task InactiveConnectionOrDeletingListNeverGrantsReadButOwnerCanRevokeOrphan()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var relationship = Assert.Single(_relationships.Documents);
+        var stored = await _relationships.FindAsync(relationship.Id, default);
+        await _relationships.TryReplaceAsync(relationship with { Status = "removed" }, stored!.ETag, default);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        var orphan = Assert.Single((await Json(owner, $"/v1/lists/{list.Id}/sharing")).GetProperty("items").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, orphan.GetProperty("displayName").ValueKind);
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)))).StatusCode);
+        var deleting = List(status: "deleting");
+        Assert.Equal(HttpStatusCode.NotFound, (await Change(owner, deleting, "marie", true, ETag(deleting))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/v1/lists/{deleting.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SharedDiscoveryAttributesSameNamedListsToCurrentConnectedOwnerNamesOnly()
+    {
+        using var viewer = Client("viewer");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(marie, viewer, "viewer", "marie");
+        await Connect(alex, viewer, "viewer", "alex");
+        await Profile("marie", "Marie");
+        await Profile("alex", "Alex");
+        var marieList = List("Noël", owner: "marie");
+        var alexList = List("Noël", owner: "alex");
+        var privateList = List("Secret", owner: "marie");
+        await Change(marie, marieList, "viewer", true, ETag(marieList));
+        await Change(alex, alexList, "viewer", true, ETag(alexList));
+
+        var shared = (await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, shared.Count);
+        Assert.Equal("Marie", shared.Single(i => i.GetProperty("id").GetString() == marieList.Id).GetProperty("ownerDisplayName").GetString());
+        Assert.Equal("Alex", shared.Single(i => i.GetProperty("id").GetString() == alexList.Id).GetProperty("ownerDisplayName").GetString());
+        foreach (var item in shared)
+        {
+            Assert.Equal("Noël", item.GetProperty("name").GetString());
+            Assert.Equal(new[] { "createdAt", "etag", "id", "name", "ownerDisplayName", "updatedAt" },
+                item.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.DoesNotContain("@", item.GetRawText());
+            Assert.DoesNotContain("reservation", item.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Id("marie"), item.GetRawText());
+            Assert.DoesNotContain(Id("alex"), item.GetRawText());
+            Assert.NotEqual(privateList.Id, item.GetProperty("id").GetString());
+        }
+
+        await Profile("marie", "Marie actuelle");
+        shared = (await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal("Marie actuelle", shared.Single(i => i.GetProperty("id").GetString() == marieList.Id).GetProperty("ownerDisplayName").GetString());
+        var owned = (await Json(marie, "/v1/lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, owned.Count);
+        Assert.All(owned, i => Assert.Equal(new[] { "createdAt", "etag", "id", "name", "updatedAt" },
+            i.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)));
+        Assert.False((await Json(marie, $"/v1/lists/{marieList.Id}")).TryGetProperty("ownerDisplayName", out _));
+
+        await Profile("alex", "Alex", "deleted");
+        var remaining = Assert.Single((await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Equal(marieList.Id, remaining.GetProperty("id").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SharedDiscoveryReturnsNullForMissingNamesWithoutEmailFallback(string? name)
+    {
+        using var owner = Client("owner");
+        using var viewer = Client("viewer");
+        await Connect(owner, viewer, "viewer");
+        await Profile("owner", name);
+        var list = List("Noël");
+        await Change(owner, list, "viewer", true, ETag(list));
+        var item = Assert.Single((await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("ownerDisplayName").ValueKind);
+        Assert.DoesNotContain("@", item.GetRawText());
+    }
+
+    [Fact]
+    public async Task DiscoveryFenceDoesNotExposeNameWhenRevocationWins()
+    {
+        using var owner = Client("owner");
+        using var viewer = Client("viewer");
+        await Connect(owner, viewer, "viewer");
+        await Profile("owner", "Marie");
+        var list = List("Noël");
+        await Change(owner, list, "viewer", true, ETag(list));
+        _lists.BeforeReplace = () => _lists.Seed(_lists.Document(list.Id) with { Grants = [] });
+        var result = await Json(viewer, "/v1/shared-lists");
+        Assert.Empty(result.GetProperty("items").EnumerateArray());
+        Assert.DoesNotContain("Marie", result.GetRawText());
+    }
+
+    private static async Task<JsonElement> Json(HttpClient client, string route)
+    {
+        var response = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.Clone();
+    }
+
+    private sealed class Factory(InMemoryUserStore users, InMemoryRelationshipStore relationships,
+        SharingListStore lists, SharingWishStore wishes, TimeProvider clock) : WebApplicationFactory<Program>
+    {
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Auth:Issuer"] = $"https://securetoken.google.com/{Project}",
+                ["Auth:Audience"] = Project,
+                ["Auth:ProjectId"] = Project,
+                ["FIREBASE_AUTH_EMULATOR_HOST"] = "127.0.0.1:9099",
+            }));
+            return base.CreateHost(builder);
+        }
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureServices(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<IUserStore>(users));
+            services.Replace(ServiceDescriptor.Singleton<IRelationshipStore>(relationships));
+            services.Replace(ServiceDescriptor.Singleton<IListStore>(lists));
+            services.Replace(ServiceDescriptor.Singleton<IWishStore>(wishes));
+            services.Replace(ServiceDescriptor.Singleton(clock));
+        });
+    }
+
+    private sealed class SharingListStore : IListStore
+    {
+        private readonly object _gate = new();
+        private readonly Dictionary<string, StoredList> _data = new();
+        private long _version;
+        public int ReplaceCalls { get; private set; }
+        public bool RejectReplace { get; set; }
+        public Action? BeforeReplace { get; set; }
+        public ListDocument? StaleCandidate { get; set; }
+        public void Seed(ListDocument list) { lock (_gate) _data[list.Id] = new(list, $"\"v{++_version}\""); }
+        public ListDocument Document(string id) { lock (_gate) return _data[id].List; }
+        public Task<StoredList?> FindAsync(string id, CancellationToken ct) { lock (_gate) return Task.FromResult(_data.GetValueOrDefault(id)); }
+        public Task<IReadOnlyList<StoredList>> ListActiveByOwnerAsync(string id, CancellationToken ct)
+        { lock (_gate) return Task.FromResult<IReadOnlyList<StoredList>>(_data.Values.Where(s => s.List.OwnerId == id && s.List.Status == "active").ToList()); }
+        public Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string id, CancellationToken ct)
+        { lock (_gate) return Task.FromResult<IReadOnlyList<StoredList>>(StaleCandidate is { } stale ? [new(stale, "")] : _data.Values.Where(s => s.List.Grants.Contains(id) && s.List.Status == "active").ToList()); }
+        public Task<int> CountActiveByOwnerAsync(string id, CancellationToken ct)
+        { lock (_gate) return Task.FromResult(_data.Values.Count(s => s.List.OwnerId == id && s.List.Status == "active")); }
+        public Task<StoredList> CreateAsync(ListDocument list, CancellationToken ct)
+        { lock (_gate) { Seed(list); return Task.FromResult(_data[list.Id]); } }
+        public Task<ListReplaceOutcome> TryReplaceAsync(ListDocument list, string etag, CancellationToken ct)
+        {
+            lock (_gate)
+            {
+                ReplaceCalls++;
+                var hook = BeforeReplace;
+                BeforeReplace = null;
+                hook?.Invoke();
+                if (RejectReplace) return Task.FromResult(new ListReplaceOutcome(null, false));
+                if (!_data.TryGetValue(list.Id, out var current)) return Task.FromResult(new ListReplaceOutcome(null, true));
+                if (current.ETag != etag) return Task.FromResult(new ListReplaceOutcome(null, false));
+                Seed(list);
+                return Task.FromResult(new ListReplaceOutcome(_data[list.Id], false));
+            }
+        }
+        public Task<IReadOnlyList<string>> ListChildIdsAsync(string id, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
+        public Task DeleteManyAsync(string id, IReadOnlyList<string> ids, CancellationToken ct) => Task.CompletedTask;
+        public Task DeleteIfExistsAsync(string id, string child, CancellationToken ct) { lock (_gate) _data.Remove(child); return Task.CompletedTask; }
+    }
+
+    private sealed class SharingWishStore : IWishStore
+    {
+        public Dictionary<string, IReadOnlyList<WishDocument>> Items { get; } = new();
+        public Action? BeforeRead { get; set; }
+        public Task<IReadOnlyList<StoredWish>> ListAsync(string id, CancellationToken ct)
+        {
+            var hook = BeforeRead; BeforeRead = null; hook?.Invoke();
+            return Task.FromResult<IReadOnlyList<StoredWish>>(Items[id].Select(w => new StoredWish(w, "\"wish\"")).ToList());
+        }
+        public Task<int> CountAsync(string id, CancellationToken ct) => Task.FromResult(Items[id].Count);
+        public Task<StoredWish?> FindAsync(string id, string wish, CancellationToken ct) => Task.FromResult<StoredWish?>(null);
+        public Task<StoredWish> CreateAsync(WishDocument wish, CancellationToken ct) => throw new NotSupportedException();
+        public Task<WishReplaceOutcome> TryReplaceAsync(WishDocument wish, string etag, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> DeleteWithReservationAsync(string listId, string wishId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

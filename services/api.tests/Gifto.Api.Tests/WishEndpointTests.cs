@@ -737,6 +737,10 @@ public sealed class WishEndpointTests : IDisposable
         private readonly Dictionary<string, StoredList> _lists = [];
         private int _version;
 
+        public Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string viewerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StoredList>>(_lists.Values
+                .Where(s => s.List.Type == "list" && s.List.Status == "active" && s.List.Grants.Contains(viewerId)).ToList());
+
         public ListDocument Seed(ListDocument list)
         {
             _lists[list.Id] = new StoredList(list, NextETag());

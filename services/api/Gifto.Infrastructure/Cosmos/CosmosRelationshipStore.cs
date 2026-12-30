@@ -75,11 +75,17 @@ public sealed class CosmosRelationshipStore : IRelationshipStore, IDisposable
     }
 
     public async Task<IReadOnlyList<RelationshipDocument>> FindPendingForEmailAsync(string email, CancellationToken cancellationToken)
+        => await FindForEmailAsync(email, "pending", cancellationToken);
+
+    public async Task<IReadOnlyList<RelationshipDocument>> FindConnectedForEmailAsync(string email, CancellationToken cancellationToken)
+        => await FindForEmailAsync(email, "connected", cancellationToken);
+
+    private async Task<IReadOnlyList<RelationshipDocument>> FindForEmailAsync(string email, string status, CancellationToken cancellationToken)
     {
         var container = await ContainerAsync(cancellationToken);
         var query = new QueryDefinition(
             "SELECT * FROM c WHERE c.status = @status AND (c.firstEmail = @email OR c.secondEmail = @email)")
-            .WithParameter("@status", "pending")
+            .WithParameter("@status", status)
             .WithParameter("@email", email);
         var results = new List<RelationshipDocument>();
         using var iterator = container.GetItemQueryIterator<RelationshipDocument>(query);

@@ -63,6 +63,9 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
         Assert.Single(replacements, replaced => replaced);
         Assert.Equal("connected", (await _store.FindAsync(id, CancellationToken.None))?.Relationship.Status);
         Assert.DoesNotContain(await _store.FindPendingForEmailAsync(second, CancellationToken.None), item => item.Id == id);
+        Assert.Equal(id, Assert.Single(await _store.FindConnectedForEmailAsync(first, CancellationToken.None)).Id);
+        Assert.Equal(id, Assert.Single(await _store.FindConnectedForEmailAsync(second, CancellationToken.None)).Id);
+        Assert.Empty(await _store.FindConnectedForEmailAsync($"stranger-{id}@example.com", CancellationToken.None));
     }
 
     [Fact]

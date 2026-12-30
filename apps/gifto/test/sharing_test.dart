@@ -1,0 +1,920 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/links/open_link.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/sharing/shared_lists_screen.dart';
+import 'package:gifto/sharing/sharing_client.dart';
+import 'package:gifto/sharing/sharing_screen.dart';
+import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto_api/api.dart' as generated;
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test(
+    'client uses generated routes, fresh bearer and conditional share/revoke',
+    () async {
+      final requests = <http.Request>[];
+      final client = ApiSharingClient(
+        'https://api.example.test/',
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method != 'GET') return http.Response('', 204);
+          if (request.url.path == '/v1/shared-lists') {
+            return http.Response(
+              jsonEncode({
+                'items': [
+                  {'id': 'list', 'name': 'Noël', 'ownerDisplayName': 'Marie'},
+                  {
+                    'id': 'other-list',
+                    'name': 'Noël',
+                    'ownerDisplayName': 'Alex',
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'etag': '"v1"',
+              'items': [
+                {'id': 'marie', 'displayName': 'Marie', 'shared': true},
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      final settings = await client.settings('one', 'list');
+      expect(settings.etag, '"v1"');
+      expect(settings.targets.single.shared, isTrue);
+      expect(settings.targets.single.displayName, 'Marie');
+      final shared = (await client.sharedLists('two')).lists;
+      expect(shared.map((list) => list.name), ['Noël', 'Noël']);
+      expect(shared.map((list) => list.ownerDisplayName), ['Marie', 'Alex']);
+      expect(
+        (await client.change(
+          'three',
+          'list',
+          'marie',
+          '"v1"',
+          share: true,
+        )).result,
+        SharingResult.changed,
+      );
+      expect(
+        (await client.change(
+          'four',
+          'list',
+          'marie',
+          '"v2"',
+          share: false,
+        )).result,
+        SharingResult.changed,
+      );
+      expect(requests.map((r) => r.url.path), [
+        '/v1/lists/list/sharing',
+        '/v1/shared-lists',
+        '/v1/lists/list/sharing/marie',
+        '/v1/lists/list/sharing/marie',
+      ]);
+      expect(requests.map((r) => r.headers['authorization']), [
+        'Bearer one',
+        'Bearer two',
+        'Bearer three',
+        'Bearer four',
+      ]);
+      expect(requests.map((r) => r.method), ['GET', 'GET', 'PUT', 'DELETE']);
+      expect(
+        requests[2].headers['If-Match'] ?? requests[2].headers['if-match'],
+        '"v1"',
+      );
+      expect(
+        requests[3].headers['If-Match'] ?? requests[3].headers['if-match'],
+        '"v2"',
+      );
+    },
+  );
+
+  for (final name in <String?>['Marie', null]) {
+    test(
+      'generated recipient model preserves nullable attribution $name without changing owner model',
+      () {
+        final payload = <String, dynamic>{
+          'id': 'list',
+          'name': 'Noël',
+          'createdAt': '2026-12-25T12:00:00Z',
+          'updatedAt': '2026-12-25T12:00:00Z',
+          'etag': '"v1"',
+          'ownerDisplayName': name,
+        };
+        final shared = generated.SharedListCollection.fromJson({
+          'items': [payload],
+        })!;
+        expect(shared.items.single.ownerDisplayName, name);
+        expect(shared.items.single.toJson()['ownerDisplayName'], name);
+        expect(shared.items.single.toJson().keys, isNot(contains('ownerId')));
+        final owned = generated.ListSummary.fromJson(
+          {...payload}..remove('ownerDisplayName'),
+        )!;
+        expect(owned.toJson().keys, isNot(contains('ownerDisplayName')));
+      },
+    );
+  }
+
+  for (final locale in ['en', 'fr']) {
+    testWidgets(
+      'same-named shared lists show their owners and localized unnamed fallback in $locale',
+      (tester) async {
+        final sharing = _Sharing()
+          ..lists = const [
+            SharedWishlist('marie-list', 'Noël', ownerDisplayName: 'Marie'),
+            SharedWishlist('alex-list', 'Noël', ownerDisplayName: 'Alex'),
+            SharedWishlist('unnamed-list', 'Noël'),
+            SharedWishlist('blank-list', 'Noël', ownerDisplayName: '   '),
+          ];
+        final wishes = _Wishes();
+        final router = GoRouter(
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const SharedListsScreen()),
+            GoRoute(
+              path: '/shared-lists/:listId',
+              builder: (_, state) =>
+                  SharedListsScreen(listId: state.pathParameters['listId']),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await _pump(
+          tester,
+          const SizedBox.shrink(),
+          sharing,
+          _Auth(),
+          wishes: wishes,
+          router: router,
+          locale: locale,
+        );
+        expect(find.text('Noël'), findsNWidgets(4));
+        expect(
+          find.text(locale == 'en' ? 'Shared by Marie' : 'Partagée par Marie'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(locale == 'en' ? 'Shared by Alex' : 'Partagée par Alex'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            locale == 'en'
+                ? 'Shared by a connection without a display name'
+                : 'Partagée par une relation sans nom d’affichage',
+          ),
+          findsNWidgets(2),
+        );
+        expect(find.text('Secret'), findsNothing);
+        expect(find.text('marie-list'), findsNothing);
+        await tester.tap(find.byKey(const Key('shared:marie-list')));
+        await tester.pumpAndSettle();
+        expect(wishes.listIds.single, 'marie-list');
+        expect(find.text('Livre'), findsOneWidget);
+        expect(find.text('Édition française, grand format.'), findsOneWidget);
+        expect(find.text('https://example.com/livre'), findsOneWidget);
+      },
+    );
+  }
+
+  for (final refusal in [
+    (401, '', SharingResult.unauthorized),
+    (403, '{"code":"email_unverified"}', SharingResult.verifyEmail),
+    (403, '{"code":"onboarding_required"}', SharingResult.onboarding),
+    (404, '', SharingResult.gone),
+    (409, '{"code":"not_a_connection"}', SharingResult.notConnected),
+    (412, '', SharingResult.conflict),
+    (428, '', SharingResult.conflict),
+    (500, 'unexpected', SharingResult.failed),
+  ]) {
+    test('client handles ${refusal.$1} without guessing success', () async {
+      final client = ApiSharingClient(
+        'https://api.example.test',
+        MockClient((_) async => http.Response(refusal.$2, refusal.$1)),
+      );
+      expect((await client.settings('token', 'list')).result, refusal.$3);
+      expect(
+        (await client.change(
+          'token',
+          'list',
+          'marie',
+          '"v1"',
+          share: true,
+        )).result,
+        refusal.$3,
+      );
+    });
+  }
+
+  for (final locale in ['en', 'fr']) {
+    testWidgets(
+      'owner selects Marie only and revokes in $locale with accessible switches',
+      (tester) async {
+        final sharing = _Sharing();
+        final auth = _Auth();
+        await _pump(
+          tester,
+          const SharingScreen(listId: 'list'),
+          sharing,
+          auth,
+          locale: locale,
+        );
+        var switches = tester
+            .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+            .toList();
+        expect(switches.map((s) => s.value), [false, false]);
+        final semantics = tester.ensureSemantics();
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        semantics.dispose();
+        await tester.tap(find.byKey(const Key('share:marie')));
+        await tester.pumpAndSettle();
+        switches = tester
+            .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+            .toList();
+        expect(switches.map((s) => s.value), [true, false]);
+        expect(sharing.changes.single, ('marie', true, '"v1"'));
+        expect(
+          find.text(locale == 'en' ? 'List shared.' : 'Liste partagée.'),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('share:marie')));
+        await tester.pumpAndSettle();
+        expect(sharing.changes.last, ('marie', false, '"v2"'));
+        expect(
+          find.text(locale == 'en' ? 'Access revoked.' : 'Accès révoqué.'),
+          findsOneWidget,
+        );
+        expect(auth.tokens, [
+          'token-1',
+          'token-2',
+          'token-3',
+          'token-4',
+          'token-5',
+        ]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('offline sharing is read only and performs no calls', (
+    tester,
+  ) async {
+    final sharing = _Sharing();
+    await _pump(
+      tester,
+      const SharingScreen(listId: 'list'),
+      sharing,
+      _Auth(),
+      offline: true,
+    );
+    expect(find.text('Offline: sharing cannot be changed.'), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(sharing.loads, 0);
+    expect(sharing.changes, isEmpty);
+  });
+
+  testWidgets('conflict reloads settings without claiming success', (
+    tester,
+  ) async {
+    final sharing = _Sharing()..changeResult = SharingResult.conflict;
+    await _pump(tester, const SharingScreen(listId: 'list'), sharing, _Auth());
+    await tester.tap(find.byKey(const Key('share:marie')));
+    await tester.pumpAndSettle();
+    expect(find.text('List shared.'), findsNothing);
+    expect(find.textContaining('Sharing changed elsewhere.'), findsOneWidget);
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(const Key('share:marie'))).value,
+      isFalse,
+    );
+    expect(sharing.loads, 2);
+  });
+
+  testWidgets(
+    'in-flight change disables all switches and does not queue duplicates',
+    (tester) async {
+      final sharing = _Sharing()..pendingChange = Completer<SharingReply>();
+      await _pump(
+        tester,
+        const SharingScreen(listId: 'list'),
+        sharing,
+        _Auth(),
+      );
+      await tester.tap(find.byKey(const Key('share:marie')));
+      await tester.pump();
+      expect(
+        tester
+            .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+            .every((s) => s.onChanged == null),
+        isTrue,
+      );
+      expect(sharing.changes.length, 1);
+      sharing.pendingChange!.complete(const SharingReply(SharingResult.failed));
+      await tester.pumpAndSettle();
+      expect(find.text('List shared.'), findsNothing);
+      expect(
+        find.text('Could not load or change sharing. Try again.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'recipient discovers only granted list and opens names notes and links read only',
+    (tester) async {
+      final sharing = _Sharing();
+      final wishes = _Wishes();
+      final opened = <Uri>[];
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const SharedListsScreen()),
+          GoRoute(
+            path: '/shared-lists/:listId',
+            builder: (_, state) =>
+                SharedListsScreen(listId: state.pathParameters['listId']),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await _pump(
+        tester,
+        const SizedBox.shrink(),
+        sharing,
+        _Auth(),
+        wishes: wishes,
+        router: router,
+        opened: opened,
+      );
+      expect(find.text('Noël'), findsOneWidget);
+      expect(find.text('Secret'), findsNothing);
+      await tester.tap(find.byKey(const Key('shared:list')));
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      expect(find.text('Édition française, grand format.'), findsOneWidget);
+      expect(find.text('https://example.com/livre'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      await tester.tap(find.text('https://example.com/livre'));
+      await tester.pumpAndSettle();
+      expect(opened.single.toString(), 'https://example.com/livre');
+      wishes.outcome = const ListDetailNotFound();
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      expect(find.text('Édition française, grand format.'), findsNothing);
+      expect(
+        find.text('This list is no longer available to you.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'recipient reads loaded wishes offline and reconnect rechecks revocation',
+    (tester) async {
+      final wishes = _Wishes();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+      );
+      expect(find.text('Livre'), findsOneWidget);
+      final element = tester.element(find.byType(SharedListsScreen));
+      final container = ProviderScope.containerOf(element);
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      expect(find.text('Édition française, grand format.'), findsOneWidget);
+      expect(find.text('https://example.com/livre'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.widgetWithText(TextButton, 'https://example.com/livre'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.refresh))
+            .onPressed,
+        isNull,
+      );
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(wishes.reads, 1);
+      expect(
+        find.text(
+          'Offline: already-loaded shared wishes are read-only. Reconnect to check access.',
+        ),
+        findsOneWidget,
+      );
+      wishes.outcome = const ListDetailNotFound();
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      expect(
+        find.text('This list is no longer available to you.'),
+        findsOneWidget,
+      );
+      expect(wishes.reads, 2);
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'offline background and resume retain loaded wishes without API reads',
+    (tester) async {
+      final wishes = _Wishes();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      expect(wishes.reads, 1);
+    },
+  );
+
+  testWidgets(
+    'network loss during refresh preserves last success not late denied response',
+    (tester) async {
+      final wishes = _Wishes();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+      );
+      final pending = Completer<ListDetailLoadOutcome>();
+      wishes.pending = pending;
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+      expect(find.text('Livre'), findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      pending.complete(const ListDetailNotFound());
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      wishes.pending = null;
+      wishes.outcome = const ListDetailNotFound();
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      expect(wishes.reads, 3);
+    },
+  );
+
+  for (final signedOut in [false, true]) {
+    testWidgets(
+      'offline ${signedOut ? "sign-out" : "account switch"} clears retained recipient content',
+      (tester) async {
+        final wishes = _Wishes();
+        final auth = _Auth();
+        await _pump(
+          tester,
+          const SharedListsScreen(listId: 'list'),
+          _Sharing(),
+          auth,
+          wishes: wishes,
+        );
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SharedListsScreen)),
+        );
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsOneWidget);
+        if (signedOut) {
+          auth.clearUser();
+        } else {
+          auth.switchUser();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Édition française, grand format.'), findsNothing);
+        expect(wishes.reads, 1);
+      },
+    );
+  }
+
+  testWidgets(
+    'late recipient response cannot restore content after going offline',
+    (tester) async {
+      final wishes = _Wishes()..pending = Completer<ListDetailLoadOutcome>();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+        settle: false,
+      );
+      await tester.pump();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pump();
+      wishes.pending!.complete(ListDetailLoaded(_detail));
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+    },
+  );
+
+  testWidgets('recipient failed refresh clears formerly visible content', (
+    tester,
+  ) async {
+    final wishes = _Wishes();
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: wishes,
+    );
+    wishes.outcome = const ListDetailFailed();
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect(find.text('Livre'), findsNothing);
+    expect(
+      find.text('Could not load or change sharing. Try again.'),
+      findsOneWidget,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharedListsScreen)),
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Livre'), findsOneWidget);
+    expect(find.text('Édition française, grand format.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'account change clears shared wishes and discards former account response',
+    (tester) async {
+      final wishes = _Wishes();
+      final auth = _Auth();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        auth,
+        wishes: wishes,
+      );
+      expect(find.text('Livre'), findsOneWidget);
+      final old = Completer<ListDetailLoadOutcome>();
+      wishes.pending = old;
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+      wishes.pending = null;
+      wishes.outcome = const ListDetailNotFound();
+      auth.switchUser();
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      old.complete(ListDetailLoaded(_detail));
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      expect(
+        find.text('This list is no longer available to you.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'French sharing supports expanded text and RTL without overflow',
+    (tester) async {
+      await _pump(
+        tester,
+        const Directionality(
+          textDirection: TextDirection.rtl,
+          child: SharingScreen(listId: 'list'),
+        ),
+        _Sharing(),
+        _Auth(),
+        locale: 'fr',
+        textScale: 2,
+      );
+      expect(find.text('Marie'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final signedOut in [false, true]) {
+    testWidgets(
+      'session refresh loading clears A before ${signedOut ? "sign-out" : "B"} and discards late A response',
+      (tester) async {
+        final wishes = _Wishes();
+        final auth = _Auth();
+        await _pump(
+          tester,
+          const SharedListsScreen(listId: 'list'),
+          _Sharing(),
+          auth,
+          wishes: wishes,
+        );
+        expect(find.text('Livre'), findsOneWidget);
+        final old = Completer<ListDetailLoadOutcome>();
+        wishes.pending = old;
+        await tester.tap(find.byIcon(Icons.refresh));
+        await tester.pump();
+        final nextUser = Completer<SignedInUser?>();
+        auth.nextInitial = nextUser;
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SharedListsScreen)),
+        );
+        container.invalidate(signedInUserProvider);
+        await tester.pump();
+        expect(container.read(signedInUserProvider).isLoading, isTrue);
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Noël'), findsNothing);
+        await tester.tap(find.byIcon(Icons.refresh));
+        await tester.pump();
+        expect(wishes.reads, 2);
+        expect(auth.tokens.length, 2);
+        // Offline cannot restore A's snapshot while identity is indeterminate.
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          true,
+        );
+        await tester.pumpAndSettle();
+        expect(wishes.reads, 2);
+        wishes.pending = null;
+        wishes.outcome = const ListDetailNotFound();
+        nextUser.complete(
+          signedOut ? null : const SignedInUser(email: 'new@example.com'),
+        );
+        await tester.pumpAndSettle();
+        expect(wishes.reads, signedOut ? 2 : 3);
+        old.complete(ListDetailLoaded(_detail));
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Édition française, grand format.'), findsNothing);
+        expect(find.text('Noël'), findsNothing);
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets(
+    'initial indeterminate session does not load shared data until stable',
+    (tester) async {
+      final wishes = _Wishes();
+      final auth = _Auth()..nextInitial = Completer<SignedInUser?>();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        auth,
+        wishes: wishes,
+      );
+      expect(wishes.reads, 0);
+      expect(auth.tokens, isEmpty);
+      auth.nextInitial!.complete(
+        const SignedInUser(email: 'viewer@example.com'),
+      );
+      await tester.pumpAndSettle();
+      expect(wishes.reads, 1);
+      expect(find.text('Livre'), findsOneWidget);
+    },
+  );
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget screen,
+  _Sharing sharing,
+  _Auth auth, {
+  String locale = 'en',
+  bool offline = false,
+  _Wishes? wishes,
+  GoRouter? router,
+  List<Uri>? opened,
+  bool settle = true,
+  double textScale = 1,
+}) async {
+  addTearDown(auth.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        sharingClientProvider.overrideWithValue(sharing),
+        if (wishes != null) wishesClientProvider.overrideWithValue(wishes),
+        offlineStatusProvider.overrideWith(
+          offline ? _Offline.new : _Online.new,
+        ),
+        openLinkProvider.overrideWithValue((uri) async {
+          opened?.add(uri);
+          return true;
+        }),
+      ],
+      child: router == null
+          ? MaterialApp(
+              locale: Locale(locale),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: screen,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!,
+              ),
+            )
+          : MaterialApp.router(
+              locale: Locale(locale),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: router,
+            ),
+    ),
+  );
+  if (settle) await tester.pumpAndSettle();
+}
+
+class _Online extends OfflineStatusController {
+  @override
+  OfflineStatus build() => OfflineStatus.online;
+  void setOnline(bool online) =>
+      state = online ? OfflineStatus.online : OfflineStatus.offline;
+}
+
+class _Offline extends OfflineStatusController {
+  @override
+  OfflineStatus build() => OfflineStatus.offline;
+}
+
+class _Auth implements AuthGateway {
+  final tokens = <String>[];
+  final _changes = StreamController<SignedInUser?>.broadcast();
+  Completer<SignedInUser?>? nextInitial;
+  @override
+  Stream<SignedInUser?> signedInUser() async* {
+    yield nextInitial == null
+        ? const SignedInUser(email: 'viewer@example.com')
+        : await nextInitial!.future;
+    yield* _changes.stream;
+  }
+
+  void switchUser() =>
+      _changes.add(const SignedInUser(email: 'new@example.com'));
+  void clearUser() => _changes.add(null);
+  Future<void> dispose() => _changes.close();
+  @override
+  Future<String> freshIdToken() async {
+    final token = 'token-${tokens.length + 1}';
+    tokens.add(token);
+    return token;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Sharing implements SharingClient {
+  bool shared = false;
+  int loads = 0;
+  int version = 1;
+  List<SharedWishlist> lists = const [SharedWishlist('list', 'Noël')];
+  final changes = <(String, bool, String)>[];
+  SharingResult changeResult = SharingResult.changed;
+  Completer<SharingReply>? pendingChange;
+  @override
+  Future<SharingReply> settings(String token, String listId) async {
+    loads++;
+    return SharingReply(
+      SharingResult.loaded,
+      etag: '"v$version"',
+      targets: [
+        ShareTarget('marie', 'Marie', shared),
+        const ShareTarget('alex', 'Alex', false),
+      ],
+    );
+  }
+
+  @override
+  Future<SharingReply> sharedLists(String token) async =>
+      SharingReply(SharingResult.loaded, lists: lists);
+  @override
+  Future<SharingReply> change(
+    String token,
+    String listId,
+    String targetId,
+    String etag, {
+    required bool share,
+  }) async {
+    changes.add((targetId, share, etag));
+    if (pendingChange != null) return pendingChange!.future;
+    if (changeResult == SharingResult.changed) {
+      shared = share;
+      version++;
+    }
+    return SharingReply(changeResult);
+  }
+}
+
+final _detail = WishlistDetail(
+  id: 'list',
+  name: 'Noël',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  etag: '"v1"',
+  wishes: [
+    WishItem(
+      id: 'wish',
+      name: 'Livre',
+      notes: 'Édition française, grand format.',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      etag: '"wish"',
+      links: ['https://example.com/livre'],
+    ),
+  ],
+);
+
+class _Wishes implements WishesClient {
+  ListDetailLoadOutcome outcome = ListDetailLoaded(_detail);
+  Completer<ListDetailLoadOutcome>? pending;
+  int reads = 0;
+  final listIds = <String>[];
+  @override
+  Future<ListDetailLoadOutcome> getDetail(String token, String listId) async {
+    reads++;
+    listIds.add(listId);
+    return pending?.future ?? outcome;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
