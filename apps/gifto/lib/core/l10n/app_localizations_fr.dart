@@ -10,6 +10,35 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get reportList => 'Signaler la liste';
+
+  @override
+  String get reportPerson => 'Signaler la personne';
+
+  @override
+  String get reportReason => 'Raison du signalement';
+
+  @override
+  String get reportSubmit => 'Envoyer le signalement';
+
+  @override
+  String get reportClose => 'Fermer';
+
+  @override
+  String get reportSuccess => 'Signalement reçu pour examen. Merci.';
+
+  @override
+  String get reportFailed => 'Impossible d’envoyer ce signalement. Réessaie.';
+
+  @override
+  String get reportOffline =>
+      'Connecte-toi à Internet pour envoyer un signalement.';
+
+  @override
+  String get reportSessionChanged =>
+      'Ta session a changé. Ferme cette fenêtre et réessaie.';
+
+  @override
   String sharedListOwnerLabel(String name) {
     return 'Partagée par $name';
   }

@@ -10,6 +10,34 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get reportList => 'Report list';
+
+  @override
+  String get reportPerson => 'Report person';
+
+  @override
+  String get reportReason => 'Reason for report';
+
+  @override
+  String get reportSubmit => 'Send report';
+
+  @override
+  String get reportClose => 'Close';
+
+  @override
+  String get reportSuccess => 'Report received for review. Thank you.';
+
+  @override
+  String get reportFailed => 'Could not send this report. Please try again.';
+
+  @override
+  String get reportOffline => 'Connect to the internet to send a report.';
+
+  @override
+  String get reportSessionChanged =>
+      'Your session changed. Close this dialog and try again.';
+
+  @override
   String sharedListOwnerLabel(String name) {
     return 'Shared by $name';
   }

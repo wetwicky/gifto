@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/invitations/invitations_client.dart';
+import 'package:gifto/reports/report_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 class InvitationsScreen extends ConsumerStatefulWidget {
@@ -298,6 +299,11 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
                     Wrap(
                       spacing: 8,
                       children: [
+                        ReportButton(
+                          targetKind: 'inviter',
+                          targetId: invitation.invitationId!,
+                          label: l10n.reportPerson,
+                        ),
                         FilledButton(
                           key: Key(
                             'acceptInvitation-${invitation.invitationId}',

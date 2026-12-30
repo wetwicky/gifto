@@ -33,6 +33,7 @@ part 'api/invitations_api.dart';
 part 'api/lists_api.dart';
 part 'api/onboarding_api.dart';
 part 'api/profile_api.dart';
+part 'api/reports_api.dart';
 
 part 'model/connection.dart';
 part 'model/connection_collection.dart';
@@ -50,6 +51,7 @@ part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
 part 'model/own_reservation.dart';
 part 'model/own_reservation_collection.dart';
+part 'model/report_request.dart';
 part 'model/reservation_status.dart';
 part 'model/reservation_status_collection.dart';
 part 'model/shared_list_collection.dart';

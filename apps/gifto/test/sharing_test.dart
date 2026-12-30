@@ -7,6 +7,8 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/reports/report_button.dart';
+import 'package:gifto/reports/report_client.dart';
 import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/sharing/shared_lists_screen.dart';
 import 'package:gifto/sharing/sharing_client.dart';
@@ -19,6 +21,208 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('report client sends authenticated request and requires 201', () async {
+    var status = 201;
+    final client = ApiReportClient(
+      'https://api.example.test',
+      MockClient((request) async {
+        expect(request.url.path, '/v1/reports');
+        expect(request.headers['authorization'], 'Bearer token');
+        expect(jsonDecode(request.body), {
+          'targetKind': 'list',
+          'targetId': 'list',
+          'reason': 'Concern',
+        });
+        return http.Response('', status);
+      }),
+    );
+    expect(
+      await client.submit('token', 'list', 'list', 'Concern'),
+      ReportResult.created,
+    );
+    status = 500;
+    expect(
+      await client.submit('token', 'list', 'list', 'Concern'),
+      ReportResult.failed,
+    );
+    status = 401;
+    expect(
+      await client.submit('token', 'list', 'list', 'Concern'),
+      ReportResult.unauthorized,
+    );
+  });
+
+  testWidgets('report validates reason and acknowledges only stored reports', (
+    tester,
+  ) async {
+    final reports = _Reports()..result = ReportResult.failed;
+    await _pump(
+      tester,
+      const Scaffold(
+        body: ReportButton(
+          targetKind: 'list',
+          targetId: 'list',
+          label: 'Report list',
+        ),
+      ),
+      _Sharing(),
+      _Auth(),
+      reports: reports,
+    );
+    await tester.tap(find.text('Report list'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('submitReport')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byKey(const Key('reportReason')), '   ');
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('submitReport')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(
+      find.byKey(const Key('reportReason')),
+      '  Concern  ',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('submitReport')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not send this report. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Report received for review. Thank you.'), findsNothing);
+    expect(reports.reason, 'Concern');
+    reports.result = ReportResult.created;
+    await tester.tap(find.byKey(const Key('submitReport')));
+    await tester.pumpAndSettle();
+    expect(find.text('Report received for review. Thank you.'), findsOneWidget);
+    expect(reports.calls, 2);
+  });
+
+  testWidgets(
+    'offline disables reporting and a changed session ignores late success',
+    (tester) async {
+      final reports = _Reports()..pending = Completer<ReportResult>();
+      final auth = _Auth();
+      await _pump(
+        tester,
+        const Scaffold(
+          body: ReportButton(
+            targetKind: 'list',
+            targetId: 'list',
+            label: 'Report list',
+          ),
+        ),
+        _Sharing(),
+        auth,
+        reports: reports,
+      );
+      await tester.tap(find.text('Report list'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('reportReason')), 'Concern');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('submitReport')));
+      await tester.pump();
+      expect(reports.calls, 1);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('submitReport')))
+            .onPressed,
+        isNull,
+      );
+      auth.switchUser();
+      await tester.pumpAndSettle();
+      reports.pending!.complete(ReportResult.created);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Your session changed. Close this dialog and try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Report received for review. Thank you.'), findsNothing);
+    },
+  );
+
+  testWidgets('French report action is disabled offline on a narrow screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pump(
+      tester,
+      const Scaffold(
+        body: ReportButton(
+          targetKind: 'list',
+          targetId: 'list',
+          label: 'Signaler la liste',
+        ),
+      ),
+      _Sharing(),
+      _Auth(),
+      locale: 'fr',
+      offline: true,
+    );
+    expect(
+      tester.widget<TextButton>(find.byType(TextButton)).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets(
+    'French report dialog remains usable offline on a narrow screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pump(
+        tester,
+        const Scaffold(
+          body: ReportButton(
+            targetKind: 'list',
+            targetId: 'list',
+            label: 'Signaler la liste',
+          ),
+        ),
+        _Sharing(),
+        _Auth(),
+        locale: 'fr',
+        textScale: 1.3,
+        reports: _Reports(),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReportButton)),
+      );
+      await tester.tap(find.text('Signaler la liste'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('reportReason')),
+        'Contenu abusif',
+      );
+      await tester.pump();
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Connecte-toi à Internet pour envoyer un signalement.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('submitReport')))
+            .onPressed,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   test(
     'reservation status client decodes the authenticated recipient view',
     () async {
@@ -1145,6 +1349,7 @@ Future<void> _pump(
   bool offline = false,
   _Wishes? wishes,
   _Reservations? reservations,
+  _Reports? reports,
   GoRouter? router,
   List<Uri>? opened,
   bool settle = true,
@@ -1156,6 +1361,7 @@ Future<void> _pump(
       overrides: [
         authGatewayProvider.overrideWithValue(auth),
         sharingClientProvider.overrideWithValue(sharing),
+        if (reports != null) reportClientProvider.overrideWithValue(reports),
         if (wishes != null) wishesClientProvider.overrideWithValue(wishes),
         reservationClientProvider.overrideWithValue(
           reservations ?? _Reservations(),
@@ -1202,6 +1408,25 @@ class _Online extends OfflineStatusController {
   OfflineStatus build() => OfflineStatus.online;
   void setOnline(bool online) =>
       state = online ? OfflineStatus.online : OfflineStatus.offline;
+}
+
+class _Reports implements ReportClient {
+  ReportResult result = ReportResult.created;
+  Completer<ReportResult>? pending;
+  int calls = 0;
+  String? reason;
+  @override
+  Future<ReportResult> submit(
+    String token,
+    String targetKind,
+    String targetId,
+    String reason,
+  ) async {
+    calls++;
+    this.reason = reason;
+    if (pending != null) return pending!.future;
+    return result;
+  }
 }
 
 class _Reservations implements ReservationClient {

@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_routes.dart';
+import 'package:gifto/reports/report_button.dart';
 import 'package:gifto/sharing/sharing_client.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:go_router/go_router.dart';
@@ -163,20 +164,30 @@ class _SharingScreenState extends ConsumerState<SharingScreen> {
                 child: Text(l10n.sharingNoConnections),
               ),
             for (final target in reply.targets)
-              SwitchListTile(
-                key: Key('share:${target.id}'),
-                title: Text(
-                  target.displayName?.trim().isNotEmpty == true
-                      ? target.displayName!
-                      : l10n.sharingUnnamed,
-                ),
-                subtitle: Text(
-                  target.shared ? l10n.sharingAllowed : l10n.sharingPrivate,
-                ),
-                value: target.shared,
-                onChanged: offline || _busy
-                    ? null
-                    : (value) => _change(target, value),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    key: Key('share:${target.id}'),
+                    title: Text(
+                      target.displayName?.trim().isNotEmpty == true
+                          ? target.displayName!
+                          : l10n.sharingUnnamed,
+                    ),
+                    subtitle: Text(
+                      target.shared ? l10n.sharingAllowed : l10n.sharingPrivate,
+                    ),
+                    value: target.shared,
+                    onChanged: offline || _busy
+                        ? null
+                        : (value) => _change(target, value),
+                  ),
+                  ReportButton(
+                    targetKind: 'connection',
+                    targetId: target.id,
+                    label: l10n.reportPerson,
+                  ),
+                ],
               ),
           ] else if (!_busy && !offline) ...[
             Padding(

@@ -21,10 +21,11 @@ public sealed class SharingEndpointTests : IDisposable
     private readonly SharingListStore _lists = new();
     private readonly SharingWishStore _wishes = new();
     private readonly SharingReservationStore _reservations = new();
+    private readonly SharingReportStore _reports = new();
     private readonly Factory _factory;
     private readonly TestClock _clock = new();
 
-    public SharingEndpointTests() => _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _clock);
+    public SharingEndpointTests() => _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _reports, _clock);
     public void Dispose() => _factory.Dispose();
     private static string Id(string uid) => UserIds.ForAuthUid(uid);
     private HttpClient Client(string uid, bool verified = true, string? email = null)
@@ -69,6 +70,72 @@ public sealed class SharingEndpointTests : IDisposable
             $"/v1/lists/{list.Id}/sharing/{Id(target)}");
         if (etag is not null) request.Headers.TryAddWithoutValidation("If-Match", etag);
         return client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task ReportsRecordOnlyVisibleTargetsAndAcknowledgeAfterWrite()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        async Task<HttpResponseMessage> Report(HttpClient client, string kind, string target, string reason = "  concerning content  ") =>
+            await client.PostAsJsonAsync("/v1/reports", new { targetKind = kind, targetId = target, reason });
+
+        Assert.Equal(HttpStatusCode.Created, (await Report(marie, "list", list.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Report(marie, "listOwner", list.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Report(owner, "connection", Id("marie"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report(outsider, "list", list.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report(owner, "list", list.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report(owner, "listOwner", list.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report(outsider, "connection", Id("marie"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Report(marie, "list", list.Id, "   ")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Report(marie, "list", list.Id, new string('x', 501))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Report(marie, "unknown", list.Id)).StatusCode);
+        Assert.Equal(3, _reports.Items.Count);
+        Assert.Equal(("list", list.Id), (_reports.Items[0].SubjectType, _reports.Items[0].SubjectId));
+        Assert.Equal(("user", Id("owner")), (_reports.Items[1].SubjectType, _reports.Items[1].SubjectId));
+        Assert.Equal(("user", Id("marie")), (_reports.Items[2].SubjectType, _reports.Items[2].SubjectId));
+        Assert.All(_reports.Items, r =>
+        {
+            Assert.Equal("pending", r.Status);
+            Assert.Equal("concerning content", r.Reason);
+        });
+        await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)));
+        Assert.Equal(HttpStatusCode.NotFound, (await Report(marie, "listOwner", list.Id)).StatusCode);
+        Assert.Equal(3, _reports.Items.Count);
+    }
+
+    [Fact]
+    public async Task ReportsCanIdentifyOnlyMyCurrentInboundInviter()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var outsider = Client("outsider");
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" })).StatusCode);
+        var invitation = Assert.Single((await Json(marie, "/v1/invitations")).GetProperty("items").EnumerateArray());
+        var id = invitation.GetProperty("invitationId").GetString();
+        var body = new { targetKind = "inviter", targetId = id, reason = "Unwanted contact" };
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsJsonAsync("/v1/reports", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/reports", body)).StatusCode);
+        Assert.Equal(Id("owner"), Assert.Single(_reports.Items).SubjectId);
+    }
+
+    [Fact]
+    public async Task ReportWriteFailureDoesNotReturnConfirmation()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        _reports.Fail = true;
+        var response = await marie.PostAsJsonAsync("/v1/reports",
+            new { targetKind = "list", targetId = list.Id, reason = "Concerning" });
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Empty(_reports.Items);
     }
 
     [Fact]
@@ -489,7 +556,7 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     private sealed class Factory(InMemoryUserStore users, InMemoryRelationshipStore relationships,
-        SharingListStore lists, SharingWishStore wishes, SharingReservationStore reservations, TimeProvider clock) : WebApplicationFactory<Program>
+        SharingListStore lists, SharingWishStore wishes, SharingReservationStore reservations, SharingReportStore reports, TimeProvider clock) : WebApplicationFactory<Program>
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
@@ -510,8 +577,21 @@ public sealed class SharingEndpointTests : IDisposable
             services.Replace(ServiceDescriptor.Singleton<IListStore>(lists));
             services.Replace(ServiceDescriptor.Singleton<IWishStore>(wishes));
             services.Replace(ServiceDescriptor.Singleton<IReservationStore>(reservations));
+            services.Replace(ServiceDescriptor.Singleton<IReportStore>(reports));
             services.Replace(ServiceDescriptor.Singleton(clock));
         });
+    }
+
+    private sealed class SharingReportStore : IReportStore
+    {
+        public List<ReportDocument> Items { get; } = [];
+        public bool Fail { get; set; }
+        public Task CreateAsync(ReportDocument report, CancellationToken cancellationToken)
+        {
+            if (Fail) throw new InvalidOperationException("Report storage unavailable.");
+            Items.Add(report);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class SharingListStore : IListStore
