@@ -46,6 +46,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
             new() { Name = "lists", Description = "Wishlists of the signed-in person" },
             new() { Name = "invitations", Description = "Connection invitations" },
             new() { Name = "reports", Description = "Abuse reports" },
+            new() { Name = "purchases", Description = "Shared purchases" },
         };
 
         document.Components ??= new OpenApiComponents();
