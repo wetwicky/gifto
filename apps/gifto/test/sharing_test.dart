@@ -290,7 +290,7 @@ void main() {
   );
 
   testWidgets(
-    'recipient offline transition evicts content and reconnect rechecks revocation',
+    'recipient reads loaded wishes offline and reconnect rechecks revocation',
     (tester) async {
       final wishes = _Wishes();
       await _pump(
@@ -307,10 +307,30 @@ void main() {
         false,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Livre'), findsNothing);
+      expect(find.text('Livre'), findsOneWidget);
+      expect(find.text('Édition française, grand format.'), findsOneWidget);
+      expect(find.text('https://example.com/livre'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.widgetWithText(TextButton, 'https://example.com/livre'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.refresh))
+            .onPressed,
+        isNull,
+      );
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(wishes.reads, 1);
       expect(
         find.text(
-          'Connect to the internet to check access and see shared wishes.',
+          'Offline: already-loaded shared wishes are read-only. Reconnect to check access.',
         ),
         findsOneWidget,
       );
@@ -320,9 +340,121 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Livre'), findsNothing);
+      expect(
+        find.text('This list is no longer available to you.'),
+        findsOneWidget,
+      );
       expect(wishes.reads, 2);
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
     },
   );
+
+  testWidgets(
+    'offline background and resume retain loaded wishes without API reads',
+    (tester) async {
+      final wishes = _Wishes();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      expect(wishes.reads, 1);
+    },
+  );
+
+  testWidgets(
+    'network loss during refresh preserves last success not late denied response',
+    (tester) async {
+      final wishes = _Wishes();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: wishes,
+      );
+      final pending = Completer<ListDetailLoadOutcome>();
+      wishes.pending = pending;
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+      expect(find.text('Livre'), findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      pending.complete(const ListDetailNotFound());
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsOneWidget);
+      wishes.pending = null;
+      wishes.outcome = const ListDetailNotFound();
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Livre'), findsNothing);
+      expect(wishes.reads, 3);
+    },
+  );
+
+  for (final signedOut in [false, true]) {
+    testWidgets(
+      'offline ${signedOut ? "sign-out" : "account switch"} clears retained recipient content',
+      (tester) async {
+        final wishes = _Wishes();
+        final auth = _Auth();
+        await _pump(
+          tester,
+          const SharedListsScreen(listId: 'list'),
+          _Sharing(),
+          auth,
+          wishes: wishes,
+        );
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SharedListsScreen)),
+        );
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsOneWidget);
+        if (signedOut) {
+          auth.clearUser();
+        } else {
+          auth.switchUser();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Édition française, grand format.'), findsNothing);
+        expect(wishes.reads, 1);
+      },
+    );
+  }
 
   testWidgets(
     'late recipient response cannot restore content after going offline',
@@ -369,6 +501,15 @@ void main() {
       find.text('Could not load or change sharing. Try again.'),
       findsOneWidget,
     );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharedListsScreen)),
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Livre'), findsOneWidget);
+    expect(find.text('Édition française, grand format.'), findsOneWidget);
   });
 
   testWidgets(
@@ -503,6 +644,7 @@ class _Auth implements AuthGateway {
 
   void switchUser() =>
       _changes.add(const SignedInUser(email: 'new@example.com'));
+  void clearUser() => _changes.add(null);
   Future<void> dispose() => _changes.close();
   @override
   Future<String> freshIdToken() async {

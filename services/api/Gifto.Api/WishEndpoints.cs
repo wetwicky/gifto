@@ -111,7 +111,7 @@ internal static class WishEndpoints
             .ToList();
 
         var projected = ordered.Select(Project).ToList();
-        if (!await sharing.FenceAsync(owned, cancellationToken))
+        if (owned.List.OwnerId != caller.UserId && !await sharing.FenceAsync(owned, cancellationToken))
         {
             return ListNotFound();
         }

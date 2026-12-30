@@ -12,7 +12,7 @@ import 'package:gifto/wishes/wishes_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Recipient reads are deliberately not cached: offline/reload hides old grants.
+/// Already-loaded recipient content stays read-only in memory while offline.
 class SharedListsScreen extends ConsumerStatefulWidget {
   const SharedListsScreen({this.listId, super.key});
   final String? listId;
@@ -23,6 +23,8 @@ class SharedListsScreen extends ConsumerStatefulWidget {
 class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
   SharingReply? _reply;
   WishlistDetail? _detail;
+  SharingReply? _lastLoadedReply;
+  WishlistDetail? _lastLoadedDetail;
   bool _busy = false;
   int _generation = 0;
   late final AppLifecycleListener _lifecycle;
@@ -41,11 +43,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
         _clear();
       }
     });
-    _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(_load()),
-      onHide: _clear,
-      onPause: _clear,
-    );
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_load()));
     unawaited(_load());
   }
 
@@ -62,20 +60,19 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     setState(() {
       _reply = null;
       _detail = null;
+      _lastLoadedReply = null;
+      _lastLoadedDetail = null;
       _busy = false;
     });
   }
 
   Future<void> _load() async {
     if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
-      _clear();
       return;
     }
     final generation = ++_generation;
     setState(() {
       _busy = true;
-      _reply = null;
-      _detail = null;
     });
     SharingReply reply;
     WishlistDetail? detail;
@@ -104,6 +101,14 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       _busy = false;
       _reply = reply;
       _detail = detail;
+      if (reply.result == SharingResult.loaded) {
+        _lastLoadedReply = reply;
+        _lastLoadedDetail = detail;
+      } else if (reply.result != SharingResult.failed) {
+        // A definite online refusal invalidates the offline snapshot too.
+        _lastLoadedReply = null;
+        _lastLoadedDetail = null;
+      }
     });
     if (reply.result == SharingResult.unauthorized) {
       await signOut(ref);
@@ -137,7 +142,13 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
     ref.listen(offlineStatusProvider, (_, next) {
       if (next == OfflineStatus.offline) {
-        _clear();
+        // Retain only previously delivered content, not an in-flight response.
+        ++_generation;
+        setState(() {
+          _busy = false;
+          _reply = _lastLoadedReply;
+          _detail = _lastLoadedDetail;
+        });
       } else if (next == OfflineStatus.online) {
         unawaited(_load());
       }
@@ -154,89 +165,109 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
           ),
         ],
       ),
-      body: _busy
-          ? const Center(child: CircularProgressIndicator())
-          : offline
-          ? Center(child: Text(l10n.sharedListsOffline))
-          : _reply?.result != SharingResult.loaded
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _reply?.result == SharingResult.gone
-                        ? l10n.sharingGone
-                        : _reply?.result == SharingResult.verifyEmail
-                        ? l10n.sharingVerify
-                        : l10n.sharingFailed,
-                  ),
-                  TextButton(onPressed: _load, child: Text(l10n.retryAction)),
-                  if (_reply?.result == SharingResult.verifyEmail)
-                    TextButton(
-                      onPressed: () => context.push(AppRoutes.invitations),
-                      child: Text(l10n.invitationsTooltip),
-                    ),
-                ],
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: detail == null
-                    ? [
-                        if (_reply!.lists.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(l10n.sharedListsEmpty),
-                          ),
-                        for (final list in _reply!.lists)
-                          ListTile(
-                            key: Key('shared:${list.id}'),
-                            title: Text(list.name),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () async {
-                              await context.push(
-                                AppRoutes.sharedListPath(list.id),
-                              );
-                              if (mounted) await _load();
-                            },
-                          ),
-                      ]
-                    : [
-                        if (detail.wishes.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(l10n.wishesEmpty),
-                          ),
-                        for (final wish in detail.wishes)
-                          Padding(
-                            key: Key('sharedWish:${wish.id}'),
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    wish.name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                ),
-                                if (wish.notes != null) Text(wish.notes!),
-                                for (final link in wish.links)
-                                  TextButton(
-                                    onPressed: () => _open(link),
-                                    child: Text(link),
-                                  ),
-                              ],
-                            ),
+      body: Column(
+        children: [
+          if (offline)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.sharedListsOffline),
+            ),
+          Expanded(
+            child: _busy
+                ? const Center(child: CircularProgressIndicator())
+                : offline && _reply?.result != SharingResult.loaded
+                ? const SizedBox.shrink()
+                : _reply?.result != SharingResult.loaded
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _reply?.result == SharingResult.gone
+                              ? l10n.sharingGone
+                              : _reply?.result == SharingResult.verifyEmail
+                              ? l10n.sharingVerify
+                              : l10n.sharingFailed,
+                        ),
+                        TextButton(
+                          onPressed: _load,
+                          child: Text(l10n.retryAction),
+                        ),
+                        if (_reply?.result == SharingResult.verifyEmail)
+                          TextButton(
+                            onPressed: () =>
+                                context.push(AppRoutes.invitations),
+                            child: Text(l10n.invitationsTooltip),
                           ),
                       ],
-              ),
-            ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: detail == null
+                          ? [
+                              if (_reply!.lists.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(l10n.sharedListsEmpty),
+                                ),
+                              for (final list in _reply!.lists)
+                                ListTile(
+                                  key: Key('shared:${list.id}'),
+                                  title: Text(list.name),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: offline
+                                      ? null
+                                      : () async {
+                                          await context.push(
+                                            AppRoutes.sharedListPath(list.id),
+                                          );
+                                          if (mounted) await _load();
+                                        },
+                                ),
+                            ]
+                          : [
+                              if (detail.wishes.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(l10n.wishesEmpty),
+                                ),
+                              for (final wish in detail.wishes)
+                                Padding(
+                                  key: Key('sharedWish:${wish.id}'),
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Semantics(
+                                        header: true,
+                                        child: Text(
+                                          wish.name,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                      ),
+                                      if (wish.notes != null) Text(wish.notes!),
+                                      for (final link in wish.links)
+                                        TextButton(
+                                          onPressed: offline
+                                              ? null
+                                              : () => _open(link),
+                                          child: Text(link),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

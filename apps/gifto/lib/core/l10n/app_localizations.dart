@@ -188,10 +188,10 @@ abstract class AppLocalizations {
   /// **'No lists are currently shared with you.'**
   String get sharedListsEmpty;
 
-  /// Recipient content not cached offline after revocation
+  /// In-memory recipient content stays readable offline; access is rechecked online
   ///
   /// In en, this message translates to:
-  /// **'Connect to the internet to check access and see shared wishes.'**
+  /// **'Offline: already-loaded shared wishes are read-only. Reconnect to check access.'**
   String get sharedListsOffline;
 
   /// Connection invitations screen

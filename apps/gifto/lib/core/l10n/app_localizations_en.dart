@@ -60,7 +60,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedListsOffline =>
-      'Connect to the internet to check access and see shared wishes.';
+      'Offline: already-loaded shared wishes are read-only. Reconnect to check access.';
 
   @override
   String get invitationsTitle => 'Connections';

@@ -63,7 +63,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sharedListsOffline =>
-      'Connecte-toi à Internet pour vérifier l’accès et voir les souhaits partagés.';
+      'Hors ligne : les souhaits partagés déjà chargés sont en lecture seule. Reconnecte-toi pour vérifier l’accès.';
 
   @override
   String get invitationsTitle => 'Relations';

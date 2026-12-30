@@ -206,11 +206,47 @@ public sealed class SharingEndpointTests : IDisposable
         await Connect(owner, marie, "marie");
         var list = List();
         await Change(owner, list, "marie", true, ETag(list));
+        var replacements = _lists.ReplaceCalls;
         _wishes.BeforeRead = () => _lists.Seed(_lists.Document(list.Id) with { Grants = [], UpdatedAt = _clock.Now.AddSeconds(1) });
         Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Equal(replacements + 1, _lists.ReplaceCalls);
         _lists.StaleCandidate = list with { Grants = [Id("marie")] };
         Assert.Empty((await Json(marie, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
         Assert.Empty(_lists.Document(list.Id).Grants);
+    }
+
+    [Fact]
+    public async Task OwnerDetailReadsDoNotReplaceListOrChangeCosmosETagEvenWhenReplacementsWouldFail()
+    {
+        using var owner = Client("owner");
+        var list = List();
+        var before = await _lists.FindAsync(list.Id, default);
+        _lists.RejectReplace = true;
+        for (var i = 0; i < 2; i++)
+        {
+            var response = await owner.GetAsync($"/v1/lists/{list.Id}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            using var detail = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal("Livre", Assert.Single(detail.RootElement.GetProperty("wishes").EnumerateArray()).GetProperty("name").GetString());
+        }
+        Assert.Equal(0, _lists.ReplaceCalls);
+        Assert.Equal(before!.ETag, (await _lists.FindAsync(list.Id, default))!.ETag);
+    }
+
+    [Fact]
+    public async Task SuccessfulRecipientDetailStillPerformsConditionalListReplacement()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var replacements = _lists.ReplaceCalls;
+        var before = await _lists.FindAsync(list.Id, default);
+        Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        Assert.Equal(replacements + 1, _lists.ReplaceCalls);
+        Assert.NotEqual(before!.ETag, (await _lists.FindAsync(list.Id, default))!.ETag);
     }
 
     [Fact]
@@ -272,6 +308,8 @@ public sealed class SharingEndpointTests : IDisposable
         private readonly object _gate = new();
         private readonly Dictionary<string, StoredList> _data = new();
         private long _version;
+        public int ReplaceCalls { get; private set; }
+        public bool RejectReplace { get; set; }
         public ListDocument? StaleCandidate { get; set; }
         public void Seed(ListDocument list) { lock (_gate) _data[list.Id] = new(list, $"\"v{++_version}\""); }
         public ListDocument Document(string id) { lock (_gate) return _data[id].List; }
@@ -288,6 +326,8 @@ public sealed class SharingEndpointTests : IDisposable
         {
             lock (_gate)
             {
+                ReplaceCalls++;
+                if (RejectReplace) return Task.FromResult(new ListReplaceOutcome(null, false));
                 if (!_data.TryGetValue(list.Id, out var current)) return Task.FromResult(new ListReplaceOutcome(null, true));
                 if (current.ETag != etag) return Task.FromResult(new ListReplaceOutcome(null, false));
                 Seed(list);

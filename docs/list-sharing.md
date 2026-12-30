@@ -1,9 +1,5 @@
 # Selective wishlist sharing (#12)
 
-Built on draft #64 at `4064db1992759850c7a41c4a66efa27b678312c8`,
-whose live parent is #63 in native stack 65. This checkout does not change
-the stack or publish a PR.
-
 ## Owner and recipient journeys
 
 Open an owned list, choose **Share this list**, and enable only the connections
@@ -18,11 +14,9 @@ Opening one displays complete wish names, notes and clickable HTTP(S) links,
 with no owner editing actions or reservation information. There is no public
 directory, profile lookup, or discovery of an owner's unshared lists.
 
-**#16's acceptance criteria are fully covered by this recipient journey:**
-a connected recipient can discover and open the shared Noël list and see names,
-notes and links, without seeing unshared lists. This is necessary recipient UX
-for #12, not a separate issue mutation or a claim about reservations (#19).
-Connection removal (#13) is not implemented.
+This recipient journey covers #16: a connected recipient can open the shared
+Noël list and see names, notes and links, without discovering unshared lists.
+Connection removal (#13) and reservations (#19) remain separate features.
 
 ## API and storage
 
@@ -67,29 +61,40 @@ discovery, settings and detail responses use `Cache-Control: no-store`.
 
 ## Revocation and lifecycle boundaries
 
-After fetching wishes, a conditional no-op replacement of the list fences the
-read against a concurrent grant change or hide-first deletion. If revocation
-wins before this fence, no wish payload is returned. Discovery uses the same
+After fetching wishes for a shared recipient, a conditional no-op replacement
+of the list fences the read against a concurrent grant change or hide-first
+deletion. If revocation wins before this fence, no wish payload is returned. Discovery uses the same
 fence; stale query grants cannot resurrect access. These fences consume write
 RUs and can cause safe transient 404/412 responses under contention. Discovery
 queries can temporarily omit newly granted lists under Cosmos consistency.
+Owner detail GETs retain their preexisting read-only store behavior: they do
+not conditionally replace the list or mutate its Cosmos ETag.
 
 A revocation cannot erase content already delivered, screenshots, or an
 in-flight response whose fence completed before revocation. The recipient UI
-rechecks on refresh, navigation return, app resume and reconnect; it clears old
-content before refreshing and on failure/404, offline, backgrounding, and account
-change. Late responses from a former account/offline generation are discarded.
-Recipient wishes are not persisted or retained as an offline cache. Existing
-owner offline read-only caching is unchanged. There is no live push revocation
-or notification system; an already visible online screen can remain visible
+rechecks on refresh, navigation return, app resume and reconnect. Already-open
+shared content remains readable in memory while offline, including when the
+app is backgrounded but remains alive (#40). The offline message is visible,
+refresh/navigation/link actions are disabled, and no editing or reservation
+actions are offered. There is no persistent offline storage.
+
+An online recheck hides content while pending or failed. A definite refusal
+clears both displayed content and the offline snapshot. A failed request retains
+the last successful snapshot in memory, so later offline detection still permits
+reading it. If the network becomes unavailable during a recheck, only the last
+successfully loaded content remains readable; late responses are discarded. Account changes,
+sign-out and unreadable sessions clear all retained recipient content. Reconnect
+forces revalidation, so revoked access clears previously loaded wishes.
+Revocation cannot retract content already delivered to an offline device.
+Existing owner offline read-only caching is unchanged. There is no live push
+revocation or notification system; an already visible online screen can remain visible
 until its next recheck.
 
 Profiles, relationships and lists are in different containers. Active-profile
 and connection checks are point-in-time, not atomic with a list grant/read.
 Account deletion (#7), identity reassignment/provider linking and future
 connection removal (#13) must coordinate lifecycle and cleanup before public
-release. This work does not introduce an identity or authorization bypass to
-pretend those stories exist. Removal followed by reconnect must define whether
+release. Removal followed by reconnect must define whether
 old grants are cleared; this feature does not promise automatic cleanup.
 
 Reservations (#19) have no creation API yet. Revocation therefore does not
@@ -97,26 +102,3 @@ implement reservation cancellation. Future reservation writes must use the
 list's current access snapshot and an atomic list-partition operation/fence
 against revocation and deletion; a pre-read connection/grant check alone is
 insufficient. This change neither reads nor discloses reservation documents.
-
-## Verification and rollback
-
-Focused API tests cover owner, Marie-only, Alex-connected-but-ungranted,
-unconnected, revoked, unverified and misbound identities; owner-only mutations;
-duplicate and competing grants; stale discovery; revocation during wish reads;
-orphan revocation; and deleting lists. Cosmos integration tests cover scoped
-grant/connection queries and cross-instance conditional revocation fences.
-UI/client tests cover selective grant/revoke, localization, labelled switches,
-expanded/RTL layout, conflict handling, duplicate suppression, discovery and
-detail links, failed/offline refresh and stale account responses.
-
-Local Cosmos is unavailable at `localhost:8081`; CI provisions the emulator.
-The full local feasible API command excludes `Cosmos*` and
-`OnboardingEndpointTests` (the latter also use the emulator). No tests are
-disabled or weakened. NuGet restore reports NU1900 because the environment's
-vulnerability-data feed is unreachable; dependency manifests/locks are unchanged.
-
-Rollback is a revert of the dedicated commit, without changing parent #64.
-Existing owner-only code will ignore stored grants and hide recipient access.
-Before re-enabling a later sharing build, explicitly decide whether to clear
-those grants; reverting code does not erase delivered content or persisted
-sharing intent. No deploy, merge, push, issue mutation or stack update was done.
