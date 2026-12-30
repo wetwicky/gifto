@@ -62,10 +62,14 @@ class MeProfileController extends AsyncNotifier<MeState> {
     final auth = ref.read(authGatewayProvider);
     final MeLoadOutcome outcome;
     try {
-      outcome = await ref.read(meClientProvider).get(await auth.freshIdToken());
+      final token = await auth.freshIdToken();
+      if (!ref.mounted) return const MeUnavailable();
+      outcome = await ref.read(meClientProvider).get(token);
     } on Object {
+      if (!ref.mounted) return const MeUnavailable();
       return _unavailable();
     }
+    if (!ref.mounted) return const MeUnavailable();
     switch (outcome) {
       case MeLoaded(:final profile):
         _sentToFinishSignUp = false;
@@ -85,7 +89,8 @@ class MeProfileController extends AsyncNotifier<MeState> {
 
   Future<void> reload() async {
     state = const AsyncLoading();
-    state = AsyncData(await _load());
+    final loaded = await _load();
+    if (ref.mounted) state = AsyncData(loaded);
   }
 
   /// Keeps the profile returned by a successful save.

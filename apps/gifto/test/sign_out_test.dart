@@ -93,6 +93,35 @@ void main() {
       expect(container(tester).read(_loaded), isNull);
     });
 
+    for (final next in [
+      const SignedInUser(email: 'other@example.com'),
+      SignedInUser(email: _email),
+      const SignedInUser(email: null),
+      null,
+    ]) {
+      testWidgets(
+        'external account change to ${next?.email} clears session data',
+        (tester) async {
+          await pumpApp(tester);
+          container(tester).read(_loaded.notifier).keep("Marie's lists");
+          auth.switchUser(next);
+          await tester.pumpAndSettle();
+          expect(container(tester).read(_loaded), isNull);
+        },
+      );
+    }
+
+    testWidgets('signing in preserves the current sign-up session', (
+      tester,
+    ) async {
+      auth = _FakeAuthGateway(null);
+      await pumpApp(tester);
+      container(tester).read(_loaded.notifier).keep('sign-up draft');
+      auth.switchUser(const SignedInUser(email: _email));
+      await tester.pumpAndSettle();
+      expect(container(tester).read(_loaded), 'sign-up draft');
+    });
+
     testWidgets('signing out opens the start screen, even when the app was '
         'opened on another page', (tester) async {
       tester.platformDispatcher.defaultRouteNameTestValue = '/sign-up/age';
@@ -139,6 +168,11 @@ class _FakeAuthGateway implements AuthGateway {
   SignedInUser? _user;
   final _changes = StreamController<SignedInUser?>.broadcast();
   var signOuts = 0;
+
+  void switchUser(SignedInUser? user) {
+    _user = user;
+    _changes.add(user);
+  }
 
   @override
   Stream<SignedInUser?> signedInUser() async* {

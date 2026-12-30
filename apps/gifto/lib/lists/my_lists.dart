@@ -55,15 +55,20 @@ class MyListsController extends AsyncNotifier<ListsState> {
       : const ListsUnavailable();
 
   Future<ListsState> _load() async {
+    if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return _unavailable();
+    }
     final auth = ref.read(authGatewayProvider);
     final ListsLoadOutcome outcome;
     try {
-      outcome = await ref
-          .read(listsClientProvider)
-          .list(await auth.freshIdToken());
+      final token = await auth.freshIdToken();
+      if (!ref.mounted) return const ListsUnavailable();
+      outcome = await ref.read(listsClientProvider).list(token);
     } on Object {
+      if (!ref.mounted) return const ListsUnavailable();
       return _unavailable();
     }
+    if (!ref.mounted) return const ListsUnavailable();
     return switch (outcome) {
       ListsLoaded(:final lists) => _lastReady = ListsReady(
         List.unmodifiable(lists),
@@ -81,13 +86,14 @@ class MyListsController extends AsyncNotifier<ListsState> {
 
   Future<void> reload() async {
     state = const AsyncLoading();
-    state = AsyncData(await _load());
+    final loaded = await _load();
+    if (ref.mounted) state = AsyncData(loaded);
   }
 
   /// Reloads and returns the fresh state, for a screen that reacts to it.
   Future<ListsState> refreshed() async {
     final loaded = await _load();
-    state = AsyncData(loaded);
+    if (ref.mounted) state = AsyncData(loaded);
     return loaded;
   }
 

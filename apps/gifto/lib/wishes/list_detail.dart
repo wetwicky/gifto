@@ -67,15 +67,20 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
       : const ListDetailUnavailable();
 
   Future<ListDetailState> _load() async {
+    if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return _unavailable();
+    }
     final auth = ref.read(authGatewayProvider);
     final ListDetailLoadOutcome outcome;
     try {
-      outcome = await ref
-          .read(wishesClientProvider)
-          .getDetail(await auth.freshIdToken(), listId);
+      final token = await auth.freshIdToken();
+      if (!ref.mounted) return const ListDetailUnavailable();
+      outcome = await ref.read(wishesClientProvider).getDetail(token, listId);
     } on Object {
+      if (!ref.mounted) return const ListDetailUnavailable();
       return _unavailable();
     }
+    if (!ref.mounted) return const ListDetailUnavailable();
     return switch (outcome) {
       ListDetailLoaded(:final detail) => _remember(detail),
       ListDetailNotFound() => _evict(),
@@ -113,12 +118,13 @@ class ListDetailController extends AsyncNotifier<ListDetailState> {
 
   Future<void> reload() async {
     state = const AsyncLoading();
-    state = AsyncData(await _load());
+    final loaded = await _load();
+    if (ref.mounted) state = AsyncData(loaded);
   }
 
   Future<ListDetailState> refreshed() async {
     final loaded = await _load();
-    state = AsyncData(loaded);
+    if (ref.mounted) state = AsyncData(loaded);
     return loaded;
   }
 
