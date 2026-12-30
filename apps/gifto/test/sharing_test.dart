@@ -96,6 +96,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(reservations.calls, 1);
     expect(find.text('Reserved by you'), findsOneWidget);
+    expect(find.text('Refresh to manage this reservation.'), findsOneWidget);
+    expect(find.byKey(const Key('cancel:wish')), findsNothing);
     expect(
       find.text('Wish reserved. The list owner cannot see your reservation.'),
       findsOneWidget,
