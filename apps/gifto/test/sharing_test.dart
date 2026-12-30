@@ -293,7 +293,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('The list owner will not see it'),
+      find.text('Choose what the list owner can see about your reservation.'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('confirmReservation')));
@@ -302,11 +302,96 @@ void main() {
     expect(find.text('Reserved by you'), findsOneWidget);
     expect(find.text('Refresh to manage this reservation.'), findsOneWidget);
     expect(find.byKey(const Key('cancel:wish')), findsNothing);
-    expect(
-      find.text('Wish reserved. The list owner cannot see your reservation.'),
-      findsOneWidget,
-    );
+    expect(find.text('Wish reserved.'), findsOneWidget);
     expect(button, findsNothing);
+  });
+
+  testWidgets(
+    'reserver chooses visibility when creating and changing a reservation',
+    (tester) async {
+      final reservations = _Reservations();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: _Wishes(),
+        reservations: reservations,
+      );
+      await tester.tap(find.byKey(const Key('reserve:wish')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reserved, with my name'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('confirmReservation')));
+      await tester.pumpAndSettle();
+      expect(reservations.createdVisibility, 'full');
+      reservations.items = [
+        const SharedReservation('wish', null, true, 'version', 'full'),
+      ];
+      await tester.tap(find.byTooltip('Try again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('visibility:wish')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reserved, without my name'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('confirmVisibility')));
+      await tester.pumpAndSettle();
+      expect(reservations.changedVisibility, 'anonymous');
+    },
+  );
+
+  testWidgets('reserver can change visibility after access is revoked', (
+    tester,
+  ) async {
+    final reservations = _Reservations()
+      ..own = [
+        OwnReservation(
+          'revoked',
+          'wish',
+          DateTime.utc(2026),
+          'version',
+          'full',
+        ),
+      ];
+    final sharing = _Sharing()..lists = [];
+    await _pump(
+      tester,
+      const SharedListsScreen(),
+      sharing,
+      _Auth(),
+      reservations: reservations,
+    );
+    await tester.ensureVisible(find.byKey(const Key('visibility:wish')));
+    await tester.tap(find.byKey(const Key('visibility:wish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nothing'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('confirmVisibility')));
+    await tester.pumpAndSettle();
+    expect(reservations.changedVisibility, 'nothing');
+    expect(find.text('List no longer available'), findsOneWidget);
+  });
+
+  testWidgets('visibility choices fit a narrow French screen with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      locale: 'fr',
+      textScale: 1.3,
+    );
+    await tester.tap(find.byKey(const Key('reserve:wish')));
+    await tester.pumpAndSettle();
+    expect(find.text('Réservé, sans mon nom'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reserver can cancel while viewing a shared wish', (
@@ -1438,6 +1523,23 @@ class _Reservations implements ReservationClient {
   Completer<ReservationResult>? pending;
   List<OwnReservation> own = [];
   int cancelCalls = 0;
+  String? createdVisibility;
+  String? changedVisibility;
+  @override
+  Future<ReservationListReply> ownerList(String token, String listId) async =>
+      ReservationListReply(ReservationResult.loaded, items);
+  @override
+  Future<ReservationResult> setVisibility(
+    String token,
+    String listId,
+    String wishId,
+    String reservationToken,
+    String visibility,
+  ) async {
+    changedVisibility = visibility;
+    return ReservationResult.updated;
+  }
+
   @override
   Future<OwnReservationReply> mine(String token) async =>
       OwnReservationReply(ReservationResult.loaded, own);
@@ -1464,9 +1566,11 @@ class _Reservations implements ReservationClient {
   Future<ReservationResult> reserve(
     String token,
     String listId,
-    String wishId,
-  ) async {
+    String wishId, {
+    String visibility = 'nothing',
+  }) async {
     calls++;
+    createdVisibility = visibility;
     return pending?.future ?? result;
   }
 }

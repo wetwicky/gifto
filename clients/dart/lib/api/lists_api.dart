@@ -553,6 +553,60 @@ class ListsApi {
     return null;
   }
 
+  /// Reservation information explicitly visible to the list owner.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<Response> getOwnerReservationsWithHttpInfo(String listId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/owner-reservations'
+      .replaceAll('{listId}', listId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Reservation information explicitly visible to the list owner.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  Future<OwnerReservationCollection?> getOwnerReservations(String listId, { Future<void>? abortTrigger, }) async {
+    final response = await getOwnerReservationsWithHttpInfo(listId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'OwnerReservationCollection',) as OwnerReservationCollection;
+    
+    }
+    return null;
+  }
+
   /// Active wishlists explicitly shared with me by my connections.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -709,7 +763,7 @@ class ListsApi {
     return null;
   }
 
-  /// Reserve a wish on a list shared with me. Initially hidden from the list owner.
+  /// Reserve a wish on a list shared with me. Hidden from the owner by default.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -718,7 +772,9 @@ class ListsApi {
   /// * [String] listId (required):
   ///
   /// * [String] wishId (required):
-  Future<Response> reserveWishWithHttpInfo(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+  ///
+  /// * [String] visibility:
+  Future<Response> reserveWishWithHttpInfo(String listId, String wishId, { String? visibility, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/v1/lists/{listId}/wishes/{wishId}/reservation'
       .replaceAll('{listId}', listId)
@@ -730,6 +786,10 @@ class ListsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (visibility != null) {
+      queryParams.addAll(_queryParams('', 'visibility', visibility));
+    }
 
     const contentTypes = <String>[];
 
@@ -746,15 +806,79 @@ class ListsApi {
     );
   }
 
-  /// Reserve a wish on a list shared with me. Initially hidden from the list owner.
+  /// Reserve a wish on a list shared with me. Hidden from the owner by default.
   ///
   /// Parameters:
   ///
   /// * [String] listId (required):
   ///
   /// * [String] wishId (required):
-  Future<void> reserveWish(String listId, String wishId, { Future<void>? abortTrigger, }) async {
-    final response = await reserveWishWithHttpInfo(listId, wishId, abortTrigger: abortTrigger,);
+  ///
+  /// * [String] visibility:
+  Future<void> reserveWish(String listId, String wishId, { String? visibility, Future<void>? abortTrigger, }) async {
+    final response = await reserveWishWithHttpInfo(listId, wishId, visibility: visibility, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Change what the list owner sees about my reservation.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] token (required):
+  ///
+  /// * [String] visibility (required):
+  Future<Response> setReservationVisibilityWithHttpInfo(String listId, String wishId, String token, String visibility, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes/{wishId}/reservation/visibility'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{wishId}', wishId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+      queryParams.addAll(_queryParams('', 'token', token));
+      queryParams.addAll(_queryParams('', 'visibility', visibility));
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Change what the list owner sees about my reservation.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  ///
+  /// * [String] token (required):
+  ///
+  /// * [String] visibility (required):
+  Future<void> setReservationVisibility(String listId, String wishId, String token, String visibility, { Future<void>? abortTrigger, }) async {
+    final response = await setReservationVisibilityWithHttpInfo(listId, wishId, token, visibility, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

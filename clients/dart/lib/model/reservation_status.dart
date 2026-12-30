@@ -17,6 +17,7 @@ class ReservationStatus {
     required this.displayName,
     required this.isMine,
     required this.token,
+    required this.visibility,
   });
 
   String wishId;
@@ -27,12 +28,15 @@ class ReservationStatus {
 
   String? token;
 
+  String? visibility;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ReservationStatus &&
     other.wishId == wishId &&
     other.displayName == displayName &&
     other.isMine == isMine &&
-    other.token == token;
+    other.token == token &&
+    other.visibility == visibility;
 
   @override
   int get hashCode =>
@@ -40,10 +44,11 @@ class ReservationStatus {
     (wishId.hashCode) +
     (displayName == null ? 0 : displayName!.hashCode) +
     (isMine.hashCode) +
-    (token == null ? 0 : token!.hashCode);
+    (token == null ? 0 : token!.hashCode) +
+    (visibility == null ? 0 : visibility!.hashCode);
 
   @override
-  String toString() => 'ReservationStatus[wishId=$wishId, displayName=$displayName, isMine=$isMine, token=$token]';
+  String toString() => 'ReservationStatus[wishId=$wishId, displayName=$displayName, isMine=$isMine, token=$token, visibility=$visibility]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -58,6 +63,11 @@ class ReservationStatus {
       json[r'token'] = this.token;
     } else {
       json[r'token'] = null;
+    }
+    if (this.visibility != null) {
+      json[r'visibility'] = this.visibility;
+    } else {
+      json[r'visibility'] = null;
     }
     return json;
   }
@@ -79,6 +89,7 @@ class ReservationStatus {
         assert(json.containsKey(r'isMine'), 'Required key "ReservationStatus[isMine]" is missing from JSON.');
         assert(json[r'isMine'] != null, 'Required key "ReservationStatus[isMine]" has a null value in JSON.');
         assert(json.containsKey(r'token'), 'Required key "ReservationStatus[token]" is missing from JSON.');
+        assert(json.containsKey(r'visibility'), 'Required key "ReservationStatus[visibility]" is missing from JSON.');
         return true;
       }());
 
@@ -87,6 +98,7 @@ class ReservationStatus {
         displayName: mapValueOfType<String>(json, r'displayName'),
         isMine: mapValueOfType<bool>(json, r'isMine')!,
         token: mapValueOfType<String>(json, r'token'),
+        visibility: mapValueOfType<String>(json, r'visibility'),
       );
     }
     return null;
@@ -138,6 +150,7 @@ class ReservationStatus {
     'displayName',
     'isMine',
     'token',
+    'visibility',
   };
 }
 

@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/sharing/reservation_visibility_dialog.dart';
 import 'package:gifto/reports/report_button.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:gifto/sharing/reservation_client.dart';
@@ -214,26 +215,13 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     }
     final generation = _generation;
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.reserveWish),
-        content: Text(l10n.reserveWishConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancelAction),
-          ),
-          TextButton(
-            key: const Key('confirmReservation'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.reserveWish),
-          ),
-        ],
-      ),
+    final visibility = await chooseReservationVisibility(
+      context,
+      initial: 'nothing',
+      creating: true,
     );
     if (!mounted ||
-        confirmed != true ||
+        visibility == null ||
         generation != _generation ||
         ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
@@ -249,7 +237,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       }
       result = await ref
           .read(reservationClientProvider)
-          .reserve(token, widget.listId!, wishId);
+          .reserve(token, widget.listId!, wishId, visibility: visibility);
     } on Object {
       result = ReservationResult.failed;
     }
@@ -257,7 +245,13 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     setState(() {
       _reserving = false;
       if (result == ReservationResult.created) {
-        _statuses[wishId] = SharedReservation(wishId, null, true);
+        _statuses[wishId] = SharedReservation(
+          wishId,
+          null,
+          true,
+          null,
+          visibility,
+        );
         _lastLoadedStatuses = Map.of(_statuses);
       }
     });
@@ -266,7 +260,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       return;
     }
     final message = switch (result) {
-      ReservationResult.created => l10n.reserveWishSuccess,
+      ReservationResult.created => l10n.reservationCreated,
       ReservationResult.conflict => l10n.reserveWishConflict,
       ReservationResult.unavailable => l10n.reserveWishUnavailable,
       _ => l10n.reserveWishFailed,
@@ -274,6 +268,63 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
     if (result == ReservationResult.unavailable && mounted) await _load();
+  }
+
+  Future<void> _changeVisibility(
+    String listId,
+    String wishId,
+    String reservationToken,
+    String current,
+  ) async {
+    if (_reserving ||
+        _busy ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final generation = _generation;
+    final choice = await chooseReservationVisibility(
+      context,
+      initial: current,
+      creating: false,
+    );
+    if (!mounted ||
+        choice == null ||
+        generation != _generation ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    setState(() => _reserving = true);
+    ReservationResult result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || generation != _generation) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _reserving = false);
+        return;
+      }
+      result = await ref
+          .read(reservationClientProvider)
+          .setVisibility(token, listId, wishId, reservationToken, choice);
+    } on Object {
+      result = ReservationResult.failed;
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() => _reserving = false);
+    if (result == ReservationResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result == ReservationResult.updated
+              ? l10n.visibilityUpdated
+              : l10n.visibilityFailed,
+        ),
+      ),
+    );
+    await _load();
   }
 
   Future<void> _cancel(
@@ -518,6 +569,20 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                         ),
                                         TextButton(
                                           key: Key(
+                                            'visibility:${reservation.wishId}',
+                                          ),
+                                          onPressed: offline || _reserving
+                                              ? null
+                                              : () => _changeVisibility(
+                                                  reservation.listId,
+                                                  reservation.wishId,
+                                                  reservation.token,
+                                                  reservation.visibility,
+                                                ),
+                                          child: Text(l10n.visibilityTitle),
+                                        ),
+                                        TextButton(
+                                          key: Key(
                                             'cancel:${reservation.wishId}',
                                           ),
                                           onPressed: offline || _reserving
@@ -584,6 +649,25 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                                 status.token == null)
                                               Text(
                                                 l10n.reservationNeedsRefresh,
+                                              ),
+                                            if (status.isMine &&
+                                                status.token != null)
+                                              TextButton(
+                                                key: Key(
+                                                  'visibility:${wish.id}',
+                                                ),
+                                                onPressed: offline || _reserving
+                                                    ? null
+                                                    : () => _changeVisibility(
+                                                        widget.listId!,
+                                                        wish.id,
+                                                        status.token!,
+                                                        status.visibility ??
+                                                            'nothing',
+                                                      ),
+                                                child: Text(
+                                                  l10n.visibilityTitle,
+                                                ),
                                               ),
                                             if (status.isMine &&
                                                 status.token != null)

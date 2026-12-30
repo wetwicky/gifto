@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Confirmed reservation
+  ///
+  /// In en, this message translates to:
+  /// **'Wish reserved.'**
+  String get reservationCreated;
+
+  /// Choose what the wish recipient can see
+  ///
+  /// In en, this message translates to:
+  /// **'Reservation visibility'**
+  String get visibilityTitle;
+
+  /// Reservation privacy choices
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the list owner can see about your reservation.'**
+  String get visibilityExplanation;
+
+  /// Hide the reservation from the owner
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get visibilityNothing;
+
+  /// Reveal reservation status without the reserver identity
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved, without my name'**
+  String get visibilityAnonymous;
+
+  /// Reveal reservation status and reserver name
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved, with my name'**
+  String get visibilityFull;
+
+  /// Save reservation visibility
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get visibilitySave;
+
+  /// Confirmed visibility update
+  ///
+  /// In en, this message translates to:
+  /// **'Reservation visibility updated.'**
+  String get visibilityUpdated;
+
+  /// Visibility update failure
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update visibility. Refresh and try again.'**
+  String get visibilityFailed;
+
   /// Action to report a shared list
   ///
   /// In en, this message translates to:

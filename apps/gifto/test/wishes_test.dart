@@ -17,6 +17,7 @@ import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
+import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:gifto/wishes/wish_amount.dart';
@@ -70,6 +71,7 @@ void main() {
   late _FakeWishes wishes;
   late _Status status;
   late OpenLink openLink;
+  late List<SharedReservation> ownerReservations;
 
   setUp(() {
     auth = _FakeAuth(signedIn: true);
@@ -78,6 +80,7 @@ void main() {
     wishes = _FakeWishes();
     status = _Status(OfflineStatus.online);
     openLink = (_) async => true;
+    ownerReservations = [];
   });
 
   Future<void> pumpApp(WidgetTester tester, {bool french = true}) async {
@@ -105,6 +108,12 @@ void main() {
           meClientProvider.overrideWithValue(me),
           listsClientProvider.overrideWithValue(lists),
           wishesClientProvider.overrideWithValue(wishes),
+          ownerReservationsProvider('l-noel').overrideWith(
+            (ref) async => ReservationListReply(
+              ReservationResult.loaded,
+              ownerReservations,
+            ),
+          ),
           openLinkProvider.overrideWithValue(openLink),
         ],
         child: const GiftoApp(),
@@ -139,6 +148,36 @@ void main() {
   }
 
   group('list detail and wish CRUD', () {
+    testWidgets('owner sees only statuses supplied by the privacy projection', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(
+          _detail(_noel, [
+            _wish('hidden', 'Hidden'),
+            _wish('anonymous', 'Anonymous'),
+            _wish('full', 'Full'),
+          ]),
+        ),
+      ];
+      ownerReservations = [
+        const SharedReservation('anonymous', null, false),
+        const SharedReservation('full', 'Alex', false),
+      ];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      expect(find.text('Reserved'), findsOneWidget);
+      expect(find.text('Reserved by Alex'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('wish:hidden')),
+          matching: find.textContaining('Reserved'),
+        ),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('reserve:hidden')), findsNothing);
+      expect(find.byKey(const Key('cancel:full')), findsNothing);
+    });
     testWidgets(
       'amount defaults to profile, can change currency and be cleared',
       (tester) async {

@@ -139,6 +139,45 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task OwnerSeesOnlyReservationVisibilityChosenByReserver()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var original = _wishes.Items[list.Id][0];
+        var anonymous = original with { Id = Guid.NewGuid().ToString("D") };
+        var full = original with { Id = Guid.NewGuid().ToString("D") };
+        _wishes.Items[list.Id] = [original, anonymous, full];
+        foreach (var (wish, visibility) in new[] { (original, "nothing"), (anonymous, "anonymous"), (full, "full") })
+        {
+            var path = $"/v1/lists/{list.Id}/wishes/{wish.Id}/reservation?visibility={visibility}";
+            Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(path, null)).StatusCode);
+        }
+        var pathOwner = $"/v1/lists/{list.Id}/owner-reservations";
+        var items = (await Json(owner, pathOwner)).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, items.Count);
+        Assert.DoesNotContain(items, item => item.GetProperty("wishId").GetString() == original.Id);
+        Assert.Equal(JsonValueKind.Null, items.Single(item => item.GetProperty("wishId").GetString() == anonymous.Id).GetProperty("displayName").ValueKind);
+        Assert.Equal("marie", items.Single(item => item.GetProperty("wishId").GetString() == full.Id).GetProperty("displayName").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(pathOwner)).StatusCode);
+
+        var token = _reservations.Items["res:" + full.Id].Token;
+        var update = $"/v1/lists/{list.Id}/wishes/{full.Id}/reservation/visibility?token={token}&visibility=nothing";
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PutAsync(update, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PutAsync(update, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PutAsync(update.Replace("visibility=nothing", "visibility=invalid"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PutAsync(update.Replace(token, Guid.NewGuid().ToString("D")), null)).StatusCode);
+        await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)));
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsync(update, null)).StatusCode);
+        items = (await Json(owner, pathOwner)).GetProperty("items").EnumerateArray().ToList();
+        Assert.Single(items);
+        Assert.Equal(anonymous.Id, items[0].GetProperty("wishId").GetString());
+    }
+
+    [Fact]
     public async Task ReserverCanCancelAfterRevocationWithoutDisclosingListContent()
     {
         using var owner = Client("owner");
@@ -658,6 +697,22 @@ public sealed class SharingEndpointTests : IDisposable
         private readonly object _gate = new();
         public Dictionary<string, ReservationDocument> Items { get; } = new();
         public Action? BeforeList { get; set; }
+        public Task<IReadOnlyList<ReservationDocument>> ListVisibleForOwnerAsync(string listId, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+                return Task.FromResult<IReadOnlyList<ReservationDocument>>(Items.Values.Where(r => r.ListId == listId && r.Visibility is "anonymous" or "full").ToList());
+        }
+        public Task<bool> TrySetVisibilityAsync(string listId, string wishId, string reserverId, string token, string visibility, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                var key = "res:" + wishId;
+                if (!Items.TryGetValue(key, out var item) || item.ListId != listId || item.ReserverId != reserverId || item.Token != token)
+                    return Task.FromResult(false);
+                Items[key] = item with { Visibility = visibility };
+                return Task.FromResult(true);
+            }
+        }
         public Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken)
         {
             lock (_gate)

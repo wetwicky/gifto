@@ -72,10 +72,12 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**getListReservations**](doc//ListsApi.md#getlistreservations) | **GET** /v1/lists/{listId}/reservations | 
 *ListsApi* | [**getListSharing**](doc//ListsApi.md#getlistsharing) | **GET** /v1/lists/{listId}/sharing | 
 *ListsApi* | [**getMyReservations**](doc//ListsApi.md#getmyreservations) | **GET** /v1/my-reservations | 
+*ListsApi* | [**getOwnerReservations**](doc//ListsApi.md#getownerreservations) | **GET** /v1/lists/{listId}/owner-reservations | 
 *ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
 *ListsApi* | [**reserveWish**](doc//ListsApi.md#reservewish) | **POST** /v1/lists/{listId}/wishes/{wishId}/reservation | 
+*ListsApi* | [**setReservationVisibility**](doc//ListsApi.md#setreservationvisibility) | **PUT** /v1/lists/{listId}/wishes/{wishId}/reservation/visibility | 
 *ListsApi* | [**shareList**](doc//ListsApi.md#sharelist) | **PUT** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**unshareList**](doc//ListsApi.md#unsharelist) | **DELETE** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
@@ -104,6 +106,8 @@ Class | Method | HTTP request | Description
  - [OnboardingResponse](doc//OnboardingResponse.md)
  - [OwnReservation](doc//OwnReservation.md)
  - [OwnReservationCollection](doc//OwnReservationCollection.md)
+ - [OwnerReservation](doc//OwnerReservation.md)
+ - [OwnerReservationCollection](doc//OwnerReservationCollection.md)
  - [ReportRequest](doc//ReportRequest.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)

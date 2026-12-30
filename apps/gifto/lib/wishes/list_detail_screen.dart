@@ -9,6 +9,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:gifto/wishes/wish_amount.dart';
@@ -62,6 +63,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return;
     }
     unawaited(ref.read(listDetailProvider(widget.listId).notifier).refreshed());
+    ref.invalidate(ownerReservationsProvider(widget.listId));
   }
 
   Future<void> _routeOnboarding() async {
@@ -354,6 +356,11 @@ class _WishList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final visible = ref.watch(ownerReservationsProvider(listId)).asData?.value;
+    final reservations = {
+      for (final item in visible?.items ?? <SharedReservation>[])
+        item.wishId: item,
+    };
     if (wishes.isEmpty) {
       return Center(
         child: Column(
@@ -381,6 +388,7 @@ class _WishList extends ConsumerWidget {
       onRefresh: () async {
         if (!offline) {
           await ref.read(listDetailProvider(listId).notifier).refreshed();
+          ref.invalidate(ownerReservationsProvider(listId));
         }
       },
       child: ListView(
@@ -398,11 +406,18 @@ class _WishList extends ConsumerWidget {
               subtitle:
                   wish.notes == null &&
                       wish.links.isEmpty &&
-                      wish.amount == null
+                      wish.amount == null &&
+                      !reservations.containsKey(wish.id)
                   ? null
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (reservations[wish.id] case final reservation?)
+                          Text(
+                            reservation.displayName?.trim().isNotEmpty == true
+                                ? l10n.reservedBy(reservation.displayName!)
+                                : l10n.reservedUnnamed,
+                          ),
                         if (wish.amount case final amount?)
                           Text(
                             '${formatWishAmount(amount.tenThousandths, french: Localizations.localeOf(context).languageCode == 'fr')} ${amount.currency}',

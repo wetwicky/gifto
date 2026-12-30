@@ -718,6 +718,67 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /v1/lists/{listId}/owner-reservations:
+    get:
+      operationId: getOwnerReservations
+      description: Reservation information explicitly visible to the list owner.
+      tags: [lists]
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerReservationCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /v1/lists/{listId}/wishes/{wishId}/reservation/visibility:
+    put:
+      operationId: setReservationVisibility
+      description: Change what the list owner sees about my reservation.
+      tags: [lists]
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: wishId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: visibility
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
   /v1/lists/{listId}/reservations:
     get:
       operationId: getListReservations
@@ -776,7 +837,7 @@ paths:
           description: Not Found
     post:
       operationId: reserveWish
-      description: Reserve a wish on a list shared with me. Initially hidden from the list owner.
+      description: Reserve a wish on a list shared with me. Hidden from the owner by default.
       tags:
         - lists
       parameters:
@@ -790,9 +851,16 @@ paths:
           required: true
           schema:
             type: string
+        - name: visibility
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "201":
           description: Created
+        "400":
+          description: Bad Request
         "401":
           description: Unauthorized
         "403":
@@ -813,8 +881,24 @@ components:
           type: ["null", string]
         reason:
           type: ["null", string]
+    OwnerReservation:
+      required: [wishId, displayName]
+      type: object
+      properties:
+        wishId:
+          type: string
+        displayName:
+          type: ["null", string]
+    OwnerReservationCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerReservation"
     OwnReservation:
-      required: [listId, wishId, createdAt, token]
+      required: [listId, wishId, createdAt, token, visibility]
       type: object
       properties:
         listId:
@@ -826,6 +910,8 @@ components:
           format: date-time
         token:
           type: string
+        visibility:
+          type: string
     OwnReservationCollection:
       required: [items]
       type: object
@@ -835,7 +921,7 @@ components:
           items:
             $ref: "#/components/schemas/OwnReservation"
     ReservationStatus:
-      required: [wishId, displayName, isMine, token]
+      required: [wishId, displayName, isMine, token, visibility]
       type: object
       properties:
         wishId:
@@ -845,6 +931,8 @@ components:
         isMine:
           type: boolean
         token:
+          type: ["null", string]
+        visibility:
           type: ["null", string]
     ReservationStatusCollection:
       required: [items]

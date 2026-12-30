@@ -10,6 +10,35 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get reservationCreated => 'Wish reserved.';
+
+  @override
+  String get visibilityTitle => 'Reservation visibility';
+
+  @override
+  String get visibilityExplanation =>
+      'Choose what the list owner can see about your reservation.';
+
+  @override
+  String get visibilityNothing => 'Nothing';
+
+  @override
+  String get visibilityAnonymous => 'Reserved, without my name';
+
+  @override
+  String get visibilityFull => 'Reserved, with my name';
+
+  @override
+  String get visibilitySave => 'Save';
+
+  @override
+  String get visibilityUpdated => 'Reservation visibility updated.';
+
+  @override
+  String get visibilityFailed =>
+      'Could not update visibility. Refresh and try again.';
+
+  @override
   String get reportList => 'Report list';
 
   @override
