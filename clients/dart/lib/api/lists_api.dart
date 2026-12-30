@@ -409,7 +409,7 @@ class ListsApi {
     return null;
   }
 
-  /// Change the name and notes of a wish on a wishlist I own.
+  /// Change the name, notes and links of a wish on a wishlist I own.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -453,7 +453,7 @@ class ListsApi {
     );
   }
 
-  /// Change the name and notes of a wish on a wishlist I own.
+  /// Change the name, notes and links of a wish on a wishlist I own.
   ///
   /// Parameters:
   ///

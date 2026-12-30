@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace Gifto.Domain;
 
@@ -10,10 +11,16 @@ namespace Gifto.Domain;
 /// </summary>
 public static class WishETag
 {
-    public static string For(string id, string name, string? notes, DateTimeOffset updatedAt)
+    public static string For(string id, string name, string? notes, DateTimeOffset updatedAt, IReadOnlyList<string>? links = null)
     {
         var updated = updatedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(id + "\n" + name + "\n" + (notes ?? "") + "\n" + updated));
+        var value = id + "\n" + name + "\n" + (notes ?? "") + "\n" + updated;
+        if (links is { Count: > 0 })
+        {
+            value += "\n" + JsonSerializer.Serialize(links);
+        }
+
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));
         return "\"w1-" + Convert.ToHexStringLower(hash) + "\"";
     }
 }

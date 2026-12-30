@@ -78,7 +78,8 @@ public sealed class WishEndpointTests : IDisposable
         Assert.Equal("Livre de cuisine", wishes[0].GetProperty("name").GetString());
         Assert.Equal("\u00E9dition 2026", wishes[0].GetProperty("notes").GetString());
         Assert.Equal(WishETag.For(older.Id, older.Name, older.Notes, older.UpdatedAt), wishes[0].GetProperty("etag").GetString());
-        Assert.Equal(6, wishes[0].EnumerateObject().Count());
+        Assert.Equal(7, wishes[0].EnumerateObject().Count());
+        Assert.Empty(wishes[0].GetProperty("links").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, wishes[1].GetProperty("notes").ValueKind);
     }
 
@@ -142,6 +143,89 @@ public sealed class WishEndpointTests : IDisposable
     }
 
     // POST /v1/lists/{listId}/wishes
+
+    [Fact]
+    public void WishDocument_LegacyJsonWithoutLinksCanBeRead()
+    {
+        var stored = JsonSerializer.Deserialize<WishDocument>(
+            """{"id":"id","listId":"list","type":"wish","name":"Livre","notes":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}""",
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.NotNull(stored);
+        Assert.Null(stored.Links);
+    }
+
+    [Fact]
+    public async Task Links_RoundTripRemovalAndLegacyUpdatePreservation()
+    {
+        var (client, owner) = OnboardedClient();
+        var list = _lists.Seed(List(owner, "Noel", At(1)));
+        var created = await client.PostAsync(
+            $"/v1/lists/{list.Id}/wishes",
+            JsonBody(new { name = "Livre", links = new[] { "https://example.com/a", "https://shop.example.org/b" } }));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var wishId = createdBody.RootElement.GetProperty("id").GetString()!;
+        var etag = createdBody.RootElement.GetProperty("etag").GetString()!;
+        Assert.Equal(new[] { "https://example.com/a", "https://shop.example.org/b" },
+            createdBody.RootElement.GetProperty("links").EnumerateArray().Select(x => x.GetString()));
+
+        var detailBefore = await client.GetAsync($"/v1/lists/{list.Id}");
+        var beforeDetailTag = detailBefore.Headers.ETag?.Tag;
+        using var detailBody = JsonDocument.Parse(await detailBefore.Content.ReadAsStringAsync());
+        Assert.Equal(new[] { "https://example.com/a", "https://shop.example.org/b" },
+            detailBody.RootElement.GetProperty("wishes")[0].GetProperty("links").EnumerateArray().Select(x => x.GetString()));
+        using var remove = PatchRequest(list.Id, wishId, etag, new { name = "Livre", links = new[] { "https://shop.example.org/b" } });
+        var removed = await client.SendAsync(remove);
+        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+        using var removedBody = JsonDocument.Parse(await removed.Content.ReadAsStringAsync());
+        var nextTag = removedBody.RootElement.GetProperty("etag").GetString()!;
+        Assert.NotEqual(etag, nextTag);
+        Assert.Equal(new[] { "https://shop.example.org/b" },
+            removedBody.RootElement.GetProperty("links").EnumerateArray().Select(x => x.GetString()));
+
+        using var legacy = PatchRequest(list.Id, wishId, nextTag, new { name = "Livre" });
+        var legacyResponse = await client.SendAsync(legacy);
+        using var legacyBody = JsonDocument.Parse(await legacyResponse.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, legacyResponse.StatusCode);
+        Assert.Equal(new[] { "https://shop.example.org/b" },
+            legacyBody.RootElement.GetProperty("links").EnumerateArray().Select(x => x.GetString()));
+        var detailAfter = await client.GetAsync($"/v1/lists/{list.Id}");
+        Assert.NotEqual(beforeDetailTag, detailAfter.Headers.ETag?.Tag);
+        using var clear = PatchRequest(list.Id, wishId, legacyBody.RootElement.GetProperty("etag").GetString()!,
+            new { name = "Livre", links = Array.Empty<string>() });
+        var cleared = await client.SendAsync(clear);
+        using var clearedBody = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.Empty(clearedBody.RootElement.GetProperty("links").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("{\"name\":\"Livre\",\"links\":[\"javascript:alert(1)\"]}")]
+    [InlineData("{\"name\":\"Livre\",\"links\":[\"not a url\"]}")]
+    [InlineData("{\"name\":\"Livre\",\"links\":[1]}")]
+    [InlineData("{\"name\":\"Livre\",\"links\":\"https://example.com\"}")]
+    public async Task Links_RejectInvalidValues(string payload)
+    {
+        var (client, owner) = OnboardedClient();
+        var list = _lists.Seed(List(owner, "Noel", At(1)));
+        var response = await client.PostAsync($"/v1/lists/{list.Id}/wishes", RawJson(payload));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("links", await ProblemField(response, "field"));
+    }
+
+    [Fact]
+    public async Task Links_AcceptMoreThanTenAcrossUnrestrictedSites()
+    {
+        var (client, owner) = OnboardedClient();
+        var list = _lists.Seed(List(owner, "Noel", At(1)));
+        var links = Enumerable.Range(1, 12).Select(i => $"http://shop{i}.example/item").ToArray();
+        var response = await client.PostAsync(
+            $"/v1/lists/{list.Id}/wishes",
+            JsonBody(new { name = "Livre", links }));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(links, body.RootElement.GetProperty("links").EnumerateArray().Select(x => x.GetString()));
+    }
 
     [Fact]
     public async Task Post_CreatesWishWithNameAndNotes_AndGetReturnsIt()

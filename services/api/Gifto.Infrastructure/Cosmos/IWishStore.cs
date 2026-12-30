@@ -11,7 +11,8 @@ public sealed record WishDocument(
     string Name,
     string? Notes,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<string>? Links = null);
 
 /// <summary>A wish as stored, with the Cosmos <c>_etag</c> of that version (quoted).</summary>
 public sealed record StoredWish(WishDocument Wish, string ETag);

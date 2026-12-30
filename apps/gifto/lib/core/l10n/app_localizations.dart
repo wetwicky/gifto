@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Label for the wish's product links
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get wishLinksLabel;
+
+  /// Label for an individual product link
+  ///
+  /// In en, this message translates to:
+  /// **'Product link'**
+  String get wishLinkLabel;
+
+  /// Add another product link
+  ///
+  /// In en, this message translates to:
+  /// **'Add a link'**
+  String get wishLinkAdd;
+
+  /// Remove a product link
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get wishLinkRemove;
+
+  /// Error for an invalid product link
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTP or HTTPS web address.'**
+  String get wishLinksInvalid;
+
   /// Application title
   ///
   /// In en, this message translates to:

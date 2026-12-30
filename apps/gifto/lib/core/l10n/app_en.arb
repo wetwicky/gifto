@@ -1,5 +1,15 @@
 {
   "@@locale": "en",
+  "wishLinksLabel": "Links",
+  "@wishLinksLabel": {"description": "Label for the wish's product links"},
+  "wishLinkLabel": "Product link",
+  "@wishLinkLabel": {"description": "Label for an individual product link"},
+  "wishLinkAdd": "Add a link",
+  "@wishLinkAdd": {"description": "Add another product link"},
+  "wishLinkRemove": "Remove link",
+  "@wishLinkRemove": {"description": "Remove a product link"},
+  "wishLinksInvalid": "Enter a valid HTTP or HTTPS web address.",
+  "@wishLinksInvalid": {"description": "Error for an invalid product link"},
   "appTitle": "gifto",
   "@appTitle": {
     "description": "Application title"

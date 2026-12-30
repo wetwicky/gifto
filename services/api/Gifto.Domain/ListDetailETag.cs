@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace Gifto.Domain;
 
 /// <summary>Owner-visible fields of a wish used to compute <see cref="ListDetailETag"/>.</summary>
-public sealed record ListDetailWishProjection(string Id, string Name, string? Notes, DateTimeOffset UpdatedAt);
+public sealed record ListDetailWishProjection(string Id, string Name, string? Notes, DateTimeOffset UpdatedAt, IReadOnlyList<string>? Links = null);
 
 /// <summary>
 /// Projected ETag of <c>GET /v1/lists/{listId}</c> (
@@ -36,6 +37,10 @@ public static class ListDetailETag
                 .Append(wish.Notes ?? "")
                 .Append('\n')
                 .Append(FormatUtc(wish.UpdatedAt));
+            if (wish.Links is { Count: > 0 })
+            {
+                builder.Append('\n').Append(JsonSerializer.Serialize(wish.Links));
+            }
         }
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
