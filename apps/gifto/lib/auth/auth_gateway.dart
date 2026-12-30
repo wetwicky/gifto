@@ -49,7 +49,7 @@ abstract class AuthGateway {
   /// start.
   Future<void> signOut();
 
-  /// Signs in with an email address and password (US-GFT-45). The password
+  /// Signs in with an email address and password. The password
   /// goes straight to Firebase; it is never kept.
   Future<SignInOutcome> signIn({
     required String email,

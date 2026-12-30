@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/clock.dart';
@@ -21,7 +24,7 @@ const _spamHint =
     "Le courriel vient d'une adresse gratuite : s'il n'arrive pas, "
     'regarde dans tes courriels indésirables.';
 
-/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+/// The account details and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -39,6 +42,7 @@ void main() {
   });
 
   Future<void> reachAccountStep(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -91,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-01 create an account with an email address', () {
+  group('create an account with an email address', () {
     testWidgets('the account step asks for an email and a password', (
       tester,
     ) async {
@@ -182,7 +186,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(GiftoApp)),
       );
-      container.read(routerProvider).go('/inscription/compte');
+      container.read(routerProvider).go('/sign-up/account');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
     });

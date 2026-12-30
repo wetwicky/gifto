@@ -7,11 +7,12 @@ import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wish_rules.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-15: /listes/:listId/souhaits/nouveau ([wishId] null) and
-/// /listes/:listId/souhaits/:wishId/modifier.
+/// Add-wish ([wishId] null) and edit-wish ([wishId] non-null) form.
+/// Used for /lists/:listId/wishes/new and /lists/:listId/wishes/:wishId/edit.
 class WishFormScreen extends ConsumerStatefulWidget {
   const WishFormScreen({required this.listId, this.wishId, super.key});
 
@@ -104,7 +105,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/listes/${widget.listId}');
+      context.go(AppRoutes.listDetailPath(widget.listId));
     }
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
@@ -340,14 +341,17 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         decoration: InputDecoration(
                           labelText: l10n.wishNameLabel,
                           helperText: l10n.wishNameHint,
-                          counterText: '$count/$wishNameMaxCharacters',
+                          counterText: l10n.characterCounter(
+                            count,
+                            wishNameMaxCharacters,
+                          ),
                         ),
                       );
                     },
                   ),
                   if (_nameError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsetsDirectional.only(top: 8),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -371,14 +375,17 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         decoration: InputDecoration(
                           labelText: l10n.wishNotesLabel,
                           helperText: l10n.wishNotesHint,
-                          counterText: '$count/$wishNotesMaxCharacters',
+                          counterText: l10n.characterCounter(
+                            count,
+                            wishNotesMaxCharacters,
+                          ),
                         ),
                       );
                     },
                   ),
                   if (_notesError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsetsDirectional.only(top: 8),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -447,7 +454,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                   ),
                   if (_generalError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsetsDirectional.only(top: 12),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
@@ -457,14 +464,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    spacing: 8,
+                    overflowSpacing: 8,
                     children: [
                       TextButton(
                         onPressed: _saving ? null : () => _leaveToDetail(null),
                         child: Text(l10n.cancelAction),
                       ),
-                      const SizedBox(width: 8),
                       FilledButton(
                         key: const Key('wishSubmitButton'),
                         onPressed: (_saving || offline) ? null : _submit,

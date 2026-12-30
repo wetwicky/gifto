@@ -2,10 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-45: sign in with an email address and password. No age question
+/// Sign in with an email address and password. No age question
 /// and no legal step: the account already exists.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -75,7 +76,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       case SignInOutcome.signedInUnverified:
         _leaving = true;
         TextInput.finishAutofillContext();
-        context.go('/inscription/verification');
+        context.go(AppRoutes.signUpVerifyEmail);
       case SignInOutcome.invalidCredentials ||
           SignInOutcome.invalidEmail ||
           SignInOutcome.tooManyRequests ||
@@ -110,7 +111,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       verified = false;
     }
     if (mounted) {
-      context.go(verified ? '/' : '/inscription/verification');
+      context.go(verified ? AppRoutes.home : AppRoutes.signUpVerifyEmail);
     }
   }
 
@@ -190,7 +191,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => context.push('/inscription/age'),
+            onPressed: () => context.push(AppRoutes.signUpAge),
             child: Text(l10n.signInNoAccount),
           ),
         ],

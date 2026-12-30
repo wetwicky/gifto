@@ -8,6 +8,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _reloadIfSignedIn() {
     // Offline, a reload can only fail and would replace the cached lists
-    // and profile; coming back online reloads them (design §6.6).
+    // and profile; coming back online reloads them.
     if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
@@ -57,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Applies the routing of design §5.2 to a loaded profile state.
+  /// Applies profile-driven onboarding routing to a loaded profile state.
   Future<void> _route(MeState state) async {
     if (_routing || !mounted) {
       return;
@@ -77,9 +78,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return;
           }
           if (!account.emailVerified) {
-            context.go('/inscription/verification');
+            context.go(AppRoutes.signUpVerifyEmail);
           } else if (account.providerIds.contains('password')) {
-            context.go('/inscription/finaliser');
+            context.go(AppRoutes.signUpFinish);
           } else {
             setState(() => _profileNotFinished = true);
           }
@@ -123,7 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: switch (session) {
             AsyncData() => _StartButtons(l10n: l10n),
             // The session could not be read: say so, and still offer a way out
-            // on a shared device (Review of PR #48, Q3).
+            // on a shared device.
             AsyncError() => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -158,7 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           key: const Key('profileButton'),
           tooltip: l10n.profileTooltip,
           icon: const Icon(Icons.person_outline),
-          onPressed: () => context.push('/profil'),
+          onPressed: () => context.push(AppRoutes.profile),
         ),
       ],
     );
@@ -201,8 +202,8 @@ class _SignedInHome extends ConsumerWidget {
   }
 }
 
-/// Signed out: « Se connecter » (filled) and « Créer un compte » (outlined).
-/// Signing in asks neither the age nor the legal texts (US-GFT-45).
+/// Signed out: signInStart (filled) and signUpStart (outlined).
+/// Signing in asks neither the age nor the legal texts.
 class _StartButtons extends StatelessWidget {
   const _StartButtons({required this.l10n});
 
@@ -215,12 +216,12 @@ class _StartButtons extends StatelessWidget {
       children: [
         FilledButton(
           key: const Key('signInStart'),
-          onPressed: () => context.push('/connexion'),
+          onPressed: () => context.push(AppRoutes.signIn),
           child: Text(l10n.signInStart),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: () => context.push('/inscription/age'),
+          onPressed: () => context.push(AppRoutes.signUpAge),
           child: Text(l10n.signUpStart),
         ),
       ],

@@ -13,8 +13,8 @@ public sealed record ReservationView(bool IsReserved, string? ReservedByDisplayN
 
 public static class ReservationProjection
 {
-    // viewer == list owner: show only what the reserver allowed (US-GFT-23).
-    // viewer == anyone else with access: reserved + who (US-GFT-21).
+    // viewer == list owner: show only what the reserver allowed.
+    // viewer == anyone else with access: reserved + who.
     public static ReservationView? For(UserId viewer, UserId listOwner, Reservation? r, Func<UserId, string> name)
     {
         if (r is null)

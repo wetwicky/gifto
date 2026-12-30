@@ -8,7 +8,7 @@ namespace Gifto.Api;
 
 /// <summary>
 /// GET /v1/lists/{listId} and POST/PATCH/DELETE /v1/lists/{listId}/wishes
-/// (US-GFT-15, design §4): the list owner reads their list with its wishes,
+/// List owner wish routes: the list owner reads their list with its wishes,
 /// adds wishes, edits them, and removes them (blindly releasing any reservation).
 /// </summary>
 internal static class WishEndpoints

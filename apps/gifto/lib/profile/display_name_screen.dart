@@ -5,10 +5,11 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/profile/display_name_rules.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-05: /profil/nom, where the person sets the name others see.
+/// Screen where the signed-in user sets the display name others see.
 class DisplayNameScreen extends ConsumerStatefulWidget {
   const DisplayNameScreen({super.key});
 
@@ -56,7 +57,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
     }
     final current = ref.read(meProfileProvider).value;
     if (current is! MeReady) {
-      context.go('/profil');
+      context.go(AppRoutes.profile);
       return;
     }
     setState(() {
@@ -83,7 +84,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       case MeSaved(:final profile):
         ref.read(meProfileProvider.notifier).saved(profile);
         final messenger = ScaffoldMessenger.of(context);
-        context.go('/profil');
+        context.go(AppRoutes.profile);
         messenger.showSnackBar(SnackBar(content: Text(l10n.displayNameSaved)));
       case MeSaveInvalid(:final reason):
         setState(() {
@@ -111,7 +112,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       case MeSaveOnboardingRequired():
         await ref.read(meProfileProvider.notifier).reload();
         if (mounted) {
-          context.go('/profil');
+          context.go(AppRoutes.profile);
         }
       case MeSaveUnauthorized():
         await signOut(ref);
@@ -131,7 +132,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
         session is AsyncError<SignedInUser?>) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          context.go('/profil');
+          context.go(AppRoutes.profile);
         }
       });
     }
@@ -155,8 +156,10 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
               decoration: InputDecoration(
                 labelText: l10n.displayNameLabel,
                 helperText: l10n.displayNameHint,
-                counterText:
-                    '${displayNameLength(value.text.trim())}/$displayNameMaxCharacters',
+                counterText: l10n.characterCounter(
+                  displayNameLength(value.text.trim()),
+                  displayNameMaxCharacters,
+                ),
               ),
               textCapitalization: TextCapitalization.words,
               keyboardType: TextInputType.name,
@@ -193,7 +196,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => context.go('/profil'),
+            onPressed: () => context.go(AppRoutes.profile),
             child: Text(l10n.cancelAction),
           ),
         ],

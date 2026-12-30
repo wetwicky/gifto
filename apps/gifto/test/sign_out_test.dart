@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
@@ -17,7 +20,7 @@ const _signOut = 'Se déconnecter';
 const _signUp = 'Créer un compte';
 const _ageQuestion = 'Quel est ton mois et ton année de naissance?';
 
-/// US-GFT-14: the account and « Se déconnecter » are on /profil.
+/// The account details and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -29,6 +32,7 @@ void main() {
   setUp(() => auth = _FakeAuthGateway(const SignedInUser(email: _email)));
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       SessionScope(
         overrides: [
@@ -48,7 +52,7 @@ void main() {
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(GiftoApp)));
 
-  group('US-GFT-04 sign out', () {
+  group('sign out', () {
     testWidgets('a signed-in person sees their account and a way to sign out', (
       tester,
     ) async {
@@ -91,7 +95,7 @@ void main() {
 
     testWidgets('signing out opens the start screen, even when the app was '
         'opened on another page', (tester) async {
-      tester.platformDispatcher.defaultRouteNameTestValue = '/inscription/age';
+      tester.platformDispatcher.defaultRouteNameTestValue = '/sign-up/age';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
       await pumpApp(tester);
       expect(find.text(_ageQuestion), findsOneWidget);

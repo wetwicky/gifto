@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/auth/auth_gateway.dart';
@@ -23,7 +26,7 @@ const _verifyTitle = 'Vérifie ta boîte courriel';
 MeProfile _profile(String? name, {String etag = '"v1"'}) =>
     MeProfile(id: 'abc', email: _email, displayName: name, etag: etag);
 
-/// US-GFT-14: the display name, the account and « Se déconnecter » are on /profil.
+/// The display name, account details, and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('profileButton')));
   await tester.pumpAndSettle();
@@ -43,6 +46,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       SessionScope(
         overrides: [
@@ -88,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-05 home', () {
+  group('home profile routing', () {
     testWidgets('shows the display name and a way to change it', (
       tester,
     ) async {
@@ -229,7 +233,7 @@ void main() {
     );
   });
 
-  group('US-GFT-05 edit the display name', () {
+  group('edit the display name', () {
     testWidgets(
       'saves the trimmed name with the loaded ETag and shows it on home',
       (tester) async {
@@ -238,7 +242,7 @@ void main() {
         await pumpApp(tester);
         await openEditor(tester, 'Modifier le nom');
 
-        expect(location(tester), '/profil/nom');
+        expect(location(tester), '/profile/display-name');
         expect(
           tester
               .widget<TextField>(find.byKey(const Key('displayName')))
@@ -251,7 +255,7 @@ void main() {
         await save(tester);
 
         expect(me.updates, [(ifMatch: '"v1"', displayName: 'Lucie Roy')]);
-        expect(location(tester), '/profil');
+        expect(location(tester), '/profile');
         expect(find.text('Nom affiché : Lucie Roy'), findsOneWidget);
         expect(find.text('Nom affiché enregistré.'), findsOneWidget);
       },
@@ -325,7 +329,7 @@ void main() {
         find.text('Ce nom contient des caractères qui ne sont pas permis.'),
         findsOneWidget,
       );
-      expect(location(tester), '/profil/nom');
+      expect(location(tester), '/profile/display-name');
     });
 
     testWidgets('412 reloads the stored name and asks to check it', (
@@ -417,7 +421,7 @@ void main() {
       await openEditor(tester, 'Modifier le nom');
       await save(tester);
 
-      expect(location(tester), '/inscription/finaliser');
+      expect(location(tester), '/sign-up/finish');
     });
 
     testWidgets('401 on save signs out', (tester) async {
@@ -431,10 +435,10 @@ void main() {
       expect(find.text('Se connecter'), findsOneWidget);
     });
 
-    testWidgets('/profil/nom signed out goes home', (tester) async {
+    testWidgets('/profile/display-name signed out goes home', (tester) async {
       auth = _FakeAuth(signedIn: false);
       await pumpApp(tester);
-      container(tester).read(routerProvider).go('/profil/nom');
+      container(tester).read(routerProvider).go('/profile/display-name');
       await tester.pumpAndSettle();
 
       expect(location(tester), '/');
@@ -442,7 +446,7 @@ void main() {
     });
   });
 
-  group('US-GFT-05 onboarding_required', () {
+  group('onboarding_required', () {
     testWidgets(
       'a verified password account finishes its sign-up, then sees home',
       (tester) async {
@@ -452,7 +456,7 @@ void main() {
         ]);
         await pumpApp(tester);
 
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
         expect(find.text(_finishTitle), findsOneWidget);
 
         await tester.tap(find.byType(CheckboxListTile));
@@ -474,7 +478,7 @@ void main() {
       me.loads.add(const MeLoadOnboardingRequired());
       await pumpApp(tester);
 
-      expect(location(tester), '/inscription/verification');
+      expect(location(tester), '/sign-up/verify-email');
       expect(find.text(_verifyTitle), findsOneWidget);
     });
 
@@ -498,7 +502,7 @@ void main() {
         ]);
         onboarding.outcome = OnboardingOutcome.alreadyExists;
         await pumpApp(tester);
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
 
         await tester.tap(find.byType(CheckboxListTile));
         await tester.pumpAndSettle();

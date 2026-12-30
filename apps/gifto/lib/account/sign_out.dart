@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-04: ends the Firebase session, then starts the app over in a fresh
+/// Ends the Firebase session, then starts the app over in a fresh
 /// [SessionScope], so nothing the person loaded stays in memory for the next
 /// person on the device (ADR 0003). The fresh router opens the start screen.
 Future<void> signOut(WidgetRef ref) async {

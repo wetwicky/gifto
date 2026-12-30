@@ -7,10 +7,11 @@ import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// US-GFT-45: « Termine la création de ton compte ». A person who signed in
+/// Finish sign-up screen (finishSignUpTitle). A person who signed in
 /// with an email that was not verified yet, and whose sign-up draft is gone.
 /// The legal acceptance is asked again, because the accepted versions were
 /// never recorded; the age is not, because an email account could only be
@@ -102,7 +103,7 @@ class _FinishSignUpScreenState extends ConsumerState<FinishSignUpScreen> {
         });
         await _loadVersions();
       case OnboardingOutcome.emailUnverified:
-        context.go('/inscription/verification');
+        context.go(AppRoutes.signUpVerifyEmail);
       case OnboardingOutcome.unauthorized:
         await signOut(ref);
       case OnboardingOutcome.failed:

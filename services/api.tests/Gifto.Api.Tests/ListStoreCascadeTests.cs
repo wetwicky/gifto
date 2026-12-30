@@ -5,7 +5,7 @@ using Gifto.Infrastructure.Cosmos;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-38: unit tests for list hiding serialization, child-id query shape,
+/// Unit tests for list hiding serialization, child-id query shape,
 /// and transactional batch chunking / 404 fallback without needing the Cosmos emulator.
 /// </summary>
 public sealed class ListStoreCascadeTests

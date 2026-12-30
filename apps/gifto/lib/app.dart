@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/l10n/language_preference_store.dart';
+import 'package:gifto/core/l10n/locale_resolution.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_banner.dart';
 import 'package:gifto/core/router/app_router.dart';
@@ -12,12 +14,18 @@ class GiftoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(healthProbeProvider);
     final router = ref.watch(routerProvider);
+    final preference = LanguagePreferenceScope.maybeOf(context)?.value;
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       routerConfig: router,
-      locale: const Locale('fr'),
+      locale: preference,
       supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: (locales, supported) => resolveGiftoLocale(
+        preference: null,
+        platformLocales: locales,
+        supported: supported,
+      ),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,

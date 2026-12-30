@@ -128,7 +128,7 @@ final class ListDeleteFailed extends ListDeleteOutcome {
   const ListDeleteFailed();
 }
 
-/// `GET` and `POST /v1/lists`, `PATCH` and `DELETE /v1/lists/{listId}` (US-GFT-14, US-GFT-38).
+/// `GET` and `POST /v1/lists`, `PATCH` and `DELETE /v1/lists/{listId}`.
 abstract class ListsClient {
   Future<ListsLoadOutcome> list(String idToken);
 

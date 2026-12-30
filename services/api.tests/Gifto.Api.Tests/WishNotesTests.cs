@@ -3,7 +3,7 @@ using Gifto.Domain;
 
 namespace Gifto.Api.Tests;
 
-/// <summary>US-GFT-15: wish notes validation and normalization rules (design §5.2).</summary>
+/// <summary>Wish notes validation and normalization tests.</summary>
 public sealed class WishNotesTests
 {
     [Fact]

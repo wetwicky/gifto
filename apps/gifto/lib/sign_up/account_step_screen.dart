@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const minPasswordLength = 12;
 
-/// US-GFT-01: email and password, after the age screen and the policy and
+/// Email and password step, after the age screen and the policy and
 /// terms (architecture §5.1 step 3). Passwords need 12 characters, with no
 /// composition rule (§9.1).
 class AccountStepScreen extends ConsumerStatefulWidget {
@@ -48,7 +49,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
     }
     if (outcome == CreateAccountOutcome.created) {
       ref.read(signUpDraftProvider.notifier).accountWasCreated();
-      context.pushReplacement('/inscription/verification');
+      context.pushReplacement(AppRoutes.signUpVerifyEmail);
       return;
     }
     setState(() {
@@ -98,7 +99,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
           ],
           if (error == l10n.emailAlreadyInUse)
             TextButton(
-              onPressed: () => context.push('/connexion'),
+              onPressed: () => context.push(AppRoutes.signIn),
               child: Text(l10n.goToSignIn),
             ),
           const SizedBox(height: 24),

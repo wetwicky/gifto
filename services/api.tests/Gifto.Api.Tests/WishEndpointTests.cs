@@ -14,8 +14,8 @@ using Microsoft.Extensions.Hosting;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-15: GET /v1/lists/{listId} and POST/PATCH/DELETE /v1/lists/{listId}/wishes
-/// (design §4, §7.1), over HTTP through the real pipeline with in-memory stores.
+/// Tests for GET /v1/lists/{listId} and POST/PATCH/DELETE /v1/lists/{listId}/wishes
+/// over HTTP through the real pipeline with in-memory stores.
 /// </summary>
 public sealed class WishEndpointTests : IDisposable
 {

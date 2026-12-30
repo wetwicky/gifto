@@ -14,21 +14,8 @@ import 'package:gifto/sign_up/age_screen.dart';
 import 'package:gifto/sign_up/legal_screen.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
 import 'package:gifto/sign_up/verify_email_screen.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
-
-const _ageRoute = '/inscription/age';
-const _legalRoute = '/inscription/conditions';
-const _accountRoute = '/inscription/compte';
-const _verifyRoute = '/inscription/verification';
-const _finishRoute = '/inscription/finaliser';
-const _signUpPrefix = '/inscription/';
-const _displayNameRoute = '/profil/nom';
-const _profileRoute = '/profil';
-const _newListRoute = '/listes/nouvelle';
-const _renameListRoute = '/listes/:listId/renommer';
-const _listDetailRoute = '/listes/:listId';
-const _newWishRoute = '/listes/:listId/souhaits/nouveau';
-const _editWishRoute = '/listes/:listId/souhaits/:wishId/modifier';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final startedBySignOut = ref.watch(startedBySignOutProvider);
@@ -38,75 +25,78 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
       GoRoute(
-        path: _displayNameRoute,
+        path: AppRoutes.displayName,
         builder: (context, state) => const DisplayNameScreen(),
       ),
       GoRoute(
-        path: _profileRoute,
+        path: AppRoutes.profile,
         builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
-        path: _newListRoute,
+        path: AppRoutes.newList,
         builder: (context, state) => const ListNameScreen(),
       ),
       GoRoute(
-        path: _renameListRoute,
+        path: AppRoutes.renameList,
         builder: (context, state) =>
             ListNameScreen(listId: state.pathParameters['listId']),
       ),
       GoRoute(
-        path: _newWishRoute,
+        path: AppRoutes.newWish,
         builder: (context, state) =>
             WishFormScreen(listId: state.pathParameters['listId']!),
       ),
       GoRoute(
-        path: _editWishRoute,
+        path: AppRoutes.editWish,
         builder: (context, state) => WishFormScreen(
           listId: state.pathParameters['listId']!,
           wishId: state.pathParameters['wishId'],
         ),
       ),
       GoRoute(
-        path: _listDetailRoute,
+        path: AppRoutes.listDetail,
         builder: (context, state) =>
             ListDetailScreen(listId: state.pathParameters['listId']!),
       ),
       GoRoute(
-        path: '/connexion',
+        path: AppRoutes.signIn,
         builder: (context, state) => const SignInScreen(),
       ),
-      GoRoute(path: _ageRoute, builder: (context, state) => const AgeScreen()),
       GoRoute(
-        path: _legalRoute,
+        path: AppRoutes.signUpAge,
+        builder: (context, state) => const AgeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signUpTerms,
         builder: (context, state) => const LegalScreen(),
       ),
       GoRoute(
-        path: _accountRoute,
+        path: AppRoutes.signUpAccount,
         builder: (context, state) => const AccountStepScreen(),
       ),
       GoRoute(
-        path: _verifyRoute,
+        path: AppRoutes.signUpVerifyEmail,
         builder: (context, state) => const VerifyEmailScreen(),
       ),
       GoRoute(
-        path: _finishRoute,
+        path: AppRoutes.signUpFinish,
         builder: (context, state) => const FinishSignUpScreen(),
       ),
     ],
     redirect: (context, state) {
       final path = state.uri.path;
       final draft = ref.read(signUpDraftProvider);
-      if (path == _displayNameRoute ||
-          path == _profileRoute ||
-          path == _newListRoute ||
-          path.startsWith('/listes/')) {
+      if (path == AppRoutes.displayName ||
+          path == AppRoutes.profile ||
+          path == AppRoutes.newList ||
+          path.startsWith(AppRoutes.listsPrefix)) {
         final session = ref.read(signedInUserProvider);
         final signedOut =
             session is AsyncData<SignedInUser?> && session.value == null ||
             session is AsyncError<SignedInUser?>;
         return signedOut ? '/' : null;
       }
-      if (!path.startsWith(_signUpPrefix)) {
+      if (!path.startsWith(AppRoutes.signUpPrefix)) {
         return null;
       }
       // The session is read, not watched: the router must not be rebuilt on
@@ -115,24 +105,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       final signedOut =
           session is AsyncData<SignedInUser?> && session.value == null ||
           session is AsyncError<SignedInUser?>;
-      if (path == _finishRoute) {
+      if (path == AppRoutes.signUpFinish) {
         // Reached with no draft: it only needs a signed-in person.
         return signedOut ? '/' : null;
       }
       // Someone who signed in with an unverified email has no draft: the
-      // verification screen stays open for them (US-GFT-45).
-      final resumed = path == _verifyRoute && !signedOut;
-      if ((path == _legalRoute ||
-              path == _accountRoute ||
-              path == _verifyRoute) &&
+      // verification screen stays open for them.
+      final resumed = path == AppRoutes.signUpVerifyEmail && !signedOut;
+      if ((path == AppRoutes.signUpTerms ||
+              path == AppRoutes.signUpAccount ||
+              path == AppRoutes.signUpVerifyEmail) &&
           !draft.ageAttested14Plus &&
           !resumed) {
-        return _ageRoute;
+        return AppRoutes.signUpAge;
       }
-      if ((path == _accountRoute || path == _verifyRoute) &&
+      if ((path == AppRoutes.signUpAccount ||
+              path == AppRoutes.signUpVerifyEmail) &&
           !draft.legalAccepted &&
           !resumed) {
-        return _legalRoute;
+        return AppRoutes.signUpTerms;
       }
       return null;
     },
@@ -148,7 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     // The state follows the top page, pushed or not; the configuration's own
     // uri stays on the location the stack was built from.
     final path = delegate.state.uri.path;
-    if (!path.startsWith(_signUpPrefix) &&
+    if (!path.startsWith(AppRoutes.signUpPrefix) &&
         ref.read(signUpDraftProvider).ageAttested14Plus) {
       ref.read(signUpDraftProvider.notifier).reset();
     }

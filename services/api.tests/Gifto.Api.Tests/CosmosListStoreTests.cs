@@ -5,7 +5,7 @@ using Microsoft.Azure.Cosmos;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-14: the Cosmos DB <c>lists</c> store (design §3), against the Cosmos
+/// Tests for the Cosmos DB <c>lists</c> store against the Cosmos
 /// DB emulator (COSMOS_EMULATOR_ENDPOINT, default http://localhost:8081/).
 /// </summary>
 public sealed class CosmosListStoreTests : IDisposable

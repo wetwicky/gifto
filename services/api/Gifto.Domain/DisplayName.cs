@@ -7,7 +7,7 @@ public sealed record DisplayNameResult(string? Value, string? Reason)
 }
 
 /// <summary>
-/// US-GFT-05: the display name rules (design §4). The raw value is checked for
+/// Display name validation and normalization rules. The raw value is checked for
 /// forbidden characters before trimming, then trimmed, normalized to NFC, and
 /// counted in extended grapheme clusters.
 /// </summary>

@@ -11,7 +11,7 @@ public sealed record WishNotesResult(string? Value, string? Reason)
 }
 
 /// <summary>
-/// US-GFT-15: optional multi-line wish notes (design §5.2). Line endings are
+/// Optional multi-line wish notes. Line endings are
 /// normalized to LF, tabs/other controls/separators/bidi are refused, leading
 /// and trailing whitespace is trimmed, NFC-normalized, empty becomes null, and
 /// at most 1,000 extended grapheme clusters are allowed.
