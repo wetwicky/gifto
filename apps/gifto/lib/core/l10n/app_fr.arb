@@ -19,6 +19,7 @@
   "sharedListsEmpty": "Aucune liste n’est actuellement partagée avec toi.",
   "sharedListsOffline": "Hors ligne : les souhaits partagés déjà chargés sont en lecture seule. Reconnecte-toi pour vérifier l’accès.",
   "reserveWish": "Réserver",
+  "reserveWishConfirm": "Réserver ce souhait? Tu ne peux pas annuler une réservation dans cette version. La personne propriétaire ne la verra pas.",
   "reservedByYou": "Réservé par toi",
   "reserveWishSuccess": "Souhait réservé. La personne propriétaire ne peut pas voir ta réservation.",
   "reserveWishConflict": "Réservation impossible : le souhait est peut-être déjà réservé ou la liste a changé. Actualise et réessaie.",

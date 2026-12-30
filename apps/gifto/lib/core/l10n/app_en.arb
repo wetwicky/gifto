@@ -38,6 +38,8 @@
   "@sharedListsOffline": {"description": "In-memory recipient content stays readable offline; access is rechecked online"},
   "reserveWish": "Reserve",
   "@reserveWish": {"description": "Reserve a wish from a shared list"},
+  "reserveWishConfirm": "Reserve this wish? You cannot cancel a reservation in this version. The list owner will not see it.",
+  "@reserveWishConfirm": {"description": "Warn that reservation cancellation is not yet available"},
   "reservedByYou": "Reserved by you",
   "@reservedByYou": {"description": "A wish reserved in the current screen"},
   "reserveWishSuccess": "Wish reserved. The list owner cannot see your reservation.",

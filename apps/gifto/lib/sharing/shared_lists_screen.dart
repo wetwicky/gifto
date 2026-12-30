@@ -162,6 +162,31 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       return;
     }
     final generation = _generation;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.reserveWish),
+        content: Text(l10n.reserveWishConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancelAction),
+          ),
+          TextButton(
+            key: const Key('confirmReservation'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.reserveWish),
+          ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        confirmed != true ||
+        generation != _generation ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
     setState(() => _reserving = true);
     ReservationResult result;
     try {
@@ -186,7 +211,6 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       await signOut(ref);
       return;
     }
-    final l10n = AppLocalizations.of(context);
     final message = switch (result) {
       ReservationResult.created => l10n.reserveWishSuccess,
       ReservationResult.conflict => l10n.reserveWishConflict,

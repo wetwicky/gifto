@@ -78,6 +78,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reserveWish => 'Réserver';
 
   @override
+  String get reserveWishConfirm =>
+      'Réserver ce souhait? Tu ne peux pas annuler une réservation dans cette version. La personne propriétaire ne la verra pas.';
+
+  @override
   String get reservedByYou => 'Réservé par toi';
 
   @override

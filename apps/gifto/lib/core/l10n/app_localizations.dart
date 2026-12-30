@@ -212,6 +212,12 @@ abstract class AppLocalizations {
   /// **'Reserve'**
   String get reserveWish;
 
+  /// Warn that reservation cancellation is not yet available
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve this wish? You cannot cancel a reservation in this version. The list owner will not see it.'**
+  String get reserveWishConfirm;
+
   /// A wish reserved in the current screen
   ///
   /// In en, this message translates to:

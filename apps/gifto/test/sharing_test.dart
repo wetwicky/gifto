@@ -62,6 +62,9 @@ void main() {
     final button = find.byKey(const Key('reserve:wish'));
     await tester.tap(button);
     await tester.pumpAndSettle();
+    expect(find.textContaining('cannot cancel a reservation'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirmReservation')));
+    await tester.pumpAndSettle();
     expect(reservations.calls, 1);
     expect(find.text('Reserved by you'), findsOneWidget);
     expect(
@@ -109,6 +112,8 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('reserve:wish')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmReservation')));
+    await tester.pumpAndSettle();
     expect(find.text('Reserved by you'), findsNothing);
     expect(
       find.textContaining('the wish may already be reserved'),
@@ -131,6 +136,8 @@ void main() {
       reservations: reservations,
     );
     await tester.tap(find.byKey(const Key('reserve:wish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmReservation')));
     await tester.pump();
     expect(
       tester
