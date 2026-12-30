@@ -2,9 +2,12 @@
 
 A connected recipient with an active list grant may reserve one wish. The list
 owner cannot reserve their own wish. A wish has at most one reservation.
-Reservations default to hidden from the list owner; choosing visibility (#20),
-showing reservations to other recipients (#21), and cancellation (#22) are
-separate stories.
+Reservations default to hidden from the list owner; choosing visibility (#20)
+and cancellation (#22) are separate stories. Other granted recipients see the
+reserver's display name, or a name-free fallback; owners cannot access that
+view. Reservation status is rechecked on refresh and reconnect and retained
+read-only in memory while offline. Stale Cosmos query results can temporarily
+show outdated status; creation still rejects duplicates.
 
 The reservation document uses `res:<wishId>` in the list partition. Its
 creation is batched with conditional replacements of the observed list and

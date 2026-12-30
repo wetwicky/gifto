@@ -16,6 +16,20 @@ public sealed class CosmosReservationStore(CosmosOptions options) : IReservation
             UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web),
         }));
 
+    public async Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken)
+    {
+        var container = _client.Value.GetContainer(options.Database, "lists");
+        var query = new QueryDefinition("SELECT * FROM c WHERE c.type = 'reservation'");
+        using var iterator = container.GetItemQueryIterator<ReservationDocument>(
+            query, requestOptions: new QueryRequestOptions { PartitionKey = new PartitionKey(listId) });
+        var reservations = new List<ReservationDocument>();
+        while (iterator.HasMoreResults)
+        {
+            reservations.AddRange(await iterator.ReadNextAsync(cancellationToken));
+        }
+        return reservations;
+    }
+
     public async Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,
         StoredWish wish,

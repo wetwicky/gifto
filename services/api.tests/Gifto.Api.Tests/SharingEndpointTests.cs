@@ -72,6 +72,49 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task ChangedGrantDuringReservationReadDoesNotReturnNames()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var wishId = _wishes.Items[list.Id][0].Id;
+        await marie.PostAsync($"/v1/lists/{list.Id}/wishes/{wishId}/reservation", null);
+        _reservations.BeforeList = () => _lists.RejectReplace = true;
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}/reservations")).StatusCode);
+    }
+
+    [Fact]
+    public async Task OnlyGrantedRecipientsSeeReservationNamesAndTheirOwnStatus()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var stranger = Client("stranger");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        await Change(owner, list, "alex", true, ETag(_lists.Document(list.Id)));
+        var wishId = _wishes.Items[list.Id][0].Id;
+        var reservationsPath = $"/v1/lists/{list.Id}/reservations";
+        Assert.Equal(HttpStatusCode.Created,
+            (await marie.PostAsync($"/v1/lists/{list.Id}/wishes/{wishId}/reservation", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(reservationsPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(reservationsPath)).StatusCode);
+        var mine = Assert.Single((await Json(marie, reservationsPath)).GetProperty("items").EnumerateArray());
+        Assert.Equal(wishId, mine.GetProperty("wishId").GetString());
+        Assert.True(mine.GetProperty("isMine").GetBoolean());
+        Assert.Equal("marie", mine.GetProperty("displayName").GetString());
+        var theirs = Assert.Single((await Json(alex, reservationsPath)).GetProperty("items").EnumerateArray());
+        Assert.False(theirs.GetProperty("isMine").GetBoolean());
+        Assert.Equal("marie", theirs.GetProperty("displayName").GetString());
+        await Change(owner, list, "alex", false, ETag(_lists.Document(list.Id)));
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.GetAsync(reservationsPath)).StatusCode);
+    }
+
+    [Fact]
     public async Task OnlyOneConnectedRecipientCanReserveAndOwnerCannot()
     {
         using var owner = Client("owner");
@@ -494,6 +537,15 @@ public sealed class SharingEndpointTests : IDisposable
     {
         private readonly object _gate = new();
         public Dictionary<string, ReservationDocument> Items { get; } = new();
+        public Action? BeforeList { get; set; }
+        public Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                BeforeList?.Invoke();
+                return Task.FromResult<IReadOnlyList<ReservationDocument>>(Items.Values.Where(r => r.ListId == listId).ToList());
+            }
+        }
         public Task<ReservationCreateOutcome> TryCreateAsync(
             StoredList list, StoredWish wish, ReservationDocument reservation, CancellationToken cancellationToken)
         {

@@ -19,6 +19,32 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test(
+    'reservation status client decodes the authenticated recipient view',
+    () async {
+      final client = ApiReservationClient(
+        'https://api.example.test',
+        MockClient((request) async {
+          expect(request.url.path, '/v1/lists/list/reservations');
+          expect(request.headers['authorization'], 'Bearer token');
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {'wishId': 'wish', 'displayName': 'Alex', 'isMine': false},
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      final reply = await client.list('token', 'list');
+      expect(reply.result, ReservationResult.loaded);
+      expect(reply.items.single.wishId, 'wish');
+      expect(reply.items.single.displayName, 'Alex');
+      expect(reply.items.single.isMine, isFalse);
+    },
+  );
+
   test('reservation client sends authenticated generated request', () async {
     final requests = <http.Request>[];
     var status = 201;
@@ -71,7 +97,7 @@ void main() {
       find.text('Wish reserved. The list owner cannot see your reservation.'),
       findsOneWidget,
     );
-    expect(tester.widget<TextButton>(button).onPressed, isNull);
+    expect(button, findsNothing);
   });
 
   testWidgets('offline shared wishes cannot be reserved', (tester) async {
@@ -98,6 +124,55 @@ void main() {
       isNull,
     );
     expect(reservations.calls, 0);
+  });
+
+  testWidgets(
+    'shared wish shows who reserved it and refreshes after reconnect',
+    (tester) async {
+      final reservations = _Reservations()
+        ..items = [const SharedReservation('wish', 'Alex', false)];
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        _Auth(),
+        wishes: _Wishes(),
+        reservations: reservations,
+      );
+      expect(find.text('Reserved by Alex'), findsOneWidget);
+      expect(find.byKey(const Key('reserve:wish')), findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SharedListsScreen)),
+      );
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reserved by Alex'), findsOneWidget);
+      reservations.items = [];
+      (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Available'), findsOneWidget);
+      expect(find.byKey(const Key('reserve:wish')), findsOneWidget);
+    },
+  );
+
+  testWidgets('reservation status failure never labels wishes available', (
+    tester,
+  ) async {
+    final reservations = _Reservations()..listResult = ReservationResult.failed;
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    expect(find.text('Available'), findsNothing);
+    expect(find.byKey(const Key('reserve:wish')), findsNothing);
   });
 
   testWidgets('conflicts never claim reservation success', (tester) async {
@@ -693,12 +768,14 @@ void main() {
     'late recipient response cannot restore content after going offline',
     (tester) async {
       final wishes = _Wishes()..pending = Completer<ListDetailLoadOutcome>();
+      final reservations = _Reservations();
       await _pump(
         tester,
         const SharedListsScreen(listId: 'list'),
         _Sharing(),
         _Auth(),
         wishes: wishes,
+        reservations: reservations,
         settle: false,
       );
       await tester.pump();
@@ -712,6 +789,7 @@ void main() {
       wishes.pending!.complete(ListDetailLoaded(_detail));
       await tester.pumpAndSettle();
       expect(find.text('Livre'), findsNothing);
+      expect(reservations.listCalls, 0);
     },
   );
 
@@ -905,8 +983,9 @@ Future<void> _pump(
         authGatewayProvider.overrideWithValue(auth),
         sharingClientProvider.overrideWithValue(sharing),
         if (wishes != null) wishesClientProvider.overrideWithValue(wishes),
-        if (reservations != null)
-          reservationClientProvider.overrideWithValue(reservations),
+        reservationClientProvider.overrideWithValue(
+          reservations ?? _Reservations(),
+        ),
         offlineStatusProvider.overrideWith(
           offline ? _Offline.new : _Online.new,
         ),
@@ -953,8 +1032,17 @@ class _Online extends OfflineStatusController {
 
 class _Reservations implements ReservationClient {
   int calls = 0;
+  int listCalls = 0;
+  ReservationResult listResult = ReservationResult.loaded;
+  List<SharedReservation> items = [];
   ReservationResult result = ReservationResult.created;
   Completer<ReservationResult>? pending;
+  @override
+  Future<ReservationListReply> list(String token, String listId) async {
+    listCalls++;
+    return ReservationListReply(listResult, items);
+  }
+
   @override
   Future<ReservationResult> reserve(
     String token,

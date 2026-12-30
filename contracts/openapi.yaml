@@ -677,6 +677,31 @@ paths:
           description: Not Found
         "412":
           description: Precondition Failed
+  /v1/lists/{listId}/reservations:
+    get:
+      operationId: getListReservations
+      description: Reservation status for wishes on a list shared with me; unavailable to the list owner.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationStatusCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
   /v1/lists/{listId}/wishes/{wishId}/reservation:
     post:
       operationId: reserveWish
@@ -707,6 +732,24 @@ paths:
           description: Conflict
 components:
   schemas:
+    ReservationStatus:
+      required: [wishId, displayName, isMine]
+      type: object
+      properties:
+        wishId:
+          type: string
+        displayName:
+          type: ["null", string]
+        isMine:
+          type: boolean
+    ReservationStatusCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationStatus"
     SharedListSummary:
       type: object
       required: [id, name, createdAt, updatedAt, etag, ownerDisplayName]

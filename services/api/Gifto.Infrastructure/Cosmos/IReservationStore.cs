@@ -18,6 +18,8 @@ public enum ReservationCreateOutcome
 
 public interface IReservationStore
 {
+    Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken);
+
     Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,
         StoredWish wish,
