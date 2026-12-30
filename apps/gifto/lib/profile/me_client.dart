@@ -12,12 +12,14 @@ class MeProfile {
     required this.email,
     required this.displayName,
     required this.etag,
+    this.defaultCurrency,
   });
 
   final String id;
   final String? email;
   final String? displayName;
   final String etag;
+  final String? defaultCurrency;
 
   @override
   bool operator ==(Object other) =>
@@ -25,10 +27,12 @@ class MeProfile {
       other.id == id &&
       other.email == email &&
       other.displayName == displayName &&
+      other.defaultCurrency == defaultCurrency &&
       other.etag == etag;
 
   @override
-  int get hashCode => Object.hash(id, email, displayName, etag);
+  int get hashCode =>
+      Object.hash(id, email, displayName, defaultCurrency, etag);
 }
 
 sealed class MeLoadOutcome {
@@ -107,6 +111,61 @@ abstract class MeClient {
 final meClientProvider = Provider<MeClient>(
   (ref) => ApiMeClient(apiBaseUrl, http.Client()),
 );
+
+abstract class CurrencyClient {
+  Future<MeSaveOutcome> update(
+    String idToken, {
+    required String ifMatch,
+    required String currency,
+  });
+}
+
+final currencyClientProvider = Provider<CurrencyClient>(
+  (ref) => ApiCurrencyClient(apiBaseUrl, http.Client()),
+);
+
+class ApiCurrencyClient implements CurrencyClient {
+  ApiCurrencyClient(this._baseUrl, this._httpClient);
+
+  final String _baseUrl;
+  final http.Client _httpClient;
+
+  @override
+  Future<MeSaveOutcome> update(
+    String idToken, {
+    required String ifMatch,
+    required String currency,
+  }) async {
+    final client = ApiClient(
+      basePath: _baseUrl.endsWith('/')
+          ? _baseUrl.substring(0, _baseUrl.length - 1)
+          : _baseUrl,
+      authentication: HttpBearerAuth()..accessToken = idToken,
+    )..client = _httpClient;
+    try {
+      final response = await ProfileApi(client)
+          .updateDefaultCurrencyWithHttpInfo(
+            ifMatch,
+            UpdateCurrencyRequest(currency: currency),
+          )
+          .timeout(const Duration(seconds: 10));
+      return switch (response.statusCode) {
+        200 => switch (_loaded(response)) {
+          MeLoaded(:final profile) => MeSaved(profile),
+          _ => const MeSaveFailed(),
+        },
+        400 => const MeSaveInvalid('invalid_currency'),
+        401 => const MeSaveUnauthorized(),
+        403 when _problemCode(response.bodyBytes) == 'onboarding_required' =>
+          const MeSaveOnboardingRequired(),
+        412 => const MeSaveConflict(),
+        _ => const MeSaveFailed(),
+      };
+    } on Object {
+      return const MeSaveFailed();
+    }
+  }
+}
 
 class ApiMeClient implements MeClient {
   ApiMeClient(this._baseUrl, this._httpClient);
@@ -190,6 +249,7 @@ MeLoaded? _loaded(http.Response response) {
         id: json['id'] as String,
         email: json['email'] as String?,
         displayName: json['displayName'] as String?,
+        defaultCurrency: json['defaultCurrency'] as String?,
         etag: etag,
       ),
     );

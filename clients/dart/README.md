@@ -68,6 +68,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
+*ProfileApi* | [**updateDefaultCurrency**](doc//ProfileApi.md#updatedefaultcurrency) | **PUT** /v1/me/currency | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
 
 
@@ -80,6 +81,7 @@ Class | Method | HTTP request | Description
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [UpdateCurrencyRequest](doc//UpdateCurrencyRequest.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)
  - [Wish](doc//Wish.md)
  - [WishRequest](doc//WishRequest.md)

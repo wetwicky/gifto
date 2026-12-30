@@ -103,6 +103,23 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
             ];
         }
 
+        if (document.Paths.TryGetValue("/v1/me/currency", out var currency))
+        {
+            var put = currency.Operations![HttpMethod.Put];
+            put.Responses!["200"] = WithETag(put.Responses["200"]!, "New version of the profile.");
+            put.Parameters =
+            [
+                new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description = "The ETag returned by the last GET or update of the profile.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                },
+            ];
+        }
+
         // Response headers and the path and If-Match parameters of the list
         // routes are not described by the endpoint metadata.
         if (document.Paths.TryGetValue("/v1/lists", out var lists))

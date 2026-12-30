@@ -10,6 +10,37 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get currencyTitle => 'Default currency';
+
+  @override
+  String get currencyNotSet => 'No default currency';
+
+  @override
+  String currencyCurrent(String currency) {
+    return 'Default currency: $currency';
+  }
+
+  @override
+  String get currencyEdit => 'Set default currency';
+
+  @override
+  String get currencyHint =>
+      'Three-letter currency code, for example CAD or EUR';
+
+  @override
+  String get currencyInvalid => 'Enter a supported three-letter currency code.';
+
+  @override
+  String get currencySaveFailed => 'Could not save your currency. Try again.';
+
+  @override
+  String get currencyConflict =>
+      'Your profile changed. Check the currency and try again.';
+
+  @override
+  String get currencySaved => 'Default currency saved.';
+
+  @override
   String get wishLinksLabel => 'Links';
 
   @override

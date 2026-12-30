@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Title of the default currency preference
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency'**
+  String get currencyTitle;
+
+  /// Shown when no default currency is set
+  ///
+  /// In en, this message translates to:
+  /// **'No default currency'**
+  String get currencyNotSet;
+
+  /// Current default currency code
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency: {currency}'**
+  String currencyCurrent(String currency);
+
+  /// Button to edit the default currency
+  ///
+  /// In en, this message translates to:
+  /// **'Set default currency'**
+  String get currencyEdit;
+
+  /// Hint for entering a currency code
+  ///
+  /// In en, this message translates to:
+  /// **'Three-letter currency code, for example CAD or EUR'**
+  String get currencyHint;
+
+  /// Invalid or unsupported currency code
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a supported three-letter currency code.'**
+  String get currencyInvalid;
+
+  /// Default currency save failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your currency. Try again.'**
+  String get currencySaveFailed;
+
+  /// Default currency save conflicted with another profile change
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile changed. Check the currency and try again.'**
+  String get currencyConflict;
+
+  /// Default currency saved confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency saved.'**
+  String get currencySaved;
+
   /// Label for the wish's product links
   ///
   /// In en, this message translates to:
