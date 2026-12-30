@@ -51,6 +51,10 @@ Relationship queries can temporarily miss candidates under Cosmos consistency,
 and concurrent updates can produce a transient 404. Removing a relationship
 does not physically delete old grant IDs. Access checks are point-in-time across
 containers and cannot retract responses already authorized or delivered.
+Older API instances do not enforce connection versions on grants. During a
+rolling deployment, block the removal endpoint at the gateway until every
+instance is upgraded; otherwise a reconnect can temporarily revive old grants
+on an older instance. There is no application feature flag for this gate.
 
 Inbound reads query by the verified email and project only the incoming slot.
 For each authorized incoming slot, the API reads the sender's profile. It omits
