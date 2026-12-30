@@ -71,6 +71,29 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportCandidatesFindBoundUsersAndPendingDirectionsWithoutMatchingUnrelatedUsers()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var sender = $"sender-{id}";
+        var recipient = $"recipient-{id}@example.com";
+        var document = new RelationshipDocument(id, $"sender-{id}@example.com", recipient, "pending",
+            new InvitationSlot(sender, DateTimeOffset.UtcNow), null, null, null);
+        Assert.True(await _store.TryCreateAsync(document, CancellationToken.None));
+        Assert.Contains(await _store.FindForExportAsync(sender, null, CancellationToken.None), item => item.Id == id);
+        Assert.Contains(await _store.FindForExportAsync("unbound-" + id, recipient, CancellationToken.None), item => item.Id == id);
+        Assert.DoesNotContain(await _store.FindForExportAsync("unrelated-" + id, null, CancellationToken.None), item => item.Id == id);
+        var stored = (await _store.FindAsync(id, CancellationToken.None))!;
+        Assert.True(await _store.TryReplaceAsync(document with
+        {
+            Status = "connected",
+            FirstToSecond = null,
+            FirstUserId = sender,
+            SecondUserId = "bound-" + id,
+        }, stored.ETag, CancellationToken.None));
+        Assert.Contains(await _store.FindForExportAsync("bound-" + id, null, CancellationToken.None), item => item.Id == id);
+    }
+
+    [Fact]
     public async Task ConcurrentDecisionsUseCosmosETagsAndCannotResurrectTheSlot()
     {
         var suffix = Guid.NewGuid().ToString("N");

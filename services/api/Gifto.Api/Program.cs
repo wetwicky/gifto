@@ -113,6 +113,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOnboarding();
 app.MapMe();
+app.MapExport();
 app.MapLists();
 app.MapWishes();
 app.MapInvitations();

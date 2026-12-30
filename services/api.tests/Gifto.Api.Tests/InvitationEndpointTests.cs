@@ -561,6 +561,18 @@ internal sealed class InMemoryRelationshipStore : IRelationshipStore
 
     private string NextETag() => $"\"v{++_version}\"";
 
+    public Task<IReadOnlyList<RelationshipDocument>> FindForExportAsync(string userId, string? verifiedEmail, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<RelationshipDocument>>(_documents.Values.Select(value => value.Relationship)
+                .Where(r => r.FirstUserId == userId || r.SecondUserId == userId ||
+                    r.FirstToSecond?.SenderId == userId || r.SecondToFirst?.SenderId == userId ||
+                    (verifiedEmail is not null && (r.FirstEmail == verifiedEmail || r.SecondEmail == verifiedEmail)))
+                .ToList());
+        }
+    }
+
     public Task<IReadOnlyList<RelationshipDocument>> FindConnectedForEmailAsync(string email, CancellationToken cancellationToken)
     {
         lock (_gate)

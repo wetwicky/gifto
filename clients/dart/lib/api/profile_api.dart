@@ -16,6 +16,51 @@ class ProfileApi {
 
   final ApiClient apiClient;
 
+  /// Export the signed-in person's stored app data as JSON. Data is read across collections and is not an atomic snapshot.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> exportMyDataWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/me/export';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Export the signed-in person's stored app data as JSON. Data is read across collections and is not an atomic snapshot.
+  Future<PersonalDataExport?> exportMyData({ Future<void>? abortTrigger, }) async {
+    final response = await exportMyDataWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PersonalDataExport',) as PersonalDataExport;
+    
+    }
+    return null;
+  }
+
   /// The signed-in person's gifto profile.
   ///
   /// Note: This method returns the HTTP [Response].

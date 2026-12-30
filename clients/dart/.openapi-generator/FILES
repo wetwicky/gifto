@@ -21,6 +21,13 @@ lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/connection.dart
 lib/model/connection_collection.dart
+lib/model/export_connection.dart
+lib/model/export_invitation.dart
+lib/model/export_list.dart
+lib/model/export_profile.dart
+lib/model/export_report.dart
+lib/model/export_reservation.dart
+lib/model/export_wish.dart
 lib/model/inbound_invitation.dart
 lib/model/invitation_collection.dart
 lib/model/invitation_decision_request.dart
@@ -37,6 +44,7 @@ lib/model/own_reservation.dart
 lib/model/own_reservation_collection.dart
 lib/model/owner_reservation.dart
 lib/model/owner_reservation_collection.dart
+lib/model/personal_data_export.dart
 lib/model/report_request.dart
 lib/model/reservation_status.dart
 lib/model/reservation_status_collection.dart

@@ -17,6 +17,26 @@ tags:
   - name: reports
     description: Abuse reports
 paths:
+  /v1/me/export:
+    get:
+      tags:
+      - profile
+      description: Export the signed-in person's stored app data as JSON. Data is read across collections and is not an atomic
+        snapshot.
+      operationId: exportMyData
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalDataExport'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '409':
+          description: Conflict
   /v1/reports:
     post:
       tags: [reports]
@@ -896,6 +916,209 @@ paths:
           description: Conflict
 components:
   schemas:
+    ExportConnection:
+      required:
+      - id
+      - email
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+    ExportInvitation:
+      required:
+      - direction
+      - fromEmail
+      - toEmail
+      - createdAt
+      type: object
+      properties:
+        direction:
+          type: string
+        fromEmail:
+          type: string
+        toEmail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportList:
+      required:
+      - id
+      - name
+      - createdAt
+      - updatedAt
+      - sharedWith
+      - wishes
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        sharedWith:
+          type: array
+          items:
+            type: string
+        wishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportWish'
+    ExportProfile:
+      required:
+      - id
+      - email
+      - displayName
+      - defaultCurrency
+      - ageAttestedAt
+      - termsVersion
+      - privacyVersion
+      - createdAt
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type:
+          - 'null'
+          - string
+        displayName:
+          type:
+          - 'null'
+          - string
+        defaultCurrency:
+          type:
+          - 'null'
+          - string
+        ageAttestedAt:
+          type: string
+          format: date-time
+        termsVersion:
+          type: string
+        privacyVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportReport:
+      required:
+      - id
+      - subjectType
+      - subjectId
+      - reason
+      - createdAt
+      type: object
+      properties:
+        id:
+          type: string
+        subjectType:
+          type: string
+        subjectId:
+          type: string
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportReservation:
+      required:
+      - listId
+      - wishId
+      - visibility
+      - createdAt
+      type: object
+      properties:
+        listId:
+          type: string
+        wishId:
+          type: string
+        visibility:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportWish:
+      required:
+      - id
+      - name
+      - notes
+      - links
+      - amount
+      - createdAt
+      - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        notes:
+          type:
+          - 'null'
+          - string
+        links:
+          type:
+          - 'null'
+          - array
+          items:
+            type: string
+        amount:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/WishAmount'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PersonalDataExport:
+      required:
+      - formatVersion
+      - exportedAt
+      - profile
+      - lists
+      - connections
+      - invitations
+      - reservations
+      - reports
+      type: object
+      properties:
+        formatVersion:
+          type: integer
+          format: int32
+        exportedAt:
+          type: string
+          format: date-time
+        profile:
+          $ref: '#/components/schemas/ExportProfile'
+        lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportList'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportConnection'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportInvitation'
+        reservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportReservation'
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportReport'
     ReportRequest:
       required: [targetKind, targetId, reason]
       type: object
