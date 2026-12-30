@@ -186,6 +186,58 @@ void main() {
     expect(client.decisions, isEmpty);
   });
 
+  testWidgets(
+    'invitation send aborts if connectivity drops during token refresh',
+    (tester) async {
+      final auth = _Auth(email: 'alex@example.com')..verified = true;
+      final client = _Invitations(auth);
+      final status = _MutableStatus();
+      await _pump(tester, auth, client, status: status);
+      await tester.enterText(
+        find.byKey(const Key('inviteEmail')),
+        'other@example.com',
+      );
+      auth.tokenGate = Completer<String>();
+      await tester.tap(find.byKey(const Key('sendInvitation')));
+      await tester.pump();
+      status.set(OfflineStatus.offline);
+      auth.tokenGate!.complete('token');
+      await tester.pumpAndSettle();
+      expect(client.sentTo, isNull);
+      status.set(OfflineStatus.online);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('sendInvitation')))
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'invitation send aborts if the account changes during token refresh',
+    (tester) async {
+      final auth = _Auth(email: 'alex@example.com')..verified = true;
+      final client = _Invitations(auth);
+      await _pump(tester, auth, client);
+      await tester.enterText(
+        find.byKey(const Key('inviteEmail')),
+        'other@example.com',
+      );
+      final gate = Completer<String>();
+      auth.tokenGate = gate;
+      await tester.tap(find.byKey(const Key('sendInvitation')));
+      await tester.pump();
+      auth.tokenGate = null;
+      auth.switchUser('new@example.com');
+      await tester.pump();
+      gate.complete('old-token');
+      await tester.pumpAndSettle();
+      expect(client.sentTo, isNull);
+    },
+  );
+
   testWidgets('stale decision reloads inbox without claiming success', (
     tester,
   ) async {
@@ -497,6 +549,7 @@ Future<void> _pump(
   _Auth auth,
   InvitationsClient invitations, {
   bool offline = false,
+  _MutableStatus? status,
 }) async {
   addTearDown(auth.dispose);
   await tester.pumpWidget(
@@ -505,7 +558,9 @@ Future<void> _pump(
         authGatewayProvider.overrideWithValue(auth),
         invitationsClientProvider.overrideWithValue(invitations),
         offlineStatusProvider.overrideWith(
-          offline ? _Offline.new : _Online.new,
+          status == null
+              ? (offline ? _Offline.new : _Online.new)
+              : () => status,
         ),
       ],
       child: const MaterialApp(
@@ -524,6 +579,13 @@ class _Online extends OfflineStatusController {
   OfflineStatus build() => OfflineStatus.online;
 }
 
+class _MutableStatus extends OfflineStatusController {
+  @override
+  OfflineStatus build() => OfflineStatus.online;
+
+  void set(OfflineStatus value) => state = value;
+}
+
 class _Offline extends OfflineStatusController {
   @override
   OfflineStatus build() => OfflineStatus.offline;
@@ -537,6 +599,7 @@ class _Auth implements AuthGateway {
   int sent = 0;
   int reloads = 0;
   int issued = 0;
+  Completer<String>? tokenGate;
 
   @override
   Stream<SignedInUser?> signedInUser() async* {
@@ -552,7 +615,8 @@ class _Auth implements AuthGateway {
   Future<void> dispose() => _changes.close();
 
   @override
-  Future<String> freshIdToken() async => 'token-${++issued}';
+  Future<String> freshIdToken() async =>
+      tokenGate?.future ?? 'token-${++issued}';
 
   @override
   Future<bool> reloadEmailVerified() async {

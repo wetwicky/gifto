@@ -102,6 +102,11 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
     InvitationReply reply;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || sessionVersion != _sessionVersion) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _busy = false);
+        return;
+      }
       reply = await ref
           .read(invitationsClientProvider)
           .send(token, _email.text);
