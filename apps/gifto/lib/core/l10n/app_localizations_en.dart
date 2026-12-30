@@ -10,6 +10,23 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get wishAmountLabel => 'Amount (optional)';
+
+  @override
+  String get wishAmountHint => 'Up to 9,999,999.99; leave blank to remove';
+
+  @override
+  String get wishAmountInvalid =>
+      'Enter a non-negative amount with at most two decimal places, up to 9,999,999.99.';
+
+  @override
+  String get wishCurrencyLabel => 'Amount currency';
+
+  @override
+  String get wishCurrencyInvalid =>
+      'Enter a supported three-letter currency code.';
+
+  @override
   String get currencyTitle => 'Default currency';
 
   @override

@@ -20,6 +20,7 @@ class Wish {
     required this.updatedAt,
     required this.etag,
     this.links = const [],
+    this.amount,
   });
 
   String id;
@@ -36,6 +37,8 @@ class Wish {
 
   List<String> links;
 
+  WishAmount? amount;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is Wish &&
     other.id == id &&
@@ -44,7 +47,8 @@ class Wish {
     other.createdAt == createdAt &&
     other.updatedAt == updatedAt &&
     other.etag == etag &&
-    _deepEquality.equals(other.links, links);
+    _deepEquality.equals(other.links, links) &&
+    other.amount == amount;
 
   @override
   int get hashCode =>
@@ -55,10 +59,11 @@ class Wish {
     (createdAt.hashCode) +
     (updatedAt.hashCode) +
     (etag.hashCode) +
-    (links.hashCode);
+    (links.hashCode) +
+    (amount == null ? 0 : amount!.hashCode);
 
   @override
-  String toString() => 'Wish[id=$id, name=$name, notes=$notes, createdAt=$createdAt, updatedAt=$updatedAt, etag=$etag, links=$links]';
+  String toString() => 'Wish[id=$id, name=$name, notes=$notes, createdAt=$createdAt, updatedAt=$updatedAt, etag=$etag, links=$links, amount=$amount]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -73,6 +78,11 @@ class Wish {
       json[r'updatedAt'] = this.updatedAt.toUtc().toIso8601String();
       json[r'etag'] = this.etag;
       json[r'links'] = this.links;
+    if (this.amount != null) {
+      json[r'amount'] = this.amount;
+    } else {
+      json[r'amount'] = null;
+    }
     return json;
   }
 
@@ -113,6 +123,7 @@ class Wish {
         links: json[r'links'] is Iterable
             ? (json[r'links'] as Iterable).cast<String>().toList(growable: false)
             : const [],
+        amount: WishAmount.fromJson(json[r'amount']),
       );
     }
     return null;

@@ -2,12 +2,72 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
   const listId = '3f0c2a9e-6d1b-4c55-9a7e-2b8f0d4e1a63';
   const wishId = '8c1d5e2a-4b7f-4e0c-a3d9-6f2b1c8e7a45';
+
+  test(
+    'generated requests send exact minor units and explicit null to clear',
+    () async {
+      final bodies = <Map<String, dynamic>>[];
+      final client = ApiWishesClient(
+        'https://api.example',
+        MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          bodies.add(body);
+          return http.Response(
+            jsonEncode({
+              'id': wishId,
+              'name': 'Book',
+              'notes': null,
+              'links': [],
+              'createdAt': '2026-12-25T23:00:00Z',
+              'updatedAt': '2026-12-25T23:00:00Z',
+              'etag': '"w1-1"',
+              'amount': body['amount'],
+            }),
+            request.method == 'POST' ? 201 : 200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final created = await client.create(
+        'tok',
+        listId,
+        name: 'Book',
+        amount: const WishPrice(4001, 'CAD'),
+      );
+      expect(
+        (created as WishWritten).wish.amount,
+        const WishPrice(4001, 'CAD'),
+      );
+      expect(bodies[0]['amount'], {'minorUnits': 4001, 'currency': 'CAD'});
+      final cleared = await client.update(
+        'tok',
+        listId,
+        wishId,
+        ifMatch: '"w1-1"',
+        name: 'Book',
+      );
+      expect((cleared as WishWritten).wish.amount, isNull);
+      expect(bodies[1].containsKey('amount'), isTrue);
+      expect(bodies[1]['amount'], isNull);
+    },
+  );
+
+  test('amount parsing uses bounded integer arithmetic', () {
+    expect(parseWishAmount('0'), 0);
+    expect(parseWishAmount('40,1'), 4010);
+    expect(parseWishAmount('9999999.99'), 999999999);
+    expect(parseWishAmount('10000000'), isNull);
+    expect(parseWishAmount('-1'), isNull);
+    expect(parseWishAmount('0.001'), isNull);
+    expect(formatWishAmount(4001, french: true), '40,01');
+  });
 
   test(
     'getDetail parses ListDetail and maps 404, 403 onboarding_required, 401',

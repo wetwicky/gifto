@@ -203,6 +203,10 @@ class ApiClient {
           return UpdateMeRequest.fromJson(value);
         case 'Wish':
           return Wish.fromJson(value);
+        case 'WishAmount':
+          return WishAmount.fromJson(value);
+        case 'WishAmountRequest':
+          return WishAmountRequest.fromJson(value);
         case 'WishRequest':
           return WishRequest.fromJson(value);
         default:

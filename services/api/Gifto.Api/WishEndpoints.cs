@@ -96,7 +96,7 @@ internal static class WishEndpoints
             owned.List.Id,
             owned.List.Name,
             owned.List.UpdatedAt,
-            ordered.Select(w => new ListDetailWishProjection(w.Id, w.Name, w.Notes, w.UpdatedAt, w.Links)));
+            ordered.Select(w => new ListDetailWishProjection(w.Id, w.Name, w.Notes, w.UpdatedAt, w.Links, w.Amount)));
 
         context.Response.Headers.ETag = detailETag;
         context.Response.Headers.CacheControl = "no-store";
@@ -142,10 +142,16 @@ internal static class WishEndpoints
             return Problem(StatusCodes.Status409Conflict, "wish_limit_reached", "This list already has 200 wishes.");
         }
 
+        var amount = await ResolveAmountAsync(parsed.Amount, null, caller.UserId!, users, cancellationToken);
+        if (parsed.Amount is not null && amount is null)
+        {
+            return ValidationError("amount", "currency_required", "Choose a supported currency.");
+        }
+
         var now = time.GetUtcNow();
         var wishId = Guid.NewGuid().ToString("D");
         var created = await wishes.CreateAsync(
-            new WishDocument(wishId, owned.List.Id, "wish", parsed.Name!, parsed.Notes, now, now, parsed.Links ?? []),
+            new WishDocument(wishId, owned.List.Id, "wish", parsed.Name!, parsed.Notes, now, now, parsed.Links ?? [], amount),
             cancellationToken);
 
         var dto = Project(created.Wish);
@@ -208,11 +214,20 @@ internal static class WishEndpoints
             return PreconditionFailed();
         }
 
+        var amount = parsed.HasAmount
+            ? await ResolveAmountAsync(parsed.Amount, stored.Wish.Amount, caller.UserId!, users, cancellationToken)
+            : stored.Wish.Amount;
+        if (parsed.Amount is not null && amount is null)
+        {
+            return ValidationError("amount", "currency_required", "Choose a supported currency.");
+        }
+
         var updated = stored.Wish with
         {
             Name = parsed.Name!,
             Notes = parsed.Notes,
             Links = parsed.Links ?? stored.Wish.Links ?? [],
+            Amount = amount,
             UpdatedAt = time.GetUtcNow(),
         };
 
@@ -322,7 +337,24 @@ internal static class WishEndpoints
         return stored;
     }
 
-    private static async Task<(string? Name, string? Notes, IReadOnlyList<string>? Links, IResult? Refusal)> ReadAndValidateBodyAsync(
+    private sealed record AmountInput(int MinorUnits, string? Currency);
+    private sealed record ParsedWish(string? Name = null, string? Notes = null, IReadOnlyList<string>? Links = null,
+        bool HasAmount = false, AmountInput? Amount = null, IResult? Refusal = null);
+
+    private static async Task<WishAmount?> ResolveAmountAsync(
+        AmountInput? input, WishAmount? existing, string userId, IUserStore users, CancellationToken cancellationToken)
+    {
+        if (input is null)
+        {
+            return null;
+        }
+
+        var currency = input.Currency ?? existing?.Currency
+            ?? (await users.FindAsync(userId, cancellationToken))?.User.DefaultCurrency;
+        return CurrencyCodes.IsSupported(currency) ? new WishAmount(input.MinorUnits, currency!) : null;
+    }
+
+    private static async Task<ParsedWish> ReadAndValidateBodyAsync(
         HttpRequest request,
         CancellationToken cancellationToken)
     {
@@ -333,14 +365,14 @@ internal static class WishEndpoints
         }
         catch (JsonException)
         {
-            return (null, null, null, ValidationError("name", "required", "The wish name is not valid."));
+            return new(Refusal: ValidationError("name", "required", "The wish name is not valid."));
         }
 
         using (body)
         {
             if (body.RootElement.ValueKind != JsonValueKind.Object)
             {
-                return (null, null, null, ValidationError("name", "required", "The wish name is not valid."));
+                return new(Refusal: ValidationError("name", "required", "The wish name is not valid."));
             }
 
             string? rawName = body.RootElement.TryGetProperty("name", out var nameProp)
@@ -351,7 +383,7 @@ internal static class WishEndpoints
             var nameResult = WishName.Normalize(rawName);
             if (!nameResult.IsValid)
             {
-                return (null, null, null, ValidationError("name", nameResult.Reason, "The wish name is not valid."));
+                return new(Refusal: ValidationError("name", nameResult.Reason, "The wish name is not valid."));
             }
 
             JsonElement? rawNotes = body.RootElement.TryGetProperty("notes", out var notesProp)
@@ -361,7 +393,7 @@ internal static class WishEndpoints
             var notesResult = WishNotes.Normalize(rawNotes);
             if (!notesResult.IsValid)
             {
-                return (null, null, null, ValidationError("notes", notesResult.Reason, "The wish notes are not valid."));
+                return new(Refusal: ValidationError("notes", notesResult.Reason, "The wish notes are not valid."));
             }
 
             List<string>? links = null;
@@ -370,7 +402,7 @@ internal static class WishEndpoints
             {
                 if (linksProp.ValueKind != JsonValueKind.Array)
                 {
-                    return (null, null, null, ValidationError("links", "invalid", "The wish links are not valid."));
+                    return new(Refusal: ValidationError("links", "invalid", "The wish links are not valid."));
                 }
 
                 links = [];
@@ -381,22 +413,49 @@ internal static class WishEndpoints
                         || !Uri.TryCreate(value, UriKind.Absolute, out var uri)
                         || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                     {
-                        return (null, null, null, ValidationError("links", "invalid", "The wish links are not valid."));
+                        return new(Refusal: ValidationError("links", "invalid", "The wish links are not valid."));
                     }
 
                     links.Add(value);
                 }
             }
 
-            return (nameResult.Value!, notesResult.Value, links, null);
+            var hasAmount = body.RootElement.TryGetProperty("amount", out var amountProp);
+            AmountInput? amount = null;
+            if (hasAmount && amountProp.ValueKind != JsonValueKind.Null)
+            {
+                if (amountProp.ValueKind != JsonValueKind.Object
+                    || !amountProp.TryGetProperty("minorUnits", out var units)
+                    || units.ValueKind != JsonValueKind.Number
+                    || !units.TryGetInt32(out var minorUnits)
+                    || minorUnits < 0 || minorUnits > WishAmount.MaxMinorUnits)
+                {
+                    return new(Refusal: ValidationError("amount", "invalid", "The wish amount is not valid."));
+                }
+
+                string? currency = null;
+                if (amountProp.TryGetProperty("currency", out var currencyProp) && currencyProp.ValueKind != JsonValueKind.Null)
+                {
+                    currency = currencyProp.ValueKind == JsonValueKind.String
+                        ? currencyProp.GetString()?.Trim().ToUpperInvariant() : null;
+                    if (!CurrencyCodes.IsSupported(currency))
+                    {
+                        return new(Refusal: ValidationError("amount", "invalid_currency", "Choose a supported currency."));
+                    }
+                }
+
+                amount = new AmountInput(minorUnits, currency);
+            }
+
+            return new(nameResult.Value!, notesResult.Value, links, hasAmount, amount);
         }
     }
 
     private static string ETagOf(WishDocument wish) =>
-        WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt, wish.Links);
+        WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt, wish.Links, wish.Amount);
 
     private static Wish Project(WishDocument wish) =>
-        new(wish.Id, wish.Name, wish.Notes, wish.CreatedAt, wish.UpdatedAt, ETagOf(wish), wish.Links ?? []);
+        new(wish.Id, wish.Name, wish.Notes, wish.CreatedAt, wish.UpdatedAt, ETagOf(wish), wish.Links ?? [], wish.Amount);
 
     private static IResult ValidationError(string field, string? reason, string detail) =>
         Results.Problem(
@@ -425,7 +484,8 @@ internal static class WishEndpoints
             extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
-internal sealed record WishRequest(string Name, string? Notes = null, IReadOnlyList<string>? Links = null);
+internal sealed record WishAmountRequest([property: JsonNumberHandling(JsonNumberHandling.Strict)] int MinorUnits, string? Currency = null);
+internal sealed record WishRequest(string Name, string? Notes = null, IReadOnlyList<string>? Links = null, WishAmountRequest? Amount = null);
 
 internal sealed record Wish(
     string Id,
@@ -434,7 +494,8 @@ internal sealed record Wish(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     [property: JsonPropertyName("etag")] string ETag,
-    IReadOnlyList<string> Links);
+    IReadOnlyList<string> Links,
+    WishAmount? Amount = null);
 
 internal sealed record ListDetail(
     string Id,

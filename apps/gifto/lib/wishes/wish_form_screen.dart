@@ -6,6 +6,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wish_rules.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
@@ -26,12 +27,17 @@ class WishFormScreen extends ConsumerStatefulWidget {
 class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   final _nameController = TextEditingController();
   final _notesController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _currencyController = TextEditingController();
   final _linkControllers = <TextEditingController>[];
   bool _prefilled = false;
+  bool _currencyInitialized = false;
   bool _saving = false;
   String? _nameError;
   String? _notesError;
   String? _linksError;
+  String? _amountError;
+  String? _currencyError;
   String? _generalError;
 
   bool get _editing => widget.wishId != null;
@@ -40,6 +46,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   void dispose() {
     _nameController.dispose();
     _notesController.dispose();
+    _amountController.dispose();
+    _currencyController.dispose();
     for (final controller in _linkControllers) {
       controller.dispose();
     }
@@ -56,6 +64,19 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         controller.dispose();
       }
     });
+  }
+
+  void _loadAmount(WishPrice? amount) {
+    _amountController.text = amount == null
+        ? ''
+        : formatWishAmount(
+            amount.minorUnits,
+            french: Localizations.localeOf(context).languageCode == 'fr',
+          );
+    if (amount != null) {
+      _currencyController.text = amount.currency;
+      _currencyInitialized = true;
+    }
   }
 
   WishItem? _findWish(ListDetailState? state) {
@@ -125,6 +146,12 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     final l10n = AppLocalizations.of(context);
     final nameCheck = checkWishName(_nameController.text);
     final notesCheck = checkWishNotes(_notesController.text);
+    final amountText = _amountController.text.trim();
+    final minorUnits = amountText.isEmpty ? null : parseWishAmount(amountText);
+    final currency = _currencyController.text.trim().toUpperCase();
+    final invalidAmount = amountText.isNotEmpty && minorUnits == null;
+    final invalidCurrency =
+        amountText.isNotEmpty && !RegExp(r'^[A-Z]{3}$').hasMatch(currency);
     final links = _linkControllers
         .map((controller) => controller.text.trim())
         .where((link) => link.isNotEmpty)
@@ -138,7 +165,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     });
     if (nameCheck is! WishNameValid ||
         notesCheck is! WishNotesValid ||
-        invalidLink) {
+        invalidLink ||
+        invalidAmount ||
+        invalidCurrency) {
       setState(() {
         _nameError = nameCheck is WishNameValid
             ? null
@@ -147,6 +176,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
             ? null
             : _notesMessage(l10n, notesCheck);
         _linksError = invalidLink ? l10n.wishLinksInvalid : null;
+        _amountError = invalidAmount ? l10n.wishAmountInvalid : null;
+        _currencyError = invalidCurrency ? l10n.wishCurrencyInvalid : null;
         _generalError = null;
       });
       return;
@@ -165,6 +196,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       _nameError = null;
       _notesError = null;
       _linksError = null;
+      _amountError = null;
+      _currencyError = null;
       _generalError = null;
     });
 
@@ -179,6 +212,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               name: nameCheck.value,
               notes: notesCheck.value,
               links: links,
+              amount: minorUnits == null
+                  ? null
+                  : WishPrice(minorUnits, currency),
             )
           : await client.update(
               token,
@@ -188,6 +224,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               name: nameCheck.value,
               notes: notesCheck.value,
               links: links,
+              amount: minorUnits == null
+                  ? null
+                  : WishPrice(minorUnits, currency),
             );
     } on Object {
       outcome = const WishWriteFailed();
@@ -213,6 +252,12 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
             _notesError = _notesReasonMessage(l10n, reason);
           } else if (field == 'links') {
             _linksError = l10n.wishLinksInvalid;
+          } else if (field == 'amount') {
+            if (reason == 'invalid') {
+              _amountError = l10n.wishAmountInvalid;
+            } else {
+              _currencyError = l10n.wishCurrencyInvalid;
+            }
           } else {
             _nameError = _nameReasonMessage(l10n, reason);
           }
@@ -248,6 +293,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           _nameController.text = fresh.name;
           _notesController.text = fresh.notes ?? '';
           _replaceLinks(fresh.links);
+          _loadAmount(fresh.amount);
           _generalError = l10n.wishEditConflict;
         });
       case WishWriteNotFound():
@@ -286,6 +332,11 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     final detailAsync = _editing
         ? ref.watch(listDetailProvider(widget.listId))
         : null;
+    final profile = ref.watch(meProfileProvider).value;
+    if (!_currencyInitialized && profile is MeReady) {
+      _currencyController.text = profile.profile.defaultCurrency ?? '';
+      _currencyInitialized = true;
+    }
 
     if (_editing && !_prefilled && detailAsync is AsyncData<ListDetailState>) {
       final state = detailAsync.value;
@@ -296,6 +347,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           _nameController.text = existing.name;
           _notesController.text = existing.notes ?? '';
           _replaceLinks(existing.links);
+          _loadAmount(existing.amount);
         } else {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -394,6 +446,33 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         ),
                       ),
                     ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('wishAmountField'),
+                    controller: _amountController,
+                    enabled: !_saving,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.wishAmountLabel,
+                      helperText: l10n.wishAmountHint,
+                      errorText: _amountError,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('wishCurrencyField'),
+                    controller: _currencyController,
+                    enabled: !_saving,
+                    textCapitalization: TextCapitalization.characters,
+                    onChanged: (_) => _currencyInitialized = true,
+                    decoration: InputDecoration(
+                      labelText: l10n.wishCurrencyLabel,
+                      helperText: l10n.currencyHint,
+                      errorText: _currencyError,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   Text(l10n.wishLinksLabel),
                   for (final controller in _linkControllers)

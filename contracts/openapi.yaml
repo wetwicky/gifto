@@ -557,6 +557,10 @@ components:
             - array
           items:
             type: string
+        amount:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/WishAmountRequest"
     Wish:
       type: object
       required:
@@ -588,6 +592,33 @@ components:
           type: array
           items:
             type: string
+        amount:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/WishAmount"
+    WishAmountRequest:
+      type: object
+      required:
+        - minorUnits
+      properties:
+        minorUnits:
+          type: integer
+          format: int32
+        currency:
+          type:
+            - "null"
+            - string
+    WishAmount:
+      type: object
+      required:
+        - minorUnits
+        - currency
+      properties:
+        minorUnits:
+          type: integer
+          format: int32
+        currency:
+          type: string
     ListDetail:
       type: object
       required:

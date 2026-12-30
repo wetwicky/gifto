@@ -11,6 +11,7 @@ import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -386,11 +387,18 @@ class _WishList extends ConsumerWidget {
             ListTile(
               key: Key('wish:${wish.id}'),
               title: Text(wish.name),
-              subtitle: wish.notes == null && wish.links.isEmpty
+              subtitle:
+                  wish.notes == null &&
+                      wish.links.isEmpty &&
+                      wish.amount == null
                   ? null
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (wish.amount case final amount?)
+                          Text(
+                            '${formatWishAmount(amount.minorUnits, french: Localizations.localeOf(context).languageCode == 'fr')} ${amount.currency}',
+                          ),
                         if (wish.notes != null)
                           Text(
                             wish.notes!,

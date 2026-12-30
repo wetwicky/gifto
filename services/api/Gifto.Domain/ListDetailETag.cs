@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Gifto.Domain;
 
 /// <summary>Owner-visible fields of a wish used to compute <see cref="ListDetailETag"/>.</summary>
-public sealed record ListDetailWishProjection(string Id, string Name, string? Notes, DateTimeOffset UpdatedAt, IReadOnlyList<string>? Links = null);
+public sealed record ListDetailWishProjection(string Id, string Name, string? Notes, DateTimeOffset UpdatedAt, IReadOnlyList<string>? Links = null, WishAmount? Amount = null);
 
 /// <summary>
 /// Projected ETag of <c>GET /v1/lists/{listId}</c> (
@@ -40,6 +40,13 @@ public static class ListDetailETag
             if (wish.Links is { Count: > 0 })
             {
                 builder.Append('\n').Append(JsonSerializer.Serialize(wish.Links));
+            }
+
+            if (wish.Amount is not null)
+            {
+                builder.Append("\namount:")
+                    .Append(wish.Amount.MinorUnits.ToString(CultureInfo.InvariantCulture))
+                    .Append(':').Append(wish.Amount.Currency);
             }
         }
 

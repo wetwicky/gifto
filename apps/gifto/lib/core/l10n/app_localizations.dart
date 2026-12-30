@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Optional wish price
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (optional)'**
+  String get wishAmountLabel;
+
+  /// Wish amount entry hint
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 9,999,999.99; leave blank to remove'**
+  String get wishAmountHint;
+
+  /// Invalid wish amount
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a non-negative amount with at most two decimal places, up to 9,999,999.99.'**
+  String get wishAmountInvalid;
+
+  /// Currency of a wish amount
+  ///
+  /// In en, this message translates to:
+  /// **'Amount currency'**
+  String get wishCurrencyLabel;
+
+  /// Invalid or missing wish currency
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a supported three-letter currency code.'**
+  String get wishCurrencyInvalid;
+
   /// Title of the default currency preference
   ///
   /// In en, this message translates to:
