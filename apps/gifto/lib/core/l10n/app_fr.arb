@@ -24,6 +24,7 @@
   "reservationNoAccess": "Liste non disponible",
   "reservationReference": "Référence : {reference}",
   "cancelReservation": "Annuler la réservation",
+  "reservationNeedsRefresh": "Actualise pour gérer cette réservation.",
   "cancelReservationConfirm": "Annuler cette réservation? Une autre personne pourra réserver le souhait.",
   "cancelReservationSuccess": "Réservation annulée.",
   "cancelReservationFailed": "Impossible d’annuler cette réservation. Actualise et réessaie.",

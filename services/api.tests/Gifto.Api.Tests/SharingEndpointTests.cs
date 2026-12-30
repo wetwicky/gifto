@@ -85,8 +85,10 @@ public sealed class SharingEndpointTests : IDisposable
         var wishId = _wishes.Items[list.Id][0].Id;
         var path = $"/v1/lists/{list.Id}/wishes/{wishId}/reservation";
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(path, null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await alex.DeleteAsync(path)).StatusCode);
+        var oldToken = Assert.Single(_reservations.Items.Values).Token;
+        var cancelPath = $"{path}?token={oldToken}";
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(cancelPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.DeleteAsync(cancelPath)).StatusCode);
         await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)));
         Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
         using var unverifiedMarie = Client("marie", verified: false);
@@ -96,9 +98,14 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.DoesNotContain("Livre", mine.GetRawText());
         Assert.DoesNotContain("Anniversaire", mine.GetRawText());
         Assert.Empty((await Json(alex, "/v1/my-reservations")).GetProperty("items").EnumerateArray());
-        Assert.Equal(HttpStatusCode.NoContent, (await unverifiedMarie.DeleteAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await marie.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await unverifiedMarie.DeleteAsync(cancelPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.DeleteAsync(cancelPath)).StatusCode);
         Assert.Empty((await Json(marie, "/v1/my-reservations")).GetProperty("items").EnumerateArray());
+        await Change(owner, list, "marie", true, ETag(_lists.Document(list.Id)));
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.DeleteAsync(cancelPath)).StatusCode);
+        var newToken = Assert.Single(_reservations.Items.Values).Token;
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.DeleteAsync($"{path}?token={newToken}")).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await alex.PostAsync(path, null)).StatusCode);
     }
 
@@ -138,9 +145,11 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.Equal(wishId, mine.GetProperty("wishId").GetString());
         Assert.True(mine.GetProperty("isMine").GetBoolean());
         Assert.Equal("marie", mine.GetProperty("displayName").GetString());
+        Assert.False(string.IsNullOrEmpty(mine.GetProperty("token").GetString()));
         var theirs = Assert.Single((await Json(alex, reservationsPath)).GetProperty("items").EnumerateArray());
         Assert.False(theirs.GetProperty("isMine").GetBoolean());
         Assert.Equal("marie", theirs.GetProperty("displayName").GetString());
+        Assert.Equal(JsonValueKind.Null, theirs.GetProperty("token").ValueKind);
         await Change(owner, list, "alex", false, ETag(_lists.Document(list.Id)));
         Assert.Equal(HttpStatusCode.NotFound, (await alex.GetAsync(reservationsPath)).StatusCode);
     }
@@ -574,12 +583,12 @@ public sealed class SharingEndpointTests : IDisposable
             lock (_gate)
                 return Task.FromResult<IReadOnlyList<ReservationDocument>>(Items.Values.Where(r => r.ReserverId == reserverId).ToList());
         }
-        public Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, CancellationToken cancellationToken)
+        public Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, string token, CancellationToken cancellationToken)
         {
             lock (_gate)
             {
                 var key = "res:" + wishId;
-                if (!Items.TryGetValue(key, out var item) || item.ListId != listId || item.ReserverId != reserverId)
+                if (!Items.TryGetValue(key, out var item) || item.ListId != listId || item.ReserverId != reserverId || item.Token != token)
                     return Task.FromResult(false);
                 Items.Remove(key);
                 return Task.FromResult(true);

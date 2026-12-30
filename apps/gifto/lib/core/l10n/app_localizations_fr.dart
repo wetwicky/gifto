@@ -96,6 +96,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelReservation => 'Annuler la réservation';
 
   @override
+  String get reservationNeedsRefresh =>
+      'Actualise pour gérer cette réservation.';
+
+  @override
   String get cancelReservationConfirm =>
       'Annuler cette réservation? Une autre personne pourra réserver le souhait.';
 

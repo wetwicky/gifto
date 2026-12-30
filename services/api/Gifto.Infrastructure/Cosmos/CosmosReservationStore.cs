@@ -44,7 +44,7 @@ public sealed class CosmosReservationStore(CosmosOptions options) : IReservation
         return reservations;
     }
 
-    public async Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, CancellationToken cancellationToken)
+    public async Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, string token, CancellationToken cancellationToken)
     {
         var container = _client.Value.GetContainer(options.Database, "lists");
         var key = new PartitionKey(listId);
@@ -52,7 +52,8 @@ public sealed class CosmosReservationStore(CosmosOptions options) : IReservation
         try
         {
             var stored = await container.ReadItemAsync<ReservationDocument>(id, key, cancellationToken: cancellationToken);
-            if (stored.Resource.ReserverId != reserverId || stored.Resource.Type != "reservation")
+            if (stored.Resource.ReserverId != reserverId || stored.Resource.Type != "reservation" ||
+                stored.Resource.Token != token)
             {
                 return false;
             }

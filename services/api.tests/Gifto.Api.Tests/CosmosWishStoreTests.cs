@@ -149,7 +149,7 @@ public sealed class CosmosWishStoreTests : IDisposable
             new ListDocument(id, id, "list", NewOwner(), "Noel", [], "active", now, now), CancellationToken.None);
         var wish = await _wishes.CreateAsync(NewWish(id, "Livre", null), CancellationToken.None);
         var first = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
-            wish.Wish.Id, NewOwner(), "nothing", now);
+            wish.Wish.Id, NewOwner(), "nothing", now, Guid.NewGuid().ToString("D"));
         var updatedList = await _lists.TryReplaceAsync(list.List with { Name = "Updated" }, list.ETag, CancellationToken.None);
 
         Assert.Equal(ReservationCreateOutcome.Changed,
@@ -188,14 +188,15 @@ public sealed class CosmosWishStoreTests : IDisposable
         var reserver = NewOwner();
         var other = NewOwner();
         var reservation = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
-            wish.Wish.Id, reserver, "nothing", now);
+            wish.Wish.Id, reserver, "nothing", now, Guid.NewGuid().ToString("D"));
         Assert.Equal(ReservationCreateOutcome.Created,
             await reservations.TryCreateAsync(list, wish, reservation, CancellationToken.None));
         Assert.Equal(reservation, Assert.Single(await reservations.ListForReserverAsync(reserver, CancellationToken.None)));
         Assert.Empty(await reservations.ListForReserverAsync(other, CancellationToken.None));
-        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, other, CancellationToken.None));
-        Assert.True(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, CancellationToken.None));
-        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, other, reservation.Token, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, "wrong", CancellationToken.None));
+        Assert.True(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, reservation.Token, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, reservation.Token, CancellationToken.None));
         Assert.Empty(await reservations.ListForReserverAsync(reserver, CancellationToken.None));
     }
 

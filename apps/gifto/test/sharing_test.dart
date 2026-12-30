@@ -107,7 +107,7 @@ void main() {
     tester,
   ) async {
     final reservations = _Reservations()
-      ..items = [const SharedReservation('wish', null, true)];
+      ..items = [const SharedReservation('wish', null, true, 'version')];
     await _pump(
       tester,
       const SharedListsScreen(listId: 'list'),
@@ -129,7 +129,14 @@ void main() {
     'revoked list reservations can be cancelled without revealing content',
     (tester) async {
       final reservations = _Reservations()
-        ..own = [OwnReservation('revoked', 'wish', DateTime.utc(2026, 12, 1))];
+        ..own = [
+          OwnReservation(
+            'revoked',
+            'wish',
+            DateTime.utc(2026, 12, 1),
+            'version',
+          ),
+        ];
       await _pump(
         tester,
         const SharedListsScreen(),
@@ -152,7 +159,9 @@ void main() {
     tester,
   ) async {
     final reservations = _Reservations()
-      ..own = [OwnReservation('revoked', 'wish', DateTime.utc(2026, 12, 1))];
+      ..own = [
+        OwnReservation('revoked', 'wish', DateTime.utc(2026, 12, 1), 'version'),
+      ];
     final sharing = _Sharing()..listResult = SharingResult.verifyEmail;
     await _pump(
       tester,
@@ -179,7 +188,7 @@ void main() {
           requests.add(request);
           if (request.method == 'GET') {
             return http.Response(
-              '{"items":[{"listId":"list","wishId":"wish","createdAt":"2026-12-01T00:00:00Z"}]}',
+              '{"items":[{"listId":"list","wishId":"wish","createdAt":"2026-12-01T00:00:00Z","token":"version"}]}',
               200,
             );
           }
@@ -189,7 +198,7 @@ void main() {
       final reply = await client.mine('token');
       expect(reply.items.single.wishId, 'wish');
       expect(
-        await client.cancel('token', 'list', 'wish'),
+        await client.cancel('token', 'list', 'wish', 'version'),
         ReservationResult.cancelled,
       );
       expect(requests.map((r) => r.url.path), [
@@ -197,6 +206,7 @@ void main() {
         '/v1/lists/list/wishes/wish/reservation',
       ]);
       expect(requests.map((r) => r.method), ['GET', 'DELETE']);
+      expect(requests.last.url.queryParameters['token'], 'version');
       expect(
         requests.every((r) => r.headers['authorization'] == 'Bearer token'),
         isTrue,
@@ -206,7 +216,7 @@ void main() {
 
   testWidgets('offline reservation cannot be cancelled', (tester) async {
     final reservations = _Reservations()
-      ..items = [const SharedReservation('wish', null, true)];
+      ..items = [const SharedReservation('wish', null, true, 'version')];
     await _pump(
       tester,
       const SharedListsScreen(listId: 'list'),
@@ -1177,6 +1187,7 @@ class _Reservations implements ReservationClient {
     String token,
     String listId,
     String wishId,
+    String reservationToken,
   ) async {
     cancelCalls++;
     own.removeWhere((r) => r.listId == listId && r.wishId == wishId);

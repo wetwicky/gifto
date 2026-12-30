@@ -736,6 +736,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         "204":
           description: No Content
@@ -775,7 +780,7 @@ paths:
 components:
   schemas:
     OwnReservation:
-      required: [listId, wishId, createdAt]
+      required: [listId, wishId, createdAt, token]
       type: object
       properties:
         listId:
@@ -785,6 +790,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        token:
+          type: string
     OwnReservationCollection:
       required: [items]
       type: object
@@ -794,7 +801,7 @@ components:
           items:
             $ref: "#/components/schemas/OwnReservation"
     ReservationStatus:
-      required: [wishId, displayName, isMine]
+      required: [wishId, displayName, isMine, token]
       type: object
       properties:
         wishId:
@@ -803,6 +810,8 @@ components:
           type: ["null", string]
         isMine:
           type: boolean
+        token:
+          type: ["null", string]
     ReservationStatusCollection:
       required: [items]
       type: object

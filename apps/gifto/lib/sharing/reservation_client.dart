@@ -16,10 +16,11 @@ enum ReservationResult {
 }
 
 class OwnReservation {
-  const OwnReservation(this.listId, this.wishId, this.createdAt);
+  const OwnReservation(this.listId, this.wishId, this.createdAt, this.token);
   final String listId;
   final String wishId;
   final DateTime createdAt;
+  final String token;
 }
 
 class OwnReservationReply {
@@ -29,10 +30,16 @@ class OwnReservationReply {
 }
 
 class SharedReservation {
-  const SharedReservation(this.wishId, this.displayName, this.isMine);
+  const SharedReservation(
+    this.wishId,
+    this.displayName,
+    this.isMine, [
+    this.token,
+  ]);
   final String wishId;
   final String? displayName;
   final bool isMine;
+  final String? token;
 }
 
 class ReservationListReply {
@@ -45,7 +52,12 @@ abstract class ReservationClient {
   Future<ReservationListReply> list(String token, String listId);
   Future<OwnReservationReply> mine(String token);
   Future<ReservationResult> reserve(String token, String listId, String wishId);
-  Future<ReservationResult> cancel(String token, String listId, String wishId);
+  Future<ReservationResult> cancel(
+    String token,
+    String listId,
+    String wishId,
+    String reservationToken,
+  );
 }
 
 final reservationClientProvider = Provider<ReservationClient>((ref) {
@@ -85,6 +97,7 @@ class ApiReservationClient implements ReservationClient {
             item['listId'] as String,
             item['wishId'] as String,
             DateTime.parse(item['createdAt'] as String),
+            item['token'] as String,
           );
         }).toList(),
       );
@@ -98,10 +111,11 @@ class ApiReservationClient implements ReservationClient {
     String token,
     String listId,
     String wishId,
+    String reservationToken,
   ) async {
     try {
       final response = await _api(token)
-          .cancelReservationWithHttpInfo(listId, wishId)
+          .cancelReservationWithHttpInfo(listId, wishId, reservationToken)
           .timeout(const Duration(seconds: 10));
       return response.statusCode == 204
           ? ReservationResult.cancelled
@@ -130,6 +144,7 @@ class ApiReservationClient implements ReservationClient {
             item['wishId'] as String,
             item['displayName'] as String?,
             item['isMine'] as bool,
+            item['token'] as String?,
           );
         }).toList(),
       );

@@ -242,6 +242,12 @@ abstract class AppLocalizations {
   /// **'Cancel reservation'**
   String get cancelReservation;
 
+  /// Refresh for the current reservation version
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh to manage this reservation.'**
+  String get reservationNeedsRefresh;
+
   /// Confirm cancelling a reservation
   ///
   /// In en, this message translates to:

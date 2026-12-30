@@ -48,6 +48,8 @@
   "@reservationReference": {"placeholders": {"reference": {"type": "String"}}},
   "cancelReservation": "Cancel reservation",
   "@cancelReservation": {"description": "Cancel a reservation"},
+  "reservationNeedsRefresh": "Refresh to manage this reservation.",
+  "@reservationNeedsRefresh": {"description": "Refresh for the current reservation version"},
   "cancelReservationConfirm": "Cancel this reservation? Someone else can reserve the wish.",
   "@cancelReservationConfirm": {"description": "Confirm cancelling a reservation"},
   "cancelReservationSuccess": "Reservation cancelled.",

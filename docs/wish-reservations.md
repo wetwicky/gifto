@@ -18,8 +18,9 @@ checks; lifecycle coordination is still needed before public release.
 
 Only the reserver can cancel. Their reservation remains cancellable after
 sharing or connection access is removed; discovery returns identifiers and
-creation time, not revoked list or wish content. A conditional delete prevents
-an in-flight cancellation from deleting a reservation replaced after its read.
+creation time, not revoked list or wish content. Cancellation identifies the
+specific reservation version and uses a conditional delete; stale requests
+cannot cancel a replacement. Refresh after reserving to obtain its version.
 Revoked entries can be hard to distinguish because their content is hidden.
 
 Removing a wish deletes its reservation as well. Account deletion (#7) is not

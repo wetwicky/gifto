@@ -25,7 +25,9 @@ class ListsApi {
   /// * [String] listId (required):
   ///
   /// * [String] wishId (required):
-  Future<Response> cancelReservationWithHttpInfo(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+  ///
+  /// * [String] token (required):
+  Future<Response> cancelReservationWithHttpInfo(String listId, String wishId, String token, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/v1/lists/{listId}/wishes/{wishId}/reservation'
       .replaceAll('{listId}', listId)
@@ -37,6 +39,8 @@ class ListsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+      queryParams.addAll(_queryParams('', 'token', token));
 
     const contentTypes = <String>[];
 
@@ -60,8 +64,10 @@ class ListsApi {
   /// * [String] listId (required):
   ///
   /// * [String] wishId (required):
-  Future<void> cancelReservation(String listId, String wishId, { Future<void>? abortTrigger, }) async {
-    final response = await cancelReservationWithHttpInfo(listId, wishId, abortTrigger: abortTrigger,);
+  ///
+  /// * [String] token (required):
+  Future<void> cancelReservation(String listId, String wishId, String token, { Future<void>? abortTrigger, }) async {
+    final response = await cancelReservationWithHttpInfo(listId, wishId, token, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

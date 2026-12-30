@@ -275,7 +275,11 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     if (result == ReservationResult.unavailable && mounted) await _load();
   }
 
-  Future<void> _cancel(String listId, String wishId) async {
+  Future<void> _cancel(
+    String listId,
+    String wishId,
+    String reservationToken,
+  ) async {
     if (_reserving ||
         _busy ||
         ref.read(offlineStatusProvider) == OfflineStatus.offline) {
@@ -318,7 +322,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       }
       result = await ref
           .read(reservationClientProvider)
-          .cancel(token, listId, wishId);
+          .cancel(token, listId, wishId, reservationToken);
     } on Object {
       result = ReservationResult.failed;
     }
@@ -497,6 +501,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                           : () => _cancel(
                                               reservation.listId,
                                               reservation.wishId,
+                                              reservation.token,
                                             ),
                                       child: Text(l10n.cancelReservation),
                                     ),
@@ -549,7 +554,13 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                                     )
                                                   : l10n.reservedUnnamed,
                                             ),
-                                            if (status.isMine)
+                                            if (status.isMine &&
+                                                status.token == null)
+                                              Text(
+                                                l10n.reservationNeedsRefresh,
+                                              ),
+                                            if (status.isMine &&
+                                                status.token != null)
                                               TextButton(
                                                 key: Key('cancel:${wish.id}'),
                                                 onPressed: offline || _reserving
@@ -557,6 +568,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                                     : () => _cancel(
                                                         widget.listId!,
                                                         wish.id,
+                                                        status.token!,
                                                       ),
                                                 child: Text(
                                                   l10n.cancelReservation,
