@@ -15,6 +15,150 @@ tags:
   - name: invitations
     description: Connection invitations
 paths:
+  /v1/connections:
+    get:
+      tags: [lists]
+      description: My active connections, with stable ids and display names only.
+      operationId: getConnections
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /v1/shared-lists:
+    get:
+      tags: [lists]
+      description: Active wishlists explicitly shared with me by my connections.
+      operationId: getSharedLists
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /v1/lists/{listId}/sharing:
+    get:
+      tags: [lists]
+      description: Connections and grants for a wishlist I own.
+      operationId: getListSharing
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: Version of the list, to send back in If-Match.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSharing"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "412":
+          description: Precondition Failed
+  /v1/lists/{listId}/sharing/{connectionId}:
+    put:
+      tags: [lists]
+      description: Grant access to one of my active connections. Send the list etag in If-Match.
+      operationId: shareList
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: connectionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          description: The etag returned by the last read of the list or its sharing settings.
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+          headers:
+            ETag:
+              description: Version of the list after the grant change.
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
+    delete:
+      tags: [lists]
+      description: Revoke a grant on a wishlist I own, even if the connection is no longer active. Send the list etag in If-Match.
+      operationId: unshareList
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: connectionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          description: The etag returned by the last read of the list or its sharing settings.
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+          headers:
+            ETag:
+              description: Version of the list after the grant change.
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
   /health:
     get:
       operationId: getHealth
@@ -301,7 +445,7 @@ paths:
   /v1/lists/{listId}:
     get:
       operationId: getList
-      description: A wishlist I own, with its wishes, oldest first.
+      description: A wishlist I own or that a connection shared with me, with wishes oldest first. No reservation or grant identities.
       tags:
         - lists
       parameters:
@@ -535,6 +679,42 @@ paths:
           description: Precondition Failed
 components:
   schemas:
+    Connection:
+      required: [id, displayName]
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: ["null", string]
+    ConnectionCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Connection"
+    ListSharing:
+      required: [etag, items]
+      type: object
+      properties:
+        etag:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharingConnection"
+    SharingConnection:
+      required: [id, displayName, shared]
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: ["null", string]
+        shared:
+          type: boolean
     InboundInvitation:
       type: object
       required:

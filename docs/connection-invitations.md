@@ -42,7 +42,9 @@ it returns only the display name from the profile, alongside the invitation's
 sender email. The app uses that email when the name is unset. Profiles are
 refreshed on each inbox reload, subject to Cosmos consistency, so a recently
 deactivated profile may temporarily appear. No profile lookup endpoint or
-connection-list screen is exposed. Each incoming invitation adds a profile
+public connection directory is exposed. Selective list sharing now exposes only
+the caller's bound active connections in its owner settings; see
+[list-sharing.md](list-sharing.md). Each incoming invitation adds a profile
 point read; large inboxes can therefore increase latency and database cost.
 Cosmos query visibility follows the account's consistency configuration: across
 API instances an invitation can take time to appear, and a recently accepted

@@ -98,6 +98,102 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Wishlist sharing settings title and tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Share this list'**
+  String get sharingTitle;
+
+  /// Private by default sharing guidance
+  ///
+  /// In en, this message translates to:
+  /// **'Only the connections you choose can see this list. Turn off access to stop sharing.'**
+  String get sharingExplanation;
+
+  /// Offline sharing is read only
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: sharing cannot be changed.'**
+  String get sharingOffline;
+
+  /// No eligible sharing targets
+  ///
+  /// In en, this message translates to:
+  /// **'No active connections. Accept an invitation in Connections first.'**
+  String get sharingNoConnections;
+
+  /// No identity inferred for an unnamed or unavailable connection
+  ///
+  /// In en, this message translates to:
+  /// **'Connection without a display name'**
+  String get sharingUnnamed;
+
+  /// Grant enabled
+  ///
+  /// In en, this message translates to:
+  /// **'Can see the wishes'**
+  String get sharingAllowed;
+
+  /// Grant disabled
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot see this list'**
+  String get sharingPrivate;
+
+  /// Confirmed sharing success
+  ///
+  /// In en, this message translates to:
+  /// **'List shared.'**
+  String get sharingGranted;
+
+  /// Confirmed revocation success
+  ///
+  /// In en, this message translates to:
+  /// **'Access revoked.'**
+  String get sharingRevoked;
+
+  /// Stale conditional grant operation
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing changed elsewhere. Review the refreshed settings and try again.'**
+  String get sharingConflict;
+
+  /// Unknown sharing failure, never assumes success
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or change sharing. Try again.'**
+  String get sharingFailed;
+
+  /// Privacy safe unavailable list message
+  ///
+  /// In en, this message translates to:
+  /// **'This list is no longer available to you.'**
+  String get sharingGone;
+
+  /// Verified email required for connection-bound grants
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email in Connections to see or share lists.'**
+  String get sharingVerify;
+
+  /// Recipient list discovery title and tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with me'**
+  String get sharedListsTitle;
+
+  /// Only explicit grants are discovered
+  ///
+  /// In en, this message translates to:
+  /// **'No lists are currently shared with you.'**
+  String get sharedListsEmpty;
+
+  /// Recipient content not cached offline after revocation
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to check access and see shared wishes.'**
+  String get sharedListsOffline;
+
   /// Connection invitations screen
   ///
   /// In en, this message translates to:

@@ -11,6 +11,11 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const displayName = '/profile/display-name';
   static const invitations = '/invitations';
+  static const sharedLists = '/shared-lists';
+  static const sharedList = '/shared-lists/:listId';
+  static const sharing = '/lists/:listId/sharing';
+  static String sharedListPath(String listId) => '/shared-lists/$listId';
+  static String sharingPath(String listId) => '/lists/$listId/sharing';
   static const listsPrefix = '/lists/';
   static const newList = '/lists/new';
   static const listDetail = '/lists/:listId';

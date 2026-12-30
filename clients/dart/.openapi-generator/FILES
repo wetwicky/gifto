@@ -18,6 +18,8 @@ lib/auth/authentication.dart
 lib/auth/http_basic_auth.dart
 lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
+lib/model/connection.dart
+lib/model/connection_collection.dart
 lib/model/inbound_invitation.dart
 lib/model/invitation_collection.dart
 lib/model/invitation_decision_request.dart
@@ -25,10 +27,12 @@ lib/model/invitation_request.dart
 lib/model/list_collection.dart
 lib/model/list_detail.dart
 lib/model/list_name_request.dart
+lib/model/list_sharing.dart
 lib/model/list_summary.dart
 lib/model/me_response.dart
 lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
+lib/model/sharing_connection.dart
 lib/model/update_currency_request.dart
 lib/model/update_me_request.dart
 lib/model/wish.dart

@@ -31,6 +31,9 @@ public interface IListStore
     /// <summary>The active <c>list</c> documents owned by <paramref name="ownerId"/>, in no particular order.</summary>
     Task<IReadOnlyList<StoredList>> ListActiveByOwnerAsync(string ownerId, CancellationToken cancellationToken);
 
+    /// <summary>Discovery candidates only; point-read and authorize before returning any list.</summary>
+    Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string viewerId, CancellationToken cancellationToken);
+
     /// <summary>How many active <c>list</c> documents <paramref name="ownerId"/> owns.</summary>
     Task<int> CountActiveByOwnerAsync(string ownerId, CancellationToken cancellationToken);
 

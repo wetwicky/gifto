@@ -284,6 +284,28 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
             ];
         }
 
+        if (document.Paths.TryGetValue("/v1/lists/{listId}/sharing", out var sharing))
+        {
+            var get = sharing.Operations![HttpMethod.Get];
+            get.Responses!["200"] = WithETag(get.Responses["200"]!, "Version of the list, to send back in If-Match.");
+        }
+
+        if (document.Paths.TryGetValue("/v1/lists/{listId}/sharing/{connectionId}", out var grant))
+        {
+            foreach (var operation in grant.Operations!.Values)
+            {
+                operation.Responses!["204"] = WithETag(operation.Responses["204"]!, "Version of the list after the grant change.");
+                operation.Parameters!.Add(new OpenApiParameter
+                {
+                    Name = "If-Match",
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description = "The etag returned by the last read of the list or its sharing settings.",
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                });
+            }
+        }
+
         return Task.CompletedTask;
     }
 }

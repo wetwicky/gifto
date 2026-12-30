@@ -10,6 +10,59 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get sharingTitle => 'Share this list';
+
+  @override
+  String get sharingExplanation =>
+      'Only the connections you choose can see this list. Turn off access to stop sharing.';
+
+  @override
+  String get sharingOffline => 'Offline: sharing cannot be changed.';
+
+  @override
+  String get sharingNoConnections =>
+      'No active connections. Accept an invitation in Connections first.';
+
+  @override
+  String get sharingUnnamed => 'Connection without a display name';
+
+  @override
+  String get sharingAllowed => 'Can see the wishes';
+
+  @override
+  String get sharingPrivate => 'Cannot see this list';
+
+  @override
+  String get sharingGranted => 'List shared.';
+
+  @override
+  String get sharingRevoked => 'Access revoked.';
+
+  @override
+  String get sharingConflict =>
+      'Sharing changed elsewhere. Review the refreshed settings and try again.';
+
+  @override
+  String get sharingFailed => 'Could not load or change sharing. Try again.';
+
+  @override
+  String get sharingGone => 'This list is no longer available to you.';
+
+  @override
+  String get sharingVerify =>
+      'Verify your email in Connections to see or share lists.';
+
+  @override
+  String get sharedListsTitle => 'Shared with me';
+
+  @override
+  String get sharedListsEmpty => 'No lists are currently shared with you.';
+
+  @override
+  String get sharedListsOffline =>
+      'Connect to the internet to check access and see shared wishes.';
+
+  @override
   String get invitationsTitle => 'Connections';
 
   @override

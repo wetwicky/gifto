@@ -560,4 +560,15 @@ internal sealed class InMemoryRelationshipStore : IRelationshipStore
     }
 
     private string NextETag() => $"\"v{++_version}\"";
+
+    public Task<IReadOnlyList<RelationshipDocument>> FindConnectedForEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<RelationshipDocument>>(_documents.Values
+                .Select(value => value.Relationship)
+                .Where(item => item.Status == "connected" && (item.FirstEmail == email || item.SecondEmail == email))
+                .ToList());
+        }
+    }
 }

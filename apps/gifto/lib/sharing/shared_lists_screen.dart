@@ -1,0 +1,242 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/links/open_link.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/core/router/app_routes.dart';
+import 'package:gifto/sharing/sharing_client.dart';
+import 'package:gifto/wishes/wishes_client.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Recipient reads are deliberately not cached: offline/reload hides old grants.
+class SharedListsScreen extends ConsumerStatefulWidget {
+  const SharedListsScreen({this.listId, super.key});
+  final String? listId;
+  @override
+  ConsumerState<SharedListsScreen> createState() => _SharedListsScreenState();
+}
+
+class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
+  SharingReply? _reply;
+  WishlistDetail? _detail;
+  bool _busy = false;
+  int _generation = 0;
+  late final AppLifecycleListener _lifecycle;
+  late final ProviderSubscription<AsyncValue<SignedInUser?>> _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = ref.listenManual(signedInUserProvider, (previous, next) {
+      if (previous is AsyncData<SignedInUser?> &&
+          next is AsyncData<SignedInUser?> &&
+          !identical(previous.value, next.value)) {
+        _clear();
+        if (next.value != null) unawaited(_load());
+      } else if (next is AsyncError<SignedInUser?>) {
+        _clear();
+      }
+    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_load()),
+      onHide: _clear,
+      onPause: _clear,
+    );
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _session.close();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    if (!mounted) return;
+    ++_generation;
+    setState(() {
+      _reply = null;
+      _detail = null;
+      _busy = false;
+    });
+  }
+
+  Future<void> _load() async {
+    if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      _clear();
+      return;
+    }
+    final generation = ++_generation;
+    setState(() {
+      _busy = true;
+      _reply = null;
+      _detail = null;
+    });
+    SharingReply reply;
+    WishlistDetail? detail;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (widget.listId == null) {
+        reply = await ref.read(sharingClientProvider).sharedLists(token);
+      } else {
+        final outcome = await ref
+            .read(wishesClientProvider)
+            .getDetail(token, widget.listId!);
+        reply = SharingReply(switch (outcome) {
+          ListDetailLoaded() => SharingResult.loaded,
+          ListDetailNotFound() => SharingResult.gone,
+          ListDetailUnauthorized() => SharingResult.unauthorized,
+          ListDetailOnboardingRequired() => SharingResult.onboarding,
+          _ => SharingResult.failed,
+        });
+        if (outcome is ListDetailLoaded) detail = outcome.detail;
+      }
+    } on Object {
+      reply = const SharingReply(SharingResult.failed);
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _busy = false;
+      _reply = reply;
+      _detail = detail;
+    });
+    if (reply.result == SharingResult.unauthorized) {
+      await signOut(ref);
+    } else if (reply.result == SharingResult.onboarding) {
+      if (mounted) context.go('/');
+    }
+  }
+
+  Future<void> _open(String link) async {
+    final uri = Uri.tryParse(link);
+    var opened = false;
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty) {
+      try {
+        opened = await ref.read(openLinkProvider)(uri);
+      } on Object {
+        opened = false;
+      }
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).linkOpenFailed)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
+    ref.listen(offlineStatusProvider, (_, next) {
+      if (next == OfflineStatus.offline) {
+        _clear();
+      } else if (next == OfflineStatus.online) {
+        unawaited(_load());
+      }
+    });
+    final detail = _detail;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(detail?.name ?? l10n.sharedListsTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.retryAction,
+            onPressed: offline || _busy ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: _busy
+          ? const Center(child: CircularProgressIndicator())
+          : offline
+          ? Center(child: Text(l10n.sharedListsOffline))
+          : _reply?.result != SharingResult.loaded
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _reply?.result == SharingResult.gone
+                        ? l10n.sharingGone
+                        : _reply?.result == SharingResult.verifyEmail
+                        ? l10n.sharingVerify
+                        : l10n.sharingFailed,
+                  ),
+                  TextButton(onPressed: _load, child: Text(l10n.retryAction)),
+                  if (_reply?.result == SharingResult.verifyEmail)
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.invitations),
+                      child: Text(l10n.invitationsTooltip),
+                    ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: detail == null
+                    ? [
+                        if (_reply!.lists.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(l10n.sharedListsEmpty),
+                          ),
+                        for (final list in _reply!.lists)
+                          ListTile(
+                            key: Key('shared:${list.id}'),
+                            title: Text(list.name),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () async {
+                              await context.push(
+                                AppRoutes.sharedListPath(list.id),
+                              );
+                              if (mounted) await _load();
+                            },
+                          ),
+                      ]
+                    : [
+                        if (detail.wishes.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(l10n.wishesEmpty),
+                          ),
+                        for (final wish in detail.wishes)
+                          Padding(
+                            key: Key('sharedWish:${wish.id}'),
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    wish.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                if (wish.notes != null) Text(wish.notes!),
+                                for (final link in wish.links)
+                                  TextButton(
+                                    onPressed: () => _open(link),
+                                    child: Text(link),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+              ),
+            ),
+    );
+  }
+}

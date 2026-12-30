@@ -142,7 +142,7 @@ internal static class InvitationEndpoints
             : Results.NotFound();
     }
 
-    private static async Task<(string? Id, string? Email, IResult? Refusal)> CallerAsync(
+    internal static async Task<(string? Id, string? Email, IResult? Refusal)> CallerAsync(
         ClaimsPrincipal user, IUserStore users, CancellationToken cancellationToken)
     {
         var authUid = user.FindFirstValue("sub");
