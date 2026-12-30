@@ -1,0 +1,457 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'gifto';
+
+  @override
+  String get homeTitle => 'gifto';
+
+  @override
+  String get offlineBanner => 'Offline';
+
+  @override
+  String get signUpStart => 'Create an account';
+
+  @override
+  String homeAccount(String email) {
+    return 'Account: $email';
+  }
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get ageScreenQuestion => 'What is your month and year of birth?';
+
+  @override
+  String get ageScreenMonth => 'Month';
+
+  @override
+  String get ageScreenYear => 'Year';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get ageScreenUnderFourteen =>
+      'This version of the app does not offer accounts to people under 14. Access with a parent or guardian\'s consent is planned for later.';
+
+  @override
+  String get legalTitle => 'Privacy policy and terms';
+
+  @override
+  String get legalPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get legalTerms => 'Terms of use';
+
+  @override
+  String get linkOpenFailed => 'Could not open the link.';
+
+  @override
+  String get legalAcknowledge =>
+      'I have read and accept the privacy policy and terms of use.';
+
+  @override
+  String get accountStepTitle => 'Email and password';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get passwordHint => 'At least 12 characters.';
+
+  @override
+  String get passwordTooShort => 'Password must be at least 12 characters.';
+
+  @override
+  String get passwordRefused =>
+      'This password was refused. Choose another one.';
+
+  @override
+  String get emailInvalid => 'This email address is not valid.';
+
+  @override
+  String get emailAlreadyInUse =>
+      'An account already exists with this email address. Sign in instead.';
+
+  @override
+  String get accountCreationFailed =>
+      'Could not create your account. Try again.';
+
+  @override
+  String get createAccountAction => 'Create account';
+
+  @override
+  String get verifyEmailTitle => 'Check your email';
+
+  @override
+  String get verifyEmailBody =>
+      'We sent you a confirmation link. Open it to activate your account; this page will then continue automatically.';
+
+  @override
+  String get verifyEmailSpamHint =>
+      'The email comes from a free address: if it does not arrive, check your spam folder.';
+
+  @override
+  String get onboardingFailed =>
+      'Could not finish creating your account. Retrying shortly.';
+
+  @override
+  String get legalVersionsFailed =>
+      'Could not load the privacy policy and terms version.';
+
+  @override
+  String get retryAction => 'Try again';
+
+  @override
+  String get signInStart => 'Sign in';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInAction => 'Sign in';
+
+  @override
+  String get signInInvalidCredentials =>
+      'The email address or password is not correct.';
+
+  @override
+  String get signInInvalidEmail => 'This email address is not valid.';
+
+  @override
+  String get signInEmailRequired => 'Enter your email address.';
+
+  @override
+  String get signInPasswordRequired => 'Enter your password.';
+
+  @override
+  String get signInTooManyRequests => 'Too many attempts. Try again later.';
+
+  @override
+  String get signInNetworkFailed =>
+      'No connection. Check your network and try again.';
+
+  @override
+  String get signInFailed => 'Could not sign in. Try again.';
+
+  @override
+  String get signInNoAccount => 'No account yet? Create an account';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get goToSignIn => 'Sign in';
+
+  @override
+  String get resendVerification => 'Resend email';
+
+  @override
+  String get resendVerificationFailed =>
+      'Could not resend the email. Try again later.';
+
+  @override
+  String get finishSignUpTitle => 'Finish creating your account';
+
+  @override
+  String get finishSignUpBody =>
+      'Your email address is confirmed. Accept the privacy policy and terms to finish.';
+
+  @override
+  String get finishSignUpFailed =>
+      'Could not finish creating your account. Try again.';
+
+  @override
+  String get sessionUnreadable => 'Could not read your session.';
+
+  @override
+  String homeDisplayName(String name) {
+    return 'Display name: $name';
+  }
+
+  @override
+  String get homeDisplayNameNotSet => 'No display name set';
+
+  @override
+  String get editDisplayName => 'Edit name';
+
+  @override
+  String get addDisplayName => 'Add a name';
+
+  @override
+  String get displayNameTitle => 'Display name';
+
+  @override
+  String get displayNameLabel => 'Display name';
+
+  @override
+  String get displayNameHint => 'At most 50 characters.';
+
+  @override
+  String get displayNameRequired => 'Enter a display name.';
+
+  @override
+  String get displayNameTooLong =>
+      'Display name must be at most 50 characters.';
+
+  @override
+  String get displayNameInvalidCharacters =>
+      'This name contains characters that are not allowed.';
+
+  @override
+  String get saveAction => 'Save';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get displayNameSaved => 'Display name saved.';
+
+  @override
+  String get displayNameSaveFailed => 'Could not save your name. Try again.';
+
+  @override
+  String get displayNameConflict =>
+      'Your name was changed elsewhere. Review it and save again.';
+
+  @override
+  String get displayNameOffline => 'Offline: your name cannot be edited.';
+
+  @override
+  String get profileLoadFailed => 'Could not load your profile. Try again.';
+
+  @override
+  String get listsTitle => 'My lists';
+
+  @override
+  String get profileTooltip => 'Profile';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get listsEmpty => 'You do not have any lists yet.';
+
+  @override
+  String get createListAction => 'Create a list';
+
+  @override
+  String get createListTitle => 'New list';
+
+  @override
+  String get createListSubmit => 'Create';
+
+  @override
+  String get renameListTitle => 'Rename list';
+
+  @override
+  String renameListTooltip(String name) {
+    return 'Rename \"$name\"';
+  }
+
+  @override
+  String get listNameLabel => 'List name';
+
+  @override
+  String get listNameHint => 'At most 80 characters.';
+
+  @override
+  String get listNameRequired => 'Enter a list name.';
+
+  @override
+  String get listNameTooLong => 'List name must be at most 80 characters.';
+
+  @override
+  String get listNameInvalidCharacters =>
+      'This name contains characters that are not allowed.';
+
+  @override
+  String get listCreated => 'List created.';
+
+  @override
+  String get listRenamed => 'List renamed.';
+
+  @override
+  String get listLimitReached => 'You already have 50 lists.';
+
+  @override
+  String get listSaveFailed => 'Could not save the list. Try again.';
+
+  @override
+  String get listRenameConflict =>
+      'This list was changed elsewhere. Review its name and save again.';
+
+  @override
+  String get listGone => 'This list is no longer available.';
+
+  @override
+  String get listsLoadFailed => 'Could not load your lists. Try again.';
+
+  @override
+  String get listsOffline => 'Offline: your lists cannot be edited.';
+
+  @override
+  String get addWishAction => 'Add a wish';
+
+  @override
+  String get addWishTitle => 'New wish';
+
+  @override
+  String get addWishSubmit => 'Add';
+
+  @override
+  String get editWishTitle => 'Edit wish';
+
+  @override
+  String editWishTooltip(String name) {
+    return 'Edit \"$name\"';
+  }
+
+  @override
+  String deleteWishTooltip(String name) {
+    return 'Delete \"$name\"';
+  }
+
+  @override
+  String get wishNameLabel => 'Wish name';
+
+  @override
+  String get wishNameHint => 'At most 120 characters.';
+
+  @override
+  String get wishNameRequired => 'Enter a wish name.';
+
+  @override
+  String get wishNameTooLong => 'Wish name must be at most 120 characters.';
+
+  @override
+  String get wishNameInvalidCharacters =>
+      'This name contains characters that are not allowed.';
+
+  @override
+  String get wishNotesLabel => 'Notes (optional)';
+
+  @override
+  String get wishNotesHint => 'At most 1,000 characters.';
+
+  @override
+  String get wishNotesTooLong => 'Notes must be at most 1,000 characters.';
+
+  @override
+  String get wishNotesInvalidCharacters =>
+      'Notes contain characters that are not allowed.';
+
+  @override
+  String get wishesEmpty => 'This list does not have any wishes yet.';
+
+  @override
+  String get wishAdded => 'Wish added.';
+
+  @override
+  String get wishUpdated => 'Wish updated.';
+
+  @override
+  String get wishDeleted => 'Wish deleted.';
+
+  @override
+  String get wishLimitReached => 'This list already has 200 wishes.';
+
+  @override
+  String get wishSaveFailed => 'Could not save the wish. Try again.';
+
+  @override
+  String get wishDeleteFailed => 'Could not delete the wish. Try again.';
+
+  @override
+  String get wishEditConflict =>
+      'This wish was changed elsewhere. Review it and save again.';
+
+  @override
+  String get wishDeleteConflict =>
+      'This wish was changed elsewhere. Review it before deleting.';
+
+  @override
+  String get wishGone => 'This wish is no longer in the list.';
+
+  @override
+  String get deleteWishTitle => 'Delete this wish?';
+
+  @override
+  String deleteWishText(String name) {
+    return '\"$name\" will be removed from the list.';
+  }
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get listDetailLoadFailed => 'Could not load this list. Try again.';
+
+  @override
+  String get listDetailOffline => 'Offline: wishes cannot be edited.';
+
+  @override
+  String get deleteListTooltip => 'Delete list';
+
+  @override
+  String deleteListTitle(String name) {
+    return 'Delete list \"$name\"?';
+  }
+
+  @override
+  String get listDeleted => 'List deleted.';
+
+  @override
+  String get listDeleteFailed => 'Could not delete the list. Try again.';
+
+  @override
+  String get listDeleteConflict =>
+      'This list was changed elsewhere. Review it before deleting.';
+
+  @override
+  String deleteListConfirmationText(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Its $countString wishes will also be deleted. This action is permanent.',
+      one: 'Its wish will also be deleted. This action is permanent.',
+      zero: 'This action is permanent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterCounter(int count, int max) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return '$countString/$maxString';
+  }
+}

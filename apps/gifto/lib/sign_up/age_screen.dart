@@ -4,6 +4,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:gifto/sign_up/age_check.dart';
 import 'package:gifto/sign_up/sign_up_draft.dart';
+import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 const _blockDuration = Duration(hours: 24);
 const _yearRange = 120;
 
-/// US-GFT-33: neutral age screen, the first step of sign-up (ADR 0005).
+/// Neutral age screen, the first step of sign-up (ADR 0005).
 ///
 /// The age is computed on the device. Nothing is sent and the month and year
 /// are dropped with this widget's state.
@@ -44,7 +45,7 @@ class _AgeScreenState extends ConsumerState<AgeScreen> {
     final now = ref.read(clockProvider)();
     if (isFourteenOrOver(birthYear: year, birthMonth: month, today: now)) {
       ref.read(signUpDraftProvider.notifier).attestAge();
-      context.pushReplacement('/inscription/conditions');
+      context.pushReplacement(AppRoutes.signUpTerms);
       return;
     }
     ref.read(signUpDraftProvider.notifier).withdrawAge();

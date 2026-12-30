@@ -4,7 +4,7 @@ namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>
 /// A <c>list</c> document of the <c>lists</c> container (architecture §8,
-/// US-GFT-14 design §3.2, US-GFT-38 design §3.2). <see cref="Id"/> equals
+/// ADR 0006). <see cref="Id"/> equals
 /// <see cref="ListId"/>, the partition key.
 /// </summary>
 public sealed record ListDocument(

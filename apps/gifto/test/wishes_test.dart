@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
@@ -68,6 +72,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       SessionScope(
         overrides: [
@@ -118,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('US-GFT-15 list detail and wish CRUD', () {
+  group('list detail and wish CRUD', () {
     testWidgets(
       'empty state lets the owner add a wish with name and multi-line notes',
       (tester) async {
@@ -138,7 +143,7 @@ void main() {
         await pumpApp(tester);
         await openNoel(tester);
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(
           find.text("Cette liste n'a pas encore de souhait."),
           findsOneWidget,
@@ -147,7 +152,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('addWishEmpty')));
         await tester.pumpAndSettle();
-        expect(location(tester), '/listes/l-noel/souhaits/nouveau');
+        expect(location(tester), '/lists/l-noel/wishes/new');
 
         await tester.enterText(
           find.byKey(const Key('wishNameField')),
@@ -159,12 +164,18 @@ void main() {
         );
         await tester.pump();
         expect(find.text('16/120'), findsOneWidget);
-        expect(find.text('18/1000'), findsOneWidget);
+        expect(
+          find.text(
+            lookupAppLocalizations(const Locale('fr'))
+                .characterCounter(18, 1000),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Livre de cuisine'), findsOneWidget);
         expect(find.text('édition 2026\nRelié'), findsOneWidget);
         expect(find.text('Souhait ajouté.'), findsOneWidget);
@@ -255,7 +266,7 @@ void main() {
 
         await tester.tap(find.byTooltip('Modifier « Livre de cuisine »'));
         await tester.pumpAndSettle();
-        expect(location(tester), '/listes/l-noel/souhaits/w-1/modifier');
+        expect(location(tester), '/lists/l-noel/wishes/w-1/edit');
         expect(find.text('Livre de cuisine'), findsOneWidget);
         expect(find.text('édition 2026'), findsOneWidget);
 
@@ -284,7 +295,7 @@ void main() {
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
-        expect(location(tester), '/listes/l-noel');
+        expect(location(tester), '/lists/l-noel');
         expect(find.text('Livre de pâtisserie'), findsOneWidget);
         expect(find.text('Souhait modifié.'), findsOneWidget);
       },
@@ -390,7 +401,7 @@ void main() {
 
       completer.complete(WishWritten(_wish('w-1', 'Tasse')));
       await tester.pumpAndSettle();
-      expect(location(tester), '/listes/l-noel');
+      expect(location(tester), '/lists/l-noel');
     });
 
     testWidgets(
@@ -453,7 +464,7 @@ void main() {
         wishes.details['l-noel'] = [const ListDetailOnboardingRequired()];
         me.onboardingRequired = true;
         await openNoel(tester);
-        expect(location(tester), '/inscription/finaliser');
+        expect(location(tester), '/sign-up/finish');
       },
     );
 

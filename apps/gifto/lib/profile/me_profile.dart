@@ -14,7 +14,7 @@ final class MeReady extends MeState {
 }
 
 /// No active profile. [redirect] is false when home already sent the person to
-/// finish their sign-up once and got the same answer again (design §5.4).
+/// finish their sign-up once and got the same answer again.
 final class MeOnboardingRequired extends MeState {
   const MeOnboardingRequired({required this.redirect});
 
@@ -29,7 +29,7 @@ final class MeSignedOut extends MeState {
   const MeSignedOut();
 }
 
-/// The in-memory cache of /v1/me for this session (US-GFT-39 rules). It lives
+/// The in-memory cache of /v1/me for this session. It lives
 /// in the SessionScope, so signing out drops it.
 final meProfileProvider = AsyncNotifierProvider<MeProfileController, MeState>(
   MeProfileController.new,

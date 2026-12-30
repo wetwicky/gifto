@@ -23,7 +23,7 @@ void main() {
         headers: {'content-type': 'application/problem+json'},
       );
 
-  group('US-GFT-05 MeClient', () {
+  group('MeClient', () {
     test(
       'GET /v1/me sends the token and reads the profile and its ETag',
       () async {

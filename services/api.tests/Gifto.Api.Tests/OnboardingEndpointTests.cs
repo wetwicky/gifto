@@ -15,7 +15,7 @@ using Microsoft.Extensions.Hosting;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-01 and ADR 0005: POST /v1/onboarding, against the Cosmos DB emulator
+/// ADR 0005: POST /v1/onboarding tests against the Cosmos DB emulator
 /// (COSMOS_EMULATOR_ENDPOINT, default http://localhost:8081/).
 /// </summary>
 public sealed class OnboardingEndpointTests : IClassFixture<OnboardingEndpointTests.EmulatorApiFactory>

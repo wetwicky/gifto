@@ -4,7 +4,7 @@ import 'package:gifto/profile/display_name_rules.dart';
 void main() {
   const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
 
-  group('US-GFT-05 display name rules', () {
+  group('display name rules', () {
     test('a valid name is trimmed', () {
       expect(checkDisplayName('  Marie  '), const DisplayNameValid('Marie'));
     });

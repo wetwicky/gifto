@@ -165,7 +165,7 @@ final class WishDeleteFailed extends WishDeleteOutcome {
   const WishDeleteFailed();
 }
 
-/// `GET /v1/lists/{listId}` and `POST/PATCH/DELETE /v1/lists/{listId}/wishes` (US-GFT-15).
+/// `GET /v1/lists/{listId}` and `POST/PATCH/DELETE /v1/lists/{listId}/wishes`.
 abstract class WishesClient {
   Future<ListDetailLoadOutcome> getDetail(String idToken, String listId);
 

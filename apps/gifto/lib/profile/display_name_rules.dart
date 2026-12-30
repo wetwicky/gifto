@@ -1,7 +1,7 @@
 import 'package:characters/characters.dart';
 
-/// US-GFT-05: client-side display name checks, for quick feedback only; the
-/// server stays the source of truth (design §4.5).
+/// Client-side display name checks, for quick feedback only; the
+/// server stays the source of truth.
 sealed class DisplayNameCheck {
   const DisplayNameCheck();
 }
@@ -35,7 +35,7 @@ final class DisplayNameInvalidCharacters extends DisplayNameCheck {
 const displayNameMaxCharacters = 50;
 
 /// Control characters, line and paragraph separators, and bidirectional
-/// formatting characters (design §4.3). Shared with list names (US-GFT-14).
+/// formatting characters. Shared with list names.
 final forbiddenNameCharacters = RegExp(
   r'[\u0000-\u001F\u007F-\u009F\u2028\u2029\u061C\u200E\u200F'
   r'\u202A-\u202E\u2066-\u2069]',

@@ -2,7 +2,7 @@ namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>
 /// A <c>wish</c> document co-located in the <c>lists</c> container under
-/// <c>/listId</c> (architecture §8, US-GFT-15 design §3.2).
+/// <c>/listId</c> (architecture §8).
 /// </summary>
 public sealed record WishDocument(
     string Id,
@@ -36,7 +36,7 @@ public interface IWishStore
     Task<WishReplaceOutcome> TryReplaceAsync(WishDocument wish, string ifMatchETag, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the wish and <c>res:&lt;wishId&gt;</c> if present (design §3.4).
+    /// Deletes the wish and <c>res:&lt;wishId&gt;</c> if present.
     /// Returns <see langword="false"/> when the wish is already gone.
     /// </summary>
     Task<bool> DeleteWithReservationAsync(string listId, string wishId, CancellationToken cancellationToken);

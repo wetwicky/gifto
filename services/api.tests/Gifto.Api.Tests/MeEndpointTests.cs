@@ -14,7 +14,7 @@ using Microsoft.Extensions.Hosting;
 namespace Gifto.Api.Tests;
 
 /// <summary>
-/// US-GFT-05: GET and PATCH /v1/me (design §3), over HTTP through the real
+/// Tests for GET and PATCH /v1/me over HTTP through the real
 /// pipeline, with the profile store kept in memory so no Cosmos DB emulator is
 /// needed.
 /// </summary>

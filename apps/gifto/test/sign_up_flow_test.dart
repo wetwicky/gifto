@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/locale_test_helper.dart';
+
 import 'package:gifto/app.dart';
 import 'package:gifto/core/clock.dart';
 import 'package:gifto/core/config/site_config.dart';
@@ -33,6 +36,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
+    pinFrenchLocale(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -97,7 +101,7 @@ void main() {
     return button.onPressed != null;
   }
 
-  group('US-GFT-33 age screen', () {
+  group('age screen', () {
     testWidgets('asks month and year with no default and no threshold', (
       tester,
     ) async {
@@ -177,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       await answerAge(tester, 'janvier', 2013);
 
-      await goTo(tester, '/inscription/conditions');
+      await goTo(tester, '/sign-up/terms');
 
       expect(find.text('Politique de confidentialité'), findsNothing);
       expect(find.text(_underFourteenMessage), findsOneWidget);
@@ -204,7 +208,7 @@ void main() {
     });
   });
 
-  group('US-GFT-09 policy and terms', () {
+  group('policy and terms', () {
     Future<void> reachTerms(WidgetTester tester) async {
       await openAgeScreen(tester);
       await answerAge(tester, 'mai', 1990);
@@ -298,7 +302,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/conditions');
+      await goTo(tester, '/sign-up/terms');
 
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
     });
@@ -314,7 +318,7 @@ void main() {
       expect(find.text('Courriel et mot de passe'), findsOneWidget);
 
       await goTo(tester, '/');
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
 
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
       expect(find.text('Courriel et mot de passe'), findsNothing);
@@ -342,7 +346,7 @@ void main() {
       final draft = container.read(signUpDraftProvider);
       expect(draft.ageAttested14Plus, isFalse);
       expect(draft.legalAccepted, isFalse);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
       expect(find.text('Courriel et mot de passe'), findsNothing);
     });
@@ -351,11 +355,11 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.byKey(const Key('birthMonth')), findsOneWidget);
 
       await answerAge(tester, 'mai', 1990);
-      await goTo(tester, '/inscription/compte');
+      await goTo(tester, '/sign-up/account');
       expect(find.text('Politique de confidentialité'), findsOneWidget);
     });
   });

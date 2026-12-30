@@ -20,7 +20,7 @@ public interface IListDeletionService
 }
 
 /// <summary>
-/// US-GFT-38 / ADR 0006: hides a list first (<c>status = "deleting"</c>, <c>deletingSince = now</c>),
+/// ADR 0006: hides a list first (<c>status = "deleting"</c>, <c>deletingSince = now</c>),
 /// then hard-deletes all child documents in the <c>/listId</c> partition and finally the list document.
 /// </summary>
 public sealed class ListDeletionService(IListStore lists, TimeProvider time) : IListDeletionService

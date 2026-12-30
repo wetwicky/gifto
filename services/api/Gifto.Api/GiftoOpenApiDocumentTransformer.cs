@@ -83,7 +83,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         document.Paths["/health"] = health;
 
         // The ETag of the profile and the If-Match header are not described by
-        // the endpoint metadata (US-GFT-05, design §3.6).
+        // the endpoint metadata.
         if (document.Paths.TryGetValue("/v1/me", out var me))
         {
             var getOk = me.Operations![HttpMethod.Get].Responses!["200"]!;
@@ -104,7 +104,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
         }
 
         // Response headers and the path and If-Match parameters of the list
-        // routes are not described by the endpoint metadata (US-GFT-14, design §4.7).
+        // routes are not described by the endpoint metadata.
         if (document.Paths.TryGetValue("/v1/lists", out var lists))
         {
             var created = lists.Operations![HttpMethod.Post].Responses!["201"]!;
@@ -181,7 +181,7 @@ internal sealed class GiftoOpenApiDocumentTransformer : IOpenApiDocumentTransfor
             }
         }
 
-        // Response headers and path / If-Match parameters of the wish routes (US-GFT-15, design §4.8).
+        // Response headers and path / If-Match parameters of the wish routes.
         if (document.Paths.TryGetValue("/v1/lists/{listId}/wishes", out var wishes))
         {
             var post = wishes.Operations![HttpMethod.Post];

@@ -4,7 +4,7 @@ using Gifto.Domain;
 
 namespace Gifto.Api.Tests;
 
-/// <summary>US-GFT-05: display name normalization and validation (design §4).</summary>
+/// <summary>Display name normalization and validation tests.</summary>
 public sealed class DisplayNameTests
 {
     private static readonly string Family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";

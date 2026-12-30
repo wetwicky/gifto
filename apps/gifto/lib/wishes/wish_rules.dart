@@ -1,8 +1,8 @@
 import 'package:characters/characters.dart';
 import 'package:gifto/profile/display_name_rules.dart';
 
-/// US-GFT-15: client-side wish name and notes checks; the server stays the
-/// source of truth (design §5.3).
+/// Client-side wish name and notes checks; the server stays the
+/// source of truth.
 sealed class WishNameCheck {
   const WishNameCheck();
 }
