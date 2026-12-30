@@ -75,7 +75,12 @@ internal static class InvitationEndpoints
         {
             // Only resolve profiles after selecting the recipient's incoming slots.
             var profile = await users.FindAsync(invitation.SenderId, cancellationToken);
-            var name = profile?.User.Status == "active" ? profile.User.DisplayName : null;
+            if (profile?.User.Status != "active")
+            {
+                continue;
+            }
+
+            var name = profile.User.DisplayName;
             items.Add(new InboundInvitation(invitation.FromEmail, invitation.CreatedAt,
                 string.IsNullOrWhiteSpace(name) ? null : name));
         }

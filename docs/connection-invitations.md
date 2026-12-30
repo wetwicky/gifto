@@ -32,11 +32,13 @@ than writing separate connection records. No acceptance endpoint or UI is
 exposed by this change.
 
 Inbound reads query by the verified email and project only the incoming slot.
-For each authorized incoming slot, the API reads the sender's current active
-profile and returns only its display name; a missing, inactive, or unnamed
-profile falls back to the invitation's sender email. Names are refreshed on
-each inbox reload, subject to Cosmos consistency. No profile lookup endpoint
-or connection-list screen is exposed. Each incoming invitation adds a profile
+For each authorized incoming slot, the API reads the sender's profile. It omits
+the invitation if that profile is missing or not active; for an active profile
+it returns only the display name from the profile, alongside the invitation's
+sender email. The app uses that email when the name is unset. Profiles are
+refreshed on each inbox reload, subject to Cosmos consistency, so a recently
+deactivated profile may temporarily appear. No profile lookup endpoint or
+connection-list screen is exposed. Each incoming invitation adds a profile
 point read; large inboxes can therefore increase latency and database cost.
 Cosmos query visibility follows the account's consistency configuration: across
 API instances an invitation can take time to appear, and a recently accepted

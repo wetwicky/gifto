@@ -49,8 +49,8 @@ void main() {
             'items': [
               {'fromEmail': 'marie@example.com', 'fromDisplayName': name},
               {'fromEmail': 'unnamed@example.com', 'fromDisplayName': null},
-              {'fromEmail': 'missing@example.com'},
-              {'fromEmail': 'inactive@example.com', 'fromDisplayName': ' '},
+              {'fromEmail': 'legacy@example.com'},
+              {'fromEmail': 'blank@example.com', 'fromDisplayName': ' '},
             ],
           }),
           200,
@@ -60,11 +60,64 @@ void main() {
     expect((await client.get('token')).senders, [
       'Marie',
       'unnamed@example.com',
-      'missing@example.com',
-      'inactive@example.com',
+      'legacy@example.com',
+      'blank@example.com',
     ]);
     name = 'Marie Nouvelle';
     expect((await client.get('token')).senders.first, 'Marie Nouvelle');
+  });
+
+  testWidgets('refresh removes senders omitted by the inbox response', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    var beforeRemoval = true;
+    final client = ApiInvitationsClient(
+      'https://api.example.test',
+      MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'items': [
+              {'fromEmail': 'unnamed@example.com', 'fromDisplayName': null},
+              {
+                'fromEmail': 'named@example.com',
+                'fromDisplayName': 'Named sender',
+              },
+              if (beforeRemoval) ...[
+                {
+                  'fromEmail': 'missing@example.com',
+                  'fromDisplayName': 'Missing sender',
+                },
+                {
+                  'fromEmail': 'inactive@example.com',
+                  'fromDisplayName': 'Inactive sender',
+                },
+                {
+                  'fromEmail': 'deleting@example.com',
+                  'fromDisplayName': 'Deleting sender',
+                },
+              ],
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    await _pump(tester, auth, client);
+    expect(find.text('Missing sender'), findsOneWidget);
+    expect(find.text('Inactive sender'), findsOneWidget);
+    expect(find.text('Deleting sender'), findsOneWidget);
+    beforeRemoval = false;
+    await tester.tap(find.byKey(const Key('refreshInvitations')));
+    await tester.pumpAndSettle();
+    expect(find.text('Missing sender'), findsNothing);
+    expect(find.text('Inactive sender'), findsNothing);
+    expect(find.text('Deleting sender'), findsNothing);
+    expect(find.text('missing@example.com'), findsNothing);
+    expect(find.text('inactive@example.com'), findsNothing);
+    expect(find.text('deleting@example.com'), findsNothing);
+    expect(find.text('unnamed@example.com'), findsOneWidget);
+    expect(find.text('Named sender'), findsOneWidget);
   });
 
   testWidgets('inbox displays names and refreshes changed names', (
@@ -188,7 +241,7 @@ void main() {
 Future<void> _pump(
   WidgetTester tester,
   _Auth auth,
-  _Invitations invitations,
+  InvitationsClient invitations,
 ) async {
   addTearDown(auth.dispose);
   await tester.pumpWidget(

@@ -80,27 +80,45 @@ public sealed class InvitationEndpointTests : IDisposable
 
     [Theory]
     [InlineData("inactive")]
+    [InlineData("deleting")]
     [InlineData("deleted")]
-    public async Task MissingAndInactiveSenderProfilesDoNotExposeNames(string status)
+    public async Task InboxOmitsMissingAndNonActiveSendersOnlyForAuthorizedRecipient(string status)
     {
         Seed("alex", "alex@example.com");
+        Seed("other", "other@example.com");
         Seed("inactive", "inactive@example.com");
+        Seed("missing", "missing@example.com");
+        Seed("named", "named@example.com");
+        Seed("unnamed", "unnamed@example.com");
         var inactiveId = UserIds.ForAuthUid("inactive");
-        _users.Seed(_users.Document(inactiveId)! with { Status = status, DisplayName = "Secret name" });
+        var namedId = UserIds.ForAuthUid("named");
+        _users.Seed(_users.Document(namedId)! with { DisplayName = "Named sender" });
+        _users.Seed(_users.Document(inactiveId)! with { DisplayName = "Former sender" });
         using var alex = Client("alex", "alex@example.com");
+        using var other = Client("other", "other@example.com");
+        using var wrongEmail = Client("alex", "elsewhere@example.com");
+        using var unverified = Client("alex", "alex@example.com", verified: false);
         var service = _factory.Services.GetRequiredService<RelationshipService>();
         await service.InviteAsync(inactiveId, "inactive@example.com", "alex@example.com", CancellationToken.None);
         await service.InviteAsync(UserIds.ForAuthUid("missing"), "missing@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(namedId, "named@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(UserIds.ForAuthUid("unnamed"), "unnamed@example.com", "alex@example.com", CancellationToken.None);
+        await service.InviteAsync(namedId, "named@example.com", "other@example.com", CancellationToken.None);
+
+        Assert.Equal(4, (await Items(alex)).Length);
+        _users.Remove(UserIds.ForAuthUid("missing"));
+        _users.Seed(_users.Document(inactiveId)! with { Status = status });
 
         var invitations = await Items(alex);
         Assert.Equal(2, invitations.Length);
-        Assert.Equal(new[] { "inactive@example.com", "missing@example.com" },
-            invitations.Select(item => item.GetProperty("fromEmail").GetString()).OrderBy(email => email).ToArray());
-        Assert.All(invitations, item =>
-        {
-            Assert.Equal(JsonValueKind.Null, item.GetProperty("fromDisplayName").ValueKind);
-            Assert.Equal(3, item.EnumerateObject().Count());
-        });
+        var named = Assert.Single(invitations, item => item.GetProperty("fromEmail").GetString() == "named@example.com");
+        var unnamed = Assert.Single(invitations, item => item.GetProperty("fromEmail").GetString() == "unnamed@example.com");
+        Assert.Equal("Named sender", named.GetProperty("fromDisplayName").GetString());
+        Assert.Equal(JsonValueKind.Null, unnamed.GetProperty("fromDisplayName").ValueKind);
+        Assert.All(invitations, item => Assert.Equal(3, item.EnumerateObject().Count()));
+        Assert.Equal("named@example.com", Assert.Single(await Items(other)).GetProperty("fromEmail").GetString());
+        Assert.Empty(await Items(wrongEmail));
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
     }
 
     [Fact]
