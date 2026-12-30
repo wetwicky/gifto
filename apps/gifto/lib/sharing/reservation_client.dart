@@ -91,18 +91,65 @@ final reservationClientProvider = Provider<ReservationClient>((ref) {
   return ApiReservationClient(apiBaseUrl, client);
 });
 
+final _ownerReservationCacheProvider = Provider<_OwnerReservationCache>((ref) {
+  ref.watch(signedInUserProvider);
+  return _OwnerReservationCache();
+});
+
+class _OwnerReservationCache {
+  final _items = <String, ReservationListReply>{};
+
+  ReservationListReply? get(String listId) => _items[listId];
+
+  void put(String listId, ReservationListReply reply) {
+    _items.remove(listId);
+    _items[listId] = ReservationListReply(
+      reply.result,
+      List.unmodifiable(reply.items),
+    );
+    if (_items.length > 50) _items.remove(_items.keys.first);
+  }
+
+  void remove(String listId) => _items.remove(listId);
+}
+
 final ownerReservationsProvider = FutureProvider.autoDispose
     .family<ReservationListReply, String>((ref, listId) async {
-      final session = ref.watch(signedInUserProvider).asData?.value;
+      final session = ref.watch(signedInUserProvider);
+      final cache = ref.watch(_ownerReservationCacheProvider);
       final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
-      if (session == null || offline) {
+      if (session.isLoading ||
+          session is! AsyncData<SignedInUser?> ||
+          session.value == null) {
         return const ReservationListReply(ReservationResult.failed);
       }
+      if (offline) {
+        return cache.get(listId) ??
+            const ReservationListReply(ReservationResult.failed);
+      }
+      var active = true;
+      ref.onDispose(() => active = false);
       try {
         final token = await ref.read(authGatewayProvider).freshIdToken();
-        return await ref
+        if (!active) {
+          return const ReservationListReply(ReservationResult.failed);
+        }
+        final reply = await ref
             .read(reservationClientProvider)
             .ownerList(token, listId);
+        if (!active) {
+          return const ReservationListReply(ReservationResult.failed);
+        }
+        if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+          return cache.get(listId) ??
+              const ReservationListReply(ReservationResult.failed);
+        }
+        if (reply.result == ReservationResult.loaded) {
+          cache.put(listId, reply);
+        } else if (reply.result != ReservationResult.failed) {
+          cache.remove(listId);
+        }
+        return reply;
       } on Object {
         return const ReservationListReply(ReservationResult.failed);
       }
