@@ -72,6 +72,37 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task ReserverCanCancelAfterRevocationWithoutDisclosingListContent()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        await Change(owner, list, "alex", true, ETag(_lists.Document(list.Id)));
+        var wishId = _wishes.Items[list.Id][0].Id;
+        var path = $"/v1/lists/{list.Id}/wishes/{wishId}/reservation";
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.DeleteAsync(path)).StatusCode);
+        await Change(owner, list, "marie", false, ETag(_lists.Document(list.Id)));
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        using var unverifiedMarie = Client("marie", verified: false);
+        var mine = await Json(unverifiedMarie, "/v1/my-reservations");
+        var item = Assert.Single(mine.GetProperty("items").EnumerateArray());
+        Assert.Equal(wishId, item.GetProperty("wishId").GetString());
+        Assert.DoesNotContain("Livre", mine.GetRawText());
+        Assert.DoesNotContain("Anniversaire", mine.GetRawText());
+        Assert.Empty((await Json(alex, "/v1/my-reservations")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NoContent, (await unverifiedMarie.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.DeleteAsync(path)).StatusCode);
+        Assert.Empty((await Json(marie, "/v1/my-reservations")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Created, (await alex.PostAsync(path, null)).StatusCode);
+    }
+
+    [Fact]
     public async Task ChangedGrantDuringReservationReadDoesNotReturnNames()
     {
         using var owner = Client("owner");
@@ -538,6 +569,22 @@ public sealed class SharingEndpointTests : IDisposable
         private readonly object _gate = new();
         public Dictionary<string, ReservationDocument> Items { get; } = new();
         public Action? BeforeList { get; set; }
+        public Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+                return Task.FromResult<IReadOnlyList<ReservationDocument>>(Items.Values.Where(r => r.ReserverId == reserverId).ToList());
+        }
+        public Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                var key = "res:" + wishId;
+                if (!Items.TryGetValue(key, out var item) || item.ListId != listId || item.ReserverId != reserverId)
+                    return Task.FromResult(false);
+                Items.Remove(key);
+                return Task.FromResult(true);
+            }
+        }
         public Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken)
         {
             lock (_gate)

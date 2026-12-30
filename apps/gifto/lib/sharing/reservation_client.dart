@@ -8,10 +8,24 @@ import 'package:http/http.dart' as http;
 enum ReservationResult {
   loaded,
   created,
+  cancelled,
   conflict,
   unavailable,
   unauthorized,
   failed,
+}
+
+class OwnReservation {
+  const OwnReservation(this.listId, this.wishId, this.createdAt);
+  final String listId;
+  final String wishId;
+  final DateTime createdAt;
+}
+
+class OwnReservationReply {
+  const OwnReservationReply(this.result, [this.items = const []]);
+  final ReservationResult result;
+  final List<OwnReservation> items;
 }
 
 class SharedReservation {
@@ -29,7 +43,9 @@ class ReservationListReply {
 
 abstract class ReservationClient {
   Future<ReservationListReply> list(String token, String listId);
+  Future<OwnReservationReply> mine(String token);
   Future<ReservationResult> reserve(String token, String listId, String wishId);
+  Future<ReservationResult> cancel(String token, String listId, String wishId);
 }
 
 final reservationClientProvider = Provider<ReservationClient>((ref) {
@@ -49,6 +65,51 @@ class ApiReservationClient implements ReservationClient {
       authentication: HttpBearerAuth()..accessToken = token,
     )..client = httpClient,
   );
+
+  @override
+  Future<OwnReservationReply> mine(String token) async {
+    try {
+      final response = await _api(token)
+          .getMyReservationsWithHttpInfo()
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        return OwnReservationReply(_refusal(response.statusCode));
+      }
+      final body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      return OwnReservationReply(
+        ReservationResult.loaded,
+        (body['items'] as List<dynamic>).map((value) {
+          final item = value as Map<String, dynamic>;
+          return OwnReservation(
+            item['listId'] as String,
+            item['wishId'] as String,
+            DateTime.parse(item['createdAt'] as String),
+          );
+        }).toList(),
+      );
+    } on Object {
+      return const OwnReservationReply(ReservationResult.failed);
+    }
+  }
+
+  @override
+  Future<ReservationResult> cancel(
+    String token,
+    String listId,
+    String wishId,
+  ) async {
+    try {
+      final response = await _api(token)
+          .cancelReservationWithHttpInfo(listId, wishId)
+          .timeout(const Duration(seconds: 10));
+      return response.statusCode == 204
+          ? ReservationResult.cancelled
+          : _refusal(response.statusCode);
+    } on Object {
+      return ReservationResult.failed;
+    }
+  }
 
   @override
   Future<ReservationListReply> list(String token, String listId) async {

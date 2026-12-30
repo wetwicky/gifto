@@ -32,6 +32,8 @@ lib/model/list_summary.dart
 lib/model/me_response.dart
 lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
+lib/model/own_reservation.dart
+lib/model/own_reservation_collection.dart
 lib/model/reservation_status.dart
 lib/model/reservation_status_collection.dart
 lib/model/shared_list_collection.dart

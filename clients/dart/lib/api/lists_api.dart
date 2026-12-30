@@ -16,6 +16,57 @@ class ListsApi {
 
   final ApiClient apiClient;
 
+  /// Cancel only my own reservation, even when list access has been revoked.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  Future<Response> cancelReservationWithHttpInfo(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes/{wishId}/reservation'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{wishId}', wishId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Cancel only my own reservation, even when list access has been revoked.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  Future<void> cancelReservation(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+    final response = await cancelReservationWithHttpInfo(listId, wishId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Create a wishlist.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -446,6 +497,51 @@ class ListsApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListSharing',) as ListSharing;
+    
+    }
+    return null;
+  }
+
+  /// List my reservation identifiers, including when list access has been revoked.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> getMyReservationsWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/my-reservations';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// List my reservation identifiers, including when list access has been revoked.
+  Future<OwnReservationCollection?> getMyReservations({ Future<void>? abortTrigger, }) async {
+    final response = await getMyReservationsWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'OwnReservationCollection',) as OwnReservationCollection;
     
     }
     return null;

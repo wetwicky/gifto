@@ -88,7 +88,10 @@ void main() {
     final button = find.byKey(const Key('reserve:wish'));
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.textContaining('cannot cancel a reservation'), findsOneWidget);
+    expect(
+      find.textContaining('The list owner will not see it'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('confirmReservation')));
     await tester.pumpAndSettle();
     expect(reservations.calls, 1);
@@ -98,6 +101,132 @@ void main() {
       findsOneWidget,
     );
     expect(button, findsNothing);
+  });
+
+  testWidgets('reserver can cancel while viewing a shared wish', (
+    tester,
+  ) async {
+    final reservations = _Reservations()
+      ..items = [const SharedReservation('wish', null, true)];
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    await tester.tap(find.byKey(const Key('cancel:wish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmCancelReservation')));
+    await tester.pumpAndSettle();
+    expect(reservations.cancelCalls, 1);
+    expect(find.text('Available'), findsOneWidget);
+    expect(find.text('Reservation cancelled.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'revoked list reservations can be cancelled without revealing content',
+    (tester) async {
+      final reservations = _Reservations()
+        ..own = [OwnReservation('revoked', 'wish', DateTime.utc(2026, 12, 1))];
+      await _pump(
+        tester,
+        const SharedListsScreen(),
+        _Sharing(),
+        _Auth(),
+        reservations: reservations,
+      );
+      expect(find.text('List no longer available'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('cancel:wish')));
+      await tester.tap(find.byKey(const Key('cancel:wish')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmCancelReservation')));
+      await tester.pumpAndSettle();
+      expect(reservations.cancelCalls, 1);
+      expect(find.byKey(const Key('cancel:wish')), findsNothing);
+    },
+  );
+
+  testWidgets('unverified email does not prevent cancelling my reservation', (
+    tester,
+  ) async {
+    final reservations = _Reservations()
+      ..own = [OwnReservation('revoked', 'wish', DateTime.utc(2026, 12, 1))];
+    final sharing = _Sharing()..listResult = SharingResult.verifyEmail;
+    await _pump(
+      tester,
+      const SharedListsScreen(),
+      sharing,
+      _Auth(),
+      reservations: reservations,
+    );
+    await tester.ensureVisible(find.byKey(const Key('cancel:wish')));
+    await tester.tap(find.byKey(const Key('cancel:wish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmCancelReservation')));
+    await tester.pumpAndSettle();
+    expect(reservations.cancelCalls, 1);
+  });
+
+  test(
+    'own reservation client uses authenticated discovery and cancellation',
+    () async {
+      final requests = <http.Request>[];
+      final client = ApiReservationClient(
+        'https://api.example.com',
+        MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') {
+            return http.Response(
+              '{"items":[{"listId":"list","wishId":"wish","createdAt":"2026-12-01T00:00:00Z"}]}',
+              200,
+            );
+          }
+          return http.Response('', 204);
+        }),
+      );
+      final reply = await client.mine('token');
+      expect(reply.items.single.wishId, 'wish');
+      expect(
+        await client.cancel('token', 'list', 'wish'),
+        ReservationResult.cancelled,
+      );
+      expect(requests.map((r) => r.url.path), [
+        '/v1/my-reservations',
+        '/v1/lists/list/wishes/wish/reservation',
+      ]);
+      expect(requests.map((r) => r.method), ['GET', 'DELETE']);
+      expect(
+        requests.every((r) => r.headers['authorization'] == 'Bearer token'),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets('offline reservation cannot be cancelled', (tester) async {
+    final reservations = _Reservations()
+      ..items = [const SharedReservation('wish', null, true)];
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharedListsScreen)),
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextButton>(find.byKey(const Key('cancel:wish'))).onPressed,
+      isNull,
+    );
+    expect(reservations.cancelCalls, 0);
   });
 
   testWidgets('offline shared wishes cannot be reserved', (tester) async {
@@ -1037,6 +1166,23 @@ class _Reservations implements ReservationClient {
   List<SharedReservation> items = [];
   ReservationResult result = ReservationResult.created;
   Completer<ReservationResult>? pending;
+  List<OwnReservation> own = [];
+  int cancelCalls = 0;
+  @override
+  Future<OwnReservationReply> mine(String token) async =>
+      OwnReservationReply(ReservationResult.loaded, own);
+
+  @override
+  Future<ReservationResult> cancel(
+    String token,
+    String listId,
+    String wishId,
+  ) async {
+    cancelCalls++;
+    own.removeWhere((r) => r.listId == listId && r.wishId == wishId);
+    return ReservationResult.cancelled;
+  }
+
   @override
   Future<ReservationListReply> list(String token, String listId) async {
     listCalls++;
@@ -1093,6 +1239,7 @@ class _Sharing implements SharingClient {
   List<SharedWishlist> lists = const [SharedWishlist('list', 'Noël')];
   final changes = <(String, bool, String)>[];
   SharingResult changeResult = SharingResult.changed;
+  SharingResult listResult = SharingResult.loaded;
   Completer<SharingReply>? pendingChange;
   @override
   Future<SharingReply> settings(String token, String listId) async {
@@ -1109,7 +1256,7 @@ class _Sharing implements SharingClient {
 
   @override
   Future<SharingReply> sharedLists(String token) async =>
-      SharingReply(SharingResult.loaded, lists: lists);
+      SharingReply(listResult, lists: lists);
   @override
   Future<SharingReply> change(
     String token,

@@ -30,6 +30,42 @@ public sealed class CosmosReservationStore(CosmosOptions options) : IReservation
         return reservations;
     }
 
+    public async Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken)
+    {
+        var container = _client.Value.GetContainer(options.Database, "lists");
+        var query = new QueryDefinition("SELECT * FROM c WHERE c.type = 'reservation' AND c.reserverId = @reserverId")
+            .WithParameter("@reserverId", reserverId);
+        using var iterator = container.GetItemQueryIterator<ReservationDocument>(query);
+        var reservations = new List<ReservationDocument>();
+        while (iterator.HasMoreResults)
+        {
+            reservations.AddRange(await iterator.ReadNextAsync(cancellationToken));
+        }
+        return reservations;
+    }
+
+    public async Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, CancellationToken cancellationToken)
+    {
+        var container = _client.Value.GetContainer(options.Database, "lists");
+        var key = new PartitionKey(listId);
+        var id = "res:" + wishId;
+        try
+        {
+            var stored = await container.ReadItemAsync<ReservationDocument>(id, key, cancellationToken: cancellationToken);
+            if (stored.Resource.ReserverId != reserverId || stored.Resource.Type != "reservation")
+            {
+                return false;
+            }
+            await container.DeleteItemAsync<ReservationDocument>(id, key,
+                new ItemRequestOptions { IfMatchEtag = stored.ETag }, cancellationToken);
+            return true;
+        }
+        catch (CosmosException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.PreconditionFailed)
+        {
+            return false;
+        }
+    }
+
     public async Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,
         StoredWish wish,

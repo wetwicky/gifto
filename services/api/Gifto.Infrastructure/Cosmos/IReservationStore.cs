@@ -20,6 +20,10 @@ public interface IReservationStore
 {
     Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken);
+
+    Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, CancellationToken cancellationToken);
+
     Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,
         StoredWish wish,

@@ -62,6 +62,7 @@ Class | Method | HTTP request | Description
 *InvitationsApi* | [**declineInvitation**](doc//InvitationsApi.md#declineinvitation) | **POST** /v1/invitations/decline | Decline a received invitation
 *InvitationsApi* | [**getInvitations**](doc//InvitationsApi.md#getinvitations) | **GET** /v1/invitations | View received invitations
 *InvitationsApi* | [**sendInvitation**](doc//InvitationsApi.md#sendinvitation) | **POST** /v1/invitations | Send a connection invitation
+*ListsApi* | [**cancelReservation**](doc//ListsApi.md#cancelreservation) | **DELETE** /v1/lists/{listId}/wishes/{wishId}/reservation | 
 *ListsApi* | [**createList**](doc//ListsApi.md#createlist) | **POST** /v1/lists | 
 *ListsApi* | [**createWish**](doc//ListsApi.md#createwish) | **POST** /v1/lists/{listId}/wishes | 
 *ListsApi* | [**deleteList**](doc//ListsApi.md#deletelist) | **DELETE** /v1/lists/{listId} | 
@@ -70,6 +71,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**getList**](doc//ListsApi.md#getlist) | **GET** /v1/lists/{listId} | 
 *ListsApi* | [**getListReservations**](doc//ListsApi.md#getlistreservations) | **GET** /v1/lists/{listId}/reservations | 
 *ListsApi* | [**getListSharing**](doc//ListsApi.md#getlistsharing) | **GET** /v1/lists/{listId}/sharing | 
+*ListsApi* | [**getMyReservations**](doc//ListsApi.md#getmyreservations) | **GET** /v1/my-reservations | 
 *ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
@@ -99,6 +101,8 @@ Class | Method | HTTP request | Description
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [OwnReservation](doc//OwnReservation.md)
+ - [OwnReservationCollection](doc//OwnReservationCollection.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)
  - [SharedListCollection](doc//SharedListCollection.md)

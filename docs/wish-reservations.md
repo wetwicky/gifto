@@ -3,7 +3,7 @@
 A connected recipient with an active list grant may reserve one wish. The list
 owner cannot reserve their own wish. A wish has at most one reservation.
 Reservations default to hidden from the list owner; choosing visibility (#20)
-and cancellation (#22) are separate stories. Other granted recipients see the
+is a separate story. Other granted recipients see the
 reserver's display name, or a name-free fallback; owners cannot access that
 view. Reservation status is rechecked on refresh and reconnect and retained
 read-only in memory while offline. Stale Cosmos query results can temporarily
@@ -16,6 +16,12 @@ commit the stale reservation; a duplicate reservation cannot replace the
 first. Connection and profile checks remain cross-container point-in-time
 checks; lifecycle coordination is still needed before public release.
 
-Removing a wish deletes its reservation as well. Account deletion and
-connection removal must preserve or release reservations according to their
-own stories. A reservation is an online operation and is never queued offline.
+Only the reserver can cancel. Their reservation remains cancellable after
+sharing or connection access is removed; discovery returns identifiers and
+creation time, not revoked list or wish content. A conditional delete prevents
+an in-flight cancellation from deleting a reservation replaced after its read.
+Revoked entries can be hard to distinguish because their content is hidden.
+
+Removing a wish deletes its reservation as well. Account deletion (#7) is not
+implemented and must release all reservations when added; connection removal
+(#13) must preserve them. Reservation changes are online only and never queued.

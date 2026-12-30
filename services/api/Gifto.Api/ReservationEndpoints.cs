@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Gifto.Domain;
 using Gifto.Infrastructure.Cosmos;
 
 namespace Gifto.Api;
@@ -7,6 +8,21 @@ internal static class ReservationEndpoints
 {
     public static void MapReservations(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/v1/my-reservations", MineAsync)
+            .WithName("getMyReservations")
+            .WithTags("lists")
+            .WithDescription("List my reservation identifiers, including when list access has been revoked.")
+            .Produces<OwnReservationCollection>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+        endpoints.MapDelete("/v1/lists/{listId}/wishes/{wishId}/reservation", CancelAsync)
+            .WithName("cancelReservation")
+            .WithTags("lists")
+            .WithDescription("Cancel only my own reservation, even when list access has been revoked.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
         endpoints.MapGet("/v1/lists/{listId}/reservations", ListAsync)
             .WithName("getListReservations")
             .WithTags("lists")
@@ -24,6 +40,54 @@ internal static class ReservationEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<IResult> MineAsync(
+        HttpContext context, ClaimsPrincipal user, IUserStore users, IReservationStore reservations, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (id, refusal) = await ReserverAsync(user, users, ct);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+        var items = (await reservations.ListForReserverAsync(id!, ct))
+            .Select(r => new OwnReservation(r.ListId, r.WishId, r.CreatedAt)).ToList();
+        return Results.Ok(new OwnReservationCollection(items));
+    }
+
+    private static async Task<IResult> CancelAsync(
+        string listId, string wishId, HttpContext context, ClaimsPrincipal user,
+        IUserStore users, IReservationStore reservations, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (id, refusal) = await ReserverAsync(user, users, ct);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+        if (!Guid.TryParse(listId, out var list) || !Guid.TryParse(wishId, out var wish))
+        {
+            return Results.NotFound();
+        }
+        return await reservations.TryCancelAsync(list.ToString("D"), wish.ToString("D"), id!, ct)
+            ? Results.NoContent()
+            : Results.NotFound();
+    }
+
+    private static async Task<(string? Id, IResult? Refusal)> ReserverAsync(
+        ClaimsPrincipal user, IUserStore users, CancellationToken ct)
+    {
+        var uid = user.FindFirstValue("sub");
+        if (string.IsNullOrWhiteSpace(uid))
+        {
+            return (null, Results.Unauthorized());
+        }
+        var id = UserIds.ForAuthUid(uid);
+        var profile = await users.FindAsync(id, ct);
+        return profile?.User.Status == "active"
+            ? (id, null)
+            : (null, Results.StatusCode(StatusCodes.Status403Forbidden));
     }
 
     private static async Task<IResult> ListAsync(
@@ -109,3 +173,5 @@ internal static class ReservationEndpoints
 
 internal sealed record ReservationStatus(string WishId, string? DisplayName, bool IsMine);
 internal sealed record ReservationStatusCollection(IReadOnlyList<ReservationStatus> Items);
+internal sealed record OwnReservation(string ListId, string WishId, DateTimeOffset CreatedAt);
+internal sealed record OwnReservationCollection(IReadOnlyList<OwnReservation> Items);
