@@ -55,13 +55,15 @@ class _CurrencyDialogState extends ConsumerState<CurrencyDialog> {
     });
     MeSaveOutcome outcome;
     try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _saving = false);
+        return;
+      }
       outcome = await ref
           .read(currencyClientProvider)
-          .update(
-            await ref.read(authGatewayProvider).freshIdToken(),
-            ifMatch: current.profile.etag,
-            currency: currency,
-          );
+          .update(token, ifMatch: current.profile.etag, currency: currency);
     } on Object {
       outcome = const MeSaveFailed();
     }

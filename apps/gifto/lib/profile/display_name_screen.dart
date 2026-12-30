@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/display_name_rules.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/profile/me_profile.dart';
@@ -46,7 +47,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       };
 
   Future<void> _save() async {
-    if (_saving) {
+    if (_saving || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -67,10 +68,16 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
     final auth = ref.read(authGatewayProvider);
     MeSaveOutcome outcome;
     try {
+      final token = await auth.freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _saving = false);
+        return;
+      }
       outcome = await ref
           .read(meClientProvider)
           .update(
-            await auth.freshIdToken(),
+            token,
             ifMatch: current.profile.etag,
             displayName: check.value,
           );
@@ -137,6 +144,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
       });
     }
     final me = ref.watch(meProfileProvider);
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
     final ready = me.value;
     if (!_prefilled && ready is MeReady) {
       _prefilled = true;
@@ -186,7 +194,7 @@ class _DisplayNameScreenState extends ConsumerState<DisplayNameScreen> {
           const SizedBox(height: 24),
           FilledButton(
             key: const Key('saveDisplayName'),
-            onPressed: _saving || ready is! MeReady ? null : _save,
+            onPressed: _saving || offline || ready is! MeReady ? null : _save,
             child: _saving
                 ? const SizedBox.square(
                     dimension: 20,

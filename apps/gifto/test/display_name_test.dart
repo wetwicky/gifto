@@ -161,6 +161,77 @@ void main() {
       },
     );
 
+    testWidgets(
+      'currency save aborts if connectivity drops during token refresh',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile('Marie')));
+        await pumpApp(tester);
+        await openProfile(tester);
+        await tester.tap(find.byKey(const Key('editCurrency')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('currencyCode')), 'CAD');
+        auth.tokenGate = Completer<String>();
+        await tester.tap(find.byKey(const Key('saveCurrency')));
+        await tester.pump();
+        status.set(OfflineStatus.offline);
+        auth.tokenGate!.complete('fresh-token');
+        await tester.pumpAndSettle();
+        expect(currency.updates, isEmpty);
+        expect(find.byKey(const Key('currencyCode')), findsOneWidget);
+        status.set(OfflineStatus.online);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('saveCurrency')))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+
+    testWidgets('open display name editor cannot save offline', (tester) async {
+      me.loads.add(MeLoaded(_profile('Marie')));
+      await pumpApp(tester);
+      await openEditor(tester, 'Modifier le nom');
+      await type(tester, 'Marie Nouvelle');
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('saveDisplayName')))
+            .onPressed,
+        isNull,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(me.updates, isEmpty);
+    });
+
+    testWidgets(
+      'display name save aborts if connectivity drops during token refresh',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile('Marie')));
+        await pumpApp(tester);
+        await openEditor(tester, 'Modifier le nom');
+        await type(tester, 'Marie Nouvelle');
+        auth.tokenGate = Completer<String>();
+        await tester.tap(find.byKey(const Key('saveDisplayName')));
+        await tester.pump();
+        status.set(OfflineStatus.offline);
+        auth.tokenGate!.complete('fresh-token');
+        await tester.pumpAndSettle();
+        expect(me.updates, isEmpty);
+        status.set(OfflineStatus.online);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('saveDisplayName')))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+
     testWidgets('currency conflict reloads the ETag before retrying', (
       tester,
     ) async {
@@ -650,6 +721,7 @@ class _FakeAuth implements AuthGateway {
   var signOuts = 0;
   bool emailVerified = true;
   Set<String> providerIds = {'password'};
+  Completer<String>? tokenGate;
 
   void signInAs(String email) {
     _user = SignedInUser(email: email);
@@ -670,7 +742,7 @@ class _FakeAuth implements AuthGateway {
   }
 
   @override
-  Future<String> freshIdToken() async => 'fresh-token';
+  Future<String> freshIdToken() async => tokenGate?.future ?? 'fresh-token';
 
   @override
   Future<SessionAccount?> currentAccount() async => _user == null
