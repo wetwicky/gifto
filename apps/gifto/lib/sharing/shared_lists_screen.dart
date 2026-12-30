@@ -478,32 +478,42 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                   ),
                                 ),
                                 for (final reservation in _own!.items)
-                                  ListTile(
-                                    title: Text(
-                                      _reply!.lists
-                                              .where(
-                                                (l) =>
-                                                    l.id == reservation.listId,
-                                              )
-                                              .map((l) => l.name)
-                                              .firstOrNull ??
-                                          l10n.reservationNoAccess,
-                                    ),
-                                    subtitle: Text(
-                                      '${MaterialLocalizations.of(context).formatFullDate(reservation.createdAt.toLocal())} '
-                                      '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reservation.createdAt.toLocal()))}\n'
-                                      '${l10n.reservationReference(reservation.wishId)}',
-                                    ),
-                                    trailing: TextButton(
-                                      key: Key('cancel:${reservation.wishId}'),
-                                      onPressed: offline || _reserving
-                                          ? null
-                                          : () => _cancel(
-                                              reservation.listId,
-                                              reservation.wishId,
-                                              reservation.token,
-                                            ),
-                                      child: Text(l10n.cancelReservation),
+                                  Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _reply!.lists
+                                                  .where(
+                                                    (l) =>
+                                                        l.id ==
+                                                        reservation.listId,
+                                                  )
+                                                  .map((l) => l.name)
+                                                  .firstOrNull ??
+                                              l10n.reservationNoAccess,
+                                        ),
+                                        Text(
+                                          '${MaterialLocalizations.of(context).formatFullDate(reservation.createdAt.toLocal())} '
+                                          '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reservation.createdAt.toLocal()))}\n'
+                                          '${l10n.reservationReference(reservation.wishId)}',
+                                        ),
+                                        TextButton(
+                                          key: Key(
+                                            'cancel:${reservation.wishId}',
+                                          ),
+                                          onPressed: offline || _reserving
+                                              ? null
+                                              : () => _cancel(
+                                                  reservation.listId,
+                                                  reservation.wishId,
+                                                  reservation.token,
+                                                ),
+                                          child: Text(l10n.cancelReservation),
+                                        ),
+                                      ],
                                     ),
                                   ),
                               ] else if (_own != null &&

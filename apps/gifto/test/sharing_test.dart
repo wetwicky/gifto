@@ -1015,6 +1015,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'revoked reservations fit narrow screens with expanded French text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final reservations = _Reservations()
+        ..own = [
+          OwnReservation(
+            'revoked',
+            '550e8400-e29b-41d4-a716-446655440000',
+            DateTime.utc(2026, 12, 1),
+            'version',
+          ),
+        ];
+      await _pump(
+        tester,
+        const SharedListsScreen(),
+        _Sharing(),
+        _Auth(),
+        reservations: reservations,
+        locale: 'fr',
+        textScale: 2,
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('cancel:550e8400-e29b-41d4-a716-446655440000')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final signedOut in [false, true]) {
     testWidgets(
       'session refresh loading clears A before ${signedOut ? "sign-out" : "B"} and discards late A response',
