@@ -1,0 +1,239 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/invitations/invitations_client.dart';
+import 'package:gifto/invitations/invitations_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test('API client sends the current bearer token and interprets privacy-safe refusals', () async {
+    final requests = <http.Request>[];
+    final client = ApiInvitationsClient(
+      'https://api.example.test',
+      MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET') {
+          return http.Response(
+            '{"items":[{"fromEmail":"marie@example.com","createdAt":"2026-01-01T00:00:00Z"}]}',
+            200,
+          );
+        }
+        return http.Response('{"code":"already_connected"}', 409);
+      }),
+    );
+    final loaded = await client.get('current-token');
+    final sent = await client.send('current-token', 'alex@example.com');
+    expect(loaded.senders, ['marie@example.com']);
+    expect(sent.result, InvitationResult.connected);
+    expect(
+      requests.map((request) => request.headers['authorization']),
+      everyElement('Bearer current-token'),
+    );
+    expect(jsonDecode(requests.last.body), {'email': 'alex@example.com'});
+  });
+
+  testWidgets('existing unverified account can verify then see invitations', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com');
+    final client = _Invitations(auth);
+    await _pump(tester, auth, client);
+
+    expect(
+      find.text('Verify your email to send or see invitations.'),
+      findsOneWidget,
+    );
+    expect(find.text('marie@example.com'), findsNothing);
+    await tester.tap(find.byKey(const Key('resendInviteVerification')));
+    await tester.pump();
+    expect(auth.sent, 1);
+    expect(find.textContaining('Verification email sent.'), findsOneWidget);
+    auth.verified = true;
+    await tester.tap(find.byKey(const Key('checkInviteVerification')));
+    await tester.pumpAndSettle();
+    expect(auth.reloads, 1);
+    expect(client.tokens, ['token-1', 'token-2']);
+    expect(find.text('marie@example.com'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'an account without an email cannot request a verification email',
+    (tester) async {
+      final auth = _Auth(email: null);
+      await _pump(tester, auth, _Invitations(auth));
+      expect(
+        find.textContaining('Your account has no email address.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('resendInviteVerification')), findsNothing);
+      expect(auth.sent, 0);
+    },
+  );
+
+  testWidgets(
+    'a verified account sends an invitation and sees connected refusal',
+    (tester) async {
+      final auth = _Auth(email: 'alex@example.com')..verified = true;
+      final client = _Invitations(auth)
+        ..sendResult = InvitationResult.connected;
+      await _pump(tester, auth, client);
+      await tester.enterText(
+        find.byKey(const Key('inviteEmail')),
+        'marie@example.com',
+      );
+      await tester.tap(find.byKey(const Key('sendInvitation')));
+      await tester.pumpAndSettle();
+      expect(client.sentTo, 'marie@example.com');
+      expect(find.text('You are already connected.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('failed reload clears previously displayed invitations', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final client = _Invitations(auth);
+    await _pump(tester, auth, client);
+    expect(find.text('marie@example.com'), findsOneWidget);
+    client.fail = true;
+    await tester.tap(find.byKey(const Key('refreshInvitations')));
+    await tester.pumpAndSettle();
+    expect(find.text('marie@example.com'), findsNothing);
+    expect(
+      find.text('Could not complete the request. Try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('account changes clear invitations and discard old responses', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final client = _Invitations(auth);
+    await _pump(tester, auth, client);
+    expect(find.text('marie@example.com'), findsOneWidget);
+
+    final oldRequest = Completer<InvitationReply>();
+    client.delayedNext = oldRequest;
+    await tester.tap(find.byKey(const Key('refreshInvitations')));
+    await tester.pump();
+    client.senders = ['new-sender@example.com'];
+    auth.switchUser('other@example.com');
+    await tester.pumpAndSettle();
+    expect(find.text('marie@example.com'), findsNothing);
+    expect(find.text('new-sender@example.com'), findsOneWidget);
+
+    oldRequest.complete(
+      const InvitationReply(InvitationResult.loaded, ['marie@example.com']),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('marie@example.com'), findsNothing);
+    expect(find.text('new-sender@example.com'), findsOneWidget);
+  });
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  _Auth auth,
+  _Invitations invitations,
+) async {
+  addTearDown(auth.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        invitationsClientProvider.overrideWithValue(invitations),
+        offlineStatusProvider.overrideWith(_Online.new),
+      ],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: InvitationsScreen(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _Online extends OfflineStatusController {
+  @override
+  OfflineStatus build() => OfflineStatus.online;
+}
+
+class _Auth implements AuthGateway {
+  _Auth({required this.email});
+  String? email;
+  final _changes = StreamController<SignedInUser?>.broadcast();
+  bool verified = false;
+  int sent = 0;
+  int reloads = 0;
+  int issued = 0;
+
+  @override
+  Stream<SignedInUser?> signedInUser() async* {
+    yield SignedInUser(email: email);
+    yield* _changes.stream;
+  }
+
+  void switchUser(String? newEmail) {
+    email = newEmail;
+    _changes.add(SignedInUser(email: newEmail));
+  }
+
+  Future<void> dispose() => _changes.close();
+
+  @override
+  Future<String> freshIdToken() async => 'token-${++issued}';
+
+  @override
+  Future<bool> reloadEmailVerified() async {
+    reloads++;
+    return verified;
+  }
+
+  @override
+  Future<void> resendVerificationEmail() async => sent++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Invitations implements InvitationsClient {
+  _Invitations(this.auth);
+  final _Auth auth;
+  final tokens = <String>[];
+  bool fail = false;
+  List<String> senders = ['marie@example.com'];
+  Completer<InvitationReply>? delayedNext;
+  InvitationResult sendResult = InvitationResult.created;
+  String? sentTo;
+
+  @override
+  Future<InvitationReply> get(String token) async {
+    tokens.add(token);
+    if (fail) return const InvitationReply(InvitationResult.failed);
+    final delayed = delayedNext;
+    if (delayed != null) {
+      delayedNext = null;
+      return delayed.future;
+    }
+    return auth.verified
+        ? InvitationReply(InvitationResult.loaded, senders)
+        : const InvitationReply(InvitationResult.verifyEmail);
+  }
+
+  @override
+  Future<InvitationReply> send(String token, String email) async {
+    sentTo = email;
+    return InvitationReply(sendResult);
+  }
+}

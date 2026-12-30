@@ -98,6 +98,108 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Connection invitations screen
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get invitationsTitle;
+
+  /// Open connection invitations
+  ///
+  /// In en, this message translates to:
+  /// **'Connections and invitations'**
+  String get invitationsTooltip;
+
+  /// Email address to invite
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get inviteEmail;
+
+  /// Send a connection invitation
+  ///
+  /// In en, this message translates to:
+  /// **'Send invitation'**
+  String get inviteSend;
+
+  /// Invitation created
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent.'**
+  String get inviteSent;
+
+  /// Invitation already pending
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation already sent.'**
+  String get invitePending;
+
+  /// The person is already connected
+  ///
+  /// In en, this message translates to:
+  /// **'You are already connected.'**
+  String get inviteConnected;
+
+  /// Invalid invitation email
+  ///
+  /// In en, this message translates to:
+  /// **'Enter another valid email address.'**
+  String get inviteInvalid;
+
+  /// Invitation request failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the request. Try again.'**
+  String get inviteFailed;
+
+  /// Incoming invitations heading
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations received'**
+  String get invitationsIncoming;
+
+  /// No incoming invitations
+  ///
+  /// In en, this message translates to:
+  /// **'No invitations yet.'**
+  String get invitationsEmpty;
+
+  /// Verified email is needed for invitations
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email to send or see invitations.'**
+  String get inviteVerifyRequired;
+
+  /// No email address is available to verify
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no email address. Add and verify an email with your sign-in provider, then sign in again.'**
+  String get inviteNoEmail;
+
+  /// Verification email was sent
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent. Open the link, then check again here.'**
+  String get inviteVerificationSent;
+
+  /// Email verification is not complete
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is not verified yet.'**
+  String get inviteVerificationNotReady;
+
+  /// Check email verification again
+  ///
+  /// In en, this message translates to:
+  /// **'Check verification'**
+  String get inviteCheckVerification;
+
+  /// Email verification failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send or check verification. Try again.'**
+  String get inviteVerificationFailed;
+
   /// Optional wish price
   ///
   /// In en, this message translates to:

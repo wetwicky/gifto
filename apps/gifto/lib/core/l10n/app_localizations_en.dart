@@ -10,6 +10,61 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get invitationsTitle => 'Connections';
+
+  @override
+  String get invitationsTooltip => 'Connections and invitations';
+
+  @override
+  String get inviteEmail => 'Email address';
+
+  @override
+  String get inviteSend => 'Send invitation';
+
+  @override
+  String get inviteSent => 'Invitation sent.';
+
+  @override
+  String get invitePending => 'Invitation already sent.';
+
+  @override
+  String get inviteConnected => 'You are already connected.';
+
+  @override
+  String get inviteInvalid => 'Enter another valid email address.';
+
+  @override
+  String get inviteFailed => 'Could not complete the request. Try again.';
+
+  @override
+  String get invitationsIncoming => 'Invitations received';
+
+  @override
+  String get invitationsEmpty => 'No invitations yet.';
+
+  @override
+  String get inviteVerifyRequired =>
+      'Verify your email to send or see invitations.';
+
+  @override
+  String get inviteNoEmail =>
+      'Your account has no email address. Add and verify an email with your sign-in provider, then sign in again.';
+
+  @override
+  String get inviteVerificationSent =>
+      'Verification email sent. Open the link, then check again here.';
+
+  @override
+  String get inviteVerificationNotReady => 'Your email is not verified yet.';
+
+  @override
+  String get inviteCheckVerification => 'Check verification';
+
+  @override
+  String get inviteVerificationFailed =>
+      'Could not send or check verification. Try again.';
+
+  @override
   String get wishAmountLabel => 'Amount (optional)';
 
   @override

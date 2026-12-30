@@ -10,6 +10,7 @@ abstract final class AppRoutes {
   static const signUpFinish = '/sign-up/finish';
   static const profile = '/profile';
   static const displayName = '/profile/display-name';
+  static const invitations = '/invitations';
   static const listsPrefix = '/lists/';
   static const newList = '/lists/new';
   static const listDetail = '/lists/:listId';

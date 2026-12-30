@@ -10,6 +10,61 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get invitationsTitle => 'Relations';
+
+  @override
+  String get invitationsTooltip => 'Relations et invitations';
+
+  @override
+  String get inviteEmail => 'Adresse courriel';
+
+  @override
+  String get inviteSend => 'Envoyer une invitation';
+
+  @override
+  String get inviteSent => 'Invitation envoyée.';
+
+  @override
+  String get invitePending => 'Invitation déjà envoyée.';
+
+  @override
+  String get inviteConnected => 'Vous êtes déjà en relation.';
+
+  @override
+  String get inviteInvalid => 'Entre une autre adresse courriel valide.';
+
+  @override
+  String get inviteFailed => 'La demande a échoué. Réessaie.';
+
+  @override
+  String get invitationsIncoming => 'Invitations reçues';
+
+  @override
+  String get invitationsEmpty => 'Aucune invitation pour le moment.';
+
+  @override
+  String get inviteVerifyRequired =>
+      'Vérifie ton courriel pour envoyer ou voir les invitations.';
+
+  @override
+  String get inviteNoEmail =>
+      'Ton compte n\'a pas d\'adresse courriel. Ajoute et vérifie une adresse auprès de ton fournisseur de connexion, puis reconnecte-toi.';
+
+  @override
+  String get inviteVerificationSent =>
+      'Courriel de vérification envoyé. Ouvre le lien, puis vérifie ici.';
+
+  @override
+  String get inviteVerificationNotReady =>
+      'Ton courriel n\'est pas encore vérifié.';
+
+  @override
+  String get inviteCheckVerification => 'Vérifier maintenant';
+
+  @override
+  String get inviteVerificationFailed => 'La vérification a échoué. Réessaie.';
+
+  @override
   String get wishAmountLabel => 'Montant (facultatif)';
 
   @override

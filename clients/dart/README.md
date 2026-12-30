@@ -58,6 +58,8 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
+*InvitationsApi* | [**getInvitations**](doc//InvitationsApi.md#getinvitations) | **GET** /v1/invitations | View received invitations
+*InvitationsApi* | [**sendInvitation**](doc//InvitationsApi.md#sendinvitation) | **POST** /v1/invitations | Send a connection invitation
 *ListsApi* | [**createList**](doc//ListsApi.md#createlist) | **POST** /v1/lists | 
 *ListsApi* | [**createWish**](doc//ListsApi.md#createwish) | **POST** /v1/lists/{listId}/wishes | 
 *ListsApi* | [**deleteList**](doc//ListsApi.md#deletelist) | **DELETE** /v1/lists/{listId} | 
@@ -74,6 +76,9 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [InboundInvitation](doc//InboundInvitation.md)
+ - [InvitationCollection](doc//InvitationCollection.md)
+ - [InvitationRequest](doc//InvitationRequest.md)
  - [ListCollection](doc//ListCollection.md)
  - [ListDetail](doc//ListDetail.md)
  - [ListNameRequest](doc//ListNameRequest.md)

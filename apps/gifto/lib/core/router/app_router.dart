@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/home/home_screen.dart';
+import 'package:gifto/invitations/invitations_screen.dart';
 import 'package:gifto/lists/list_name_screen.dart';
 import 'package:gifto/wishes/list_detail_screen.dart';
 import 'package:gifto/wishes/wish_form_screen.dart';
@@ -24,6 +25,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     overridePlatformDefaultLocation: startedBySignOut,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: AppRoutes.invitations,
+        builder: (context, state) => const InvitationsScreen(),
+      ),
       GoRoute(
         path: AppRoutes.displayName,
         builder: (context, state) => const DisplayNameScreen(),
@@ -86,7 +91,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final path = state.uri.path;
       final draft = ref.read(signUpDraftProvider);
-      if (path == AppRoutes.displayName ||
+      if (path == AppRoutes.invitations ||
+          path == AppRoutes.displayName ||
           path == AppRoutes.profile ||
           path == AppRoutes.newList ||
           path.startsWith(AppRoutes.listsPrefix)) {

@@ -156,6 +156,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       title: Text(l10n.listsTitle),
       actions: [
         IconButton(
+          key: const Key('invitationsButton'),
+          tooltip: l10n.invitationsTooltip,
+          icon: const Icon(Icons.people_outline),
+          onPressed: () => context.push(AppRoutes.invitations),
+        ),
+        IconButton(
           key: const Key('profileButton'),
           tooltip: l10n.profileTooltip,
           icon: const Icon(Icons.person_outline),
