@@ -10,6 +10,24 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get exportAction => 'Exporter mes données';
+
+  @override
+  String get exportWorking => 'Préparation de l’exportation...';
+
+  @override
+  String get exportPrivacy =>
+      'Ton exportation contient des renseignements privés. Choisis un endroit sûr pour l’enregistrer.';
+
+  @override
+  String get exportOffline =>
+      'Connecte-toi à Internet pour exporter tes données.';
+
+  @override
+  String get exportFailed =>
+      'Impossible d’exporter tes données. Vérifie ton compte et ta connexion, puis réessaie.';
+
+  @override
   String get reservationCreated => 'Souhait réservé.';
 
   @override

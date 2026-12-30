@@ -5,6 +5,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/profile/currency_dialog.dart';
+import 'package:gifto/profile/data_export.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,7 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             ..._nameArea(context, ref),
             if (email != null) Text(l10n.homeAccount(email)),
+            const DataExportButton(),
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () => signOut(ref),
