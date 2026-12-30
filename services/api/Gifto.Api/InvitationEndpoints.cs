@@ -168,7 +168,7 @@ internal static class InvitationEndpoints
         return (id, email, null);
     }
 
-    private static string? NormalizeEmail(string? value)
+    internal static string? NormalizeEmail(string? value)
     {
         var email = value?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(email) || email.Length > 254 || email.Any(char.IsWhiteSpace) ||

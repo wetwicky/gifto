@@ -187,6 +187,20 @@ class ApiClient {
           return Connection.fromJson(value);
         case 'ConnectionCollection':
           return ConnectionCollection.fromJson(value);
+        case 'ExportConnection':
+          return ExportConnection.fromJson(value);
+        case 'ExportInvitation':
+          return ExportInvitation.fromJson(value);
+        case 'ExportList':
+          return ExportList.fromJson(value);
+        case 'ExportProfile':
+          return ExportProfile.fromJson(value);
+        case 'ExportReport':
+          return ExportReport.fromJson(value);
+        case 'ExportReservation':
+          return ExportReservation.fromJson(value);
+        case 'ExportWish':
+          return ExportWish.fromJson(value);
         case 'InboundInvitation':
           return InboundInvitation.fromJson(value);
         case 'InvitationCollection':
@@ -219,6 +233,8 @@ class ApiClient {
           return OwnerReservation.fromJson(value);
         case 'OwnerReservationCollection':
           return OwnerReservationCollection.fromJson(value);
+        case 'PersonalDataExport':
+          return PersonalDataExport.fromJson(value);
         case 'ReportRequest':
           return ReportRequest.fromJson(value);
         case 'ReservationStatus':

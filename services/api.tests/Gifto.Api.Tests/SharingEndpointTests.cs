@@ -73,6 +73,73 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_ReturnsOnlyMyDataWithoutOtherPeoplesHiddenReservationsOrTokens()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        var owned = List("My list");
+        var someoneElses = List("Private list", owner: "marie");
+        var ownWish = _wishes.Items[owned.Id][0];
+        var otherWish = _wishes.Items[someoneElses.Id][0];
+        _reservations.Items["res:" + ownWish.Id] =
+            new("res:" + ownWish.Id, owned.Id, "reservation", ownWish.Id, Id("marie"), "hidden", _clock.Now, "hidden-secret");
+        _reservations.Items["res:" + otherWish.Id] =
+            new("res:" + otherWish.Id, someoneElses.Id, "reservation", otherWish.Id, Id("owner"), "hidden", _clock.Now, "owner-secret");
+        _reports.Items.Add(new("own-report", "report", Id("owner"), "user", Id("marie"), "abuse", "new", _clock.Now));
+        _reports.Items.Add(new("other-report", "report", Id("outsider"), "user", Id("owner"), "private-reason", "new", _clock.Now));
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync("/v1/invitations", new { email = "pending@example.com" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await outsider.PostAsJsonAsync("/v1/invitations", new { email = "owner@example.com" })).StatusCode);
+
+        var response = await owner.GetAsync("/v1/me/export");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+        var text = await response.Content.ReadAsStringAsync();
+        using var json = JsonDocument.Parse(text);
+        var root = json.RootElement;
+        Assert.Equal(1, root.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(Id("owner"), root.GetProperty("profile").GetProperty("id").GetString());
+        var list = Assert.Single(root.GetProperty("lists").EnumerateArray());
+        Assert.Equal("My list", list.GetProperty("name").GetString());
+        Assert.Equal(ownWish.Name, Assert.Single(list.GetProperty("wishes").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal(Id("marie"), Assert.Single(root.GetProperty("connections").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Equal(2, root.GetProperty("invitations").GetArrayLength());
+        Assert.Equal(otherWish.Id, Assert.Single(root.GetProperty("reservations").EnumerateArray()).GetProperty("wishId").GetString());
+        Assert.Equal("own-report", Assert.Single(root.GetProperty("reports").EnumerateArray()).GetProperty("id").GetString());
+        Assert.DoesNotContain("Private list", text);
+        Assert.DoesNotContain("hidden-secret", text);
+        Assert.DoesNotContain("owner-secret", text);
+        Assert.DoesNotContain("other-report", text);
+        Assert.DoesNotContain("private-reason", text);
+        Assert.DoesNotContain("authUid", text);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/v1/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Export_RequiresAnActiveAccount_AndNeverUsesAnUnverifiedEmailForIncomingInvitations()
+    {
+        using var sender = Client("sender");
+        using var unverified = Client("owner", false);
+        Assert.Equal(HttpStatusCode.Created, (await sender.PostAsJsonAsync("/v1/invitations", new { email = "owner@example.com" })).StatusCode);
+        Assert.Empty((await Json(unverified, "/v1/me/export")).GetProperty("invitations").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/v1/me/export")).StatusCode);
+        await Profile("owner", null, "deleting");
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/me/export")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Export_ListChangedDuringRead_RequiresRetry()
+    {
+        using var owner = Client("owner");
+        var list = List();
+        _wishes.BeforeRead = () => _lists.Seed(list with { Name = "Changed" });
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.GetAsync("/v1/me/export")).StatusCode);
+    }
+
+    [Fact]
     public async Task RemovingConnectionRevokesBothDirectionsWithoutRestoringOldGrantsOnReconnect()
     {
         using var owner = Client("owner");
@@ -714,6 +781,8 @@ public sealed class SharingEndpointTests : IDisposable
     {
         public List<ReportDocument> Items { get; } = [];
         public bool Fail { get; set; }
+        public Task<IReadOnlyList<ReportDocument>> ListByReporterAsync(string reporterId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ReportDocument>>(Items.Where(r => r.ReporterId == reporterId).ToList());
         public Task CreateAsync(ReportDocument report, CancellationToken cancellationToken)
         {
             if (Fail) throw new InvalidOperationException("Report storage unavailable.");

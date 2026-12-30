@@ -21,6 +21,20 @@ public sealed class CosmosReportStore(CosmosOptions options) : IReportStore, IDi
         await container.CreateItemAsync(report, new PartitionKey(report.Id), cancellationToken: cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ReportDocument>> ListByReporterAsync(string reporterId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var query = new QueryDefinition("SELECT * FROM c WHERE c.type = 'report' AND c.reporterId = @reporterId")
+            .WithParameter("@reporterId", reporterId);
+        var reports = new List<ReportDocument>();
+        using var iterator = container.GetItemQueryIterator<ReportDocument>(query);
+        while (iterator.HasMoreResults)
+        {
+            reports.AddRange(await iterator.ReadNextAsync(cancellationToken));
+        }
+        return reports;
+    }
+
     private async Task<Container> ContainerAsync(CancellationToken cancellationToken)
     {
         if (_container is not null)

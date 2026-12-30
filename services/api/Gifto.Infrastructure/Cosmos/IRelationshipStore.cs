@@ -35,4 +35,7 @@ public interface IRelationshipStore
 
     /// <summary>Candidates only: verify both the current email and bound profile id before use.</summary>
     Task<IReadOnlyList<RelationshipDocument>> FindConnectedForEmailAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Export candidates; callers must authorize each direction and participant.</summary>
+    Task<IReadOnlyList<RelationshipDocument>> FindForExportAsync(string userId, string? verifiedEmail, CancellationToken cancellationToken);
 }

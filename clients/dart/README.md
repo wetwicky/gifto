@@ -83,6 +83,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**unshareList**](doc//ListsApi.md#unsharelist) | **DELETE** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
 *OnboardingApi* | [**onboard**](doc//OnboardingApi.md#onboard) | **POST** /v1/onboarding | 
+*ProfileApi* | [**exportMyData**](doc//ProfileApi.md#exportmydata) | **GET** /v1/me/export | 
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
 *ProfileApi* | [**updateDefaultCurrency**](doc//ProfileApi.md#updatedefaultcurrency) | **PUT** /v1/me/currency | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
@@ -93,6 +94,13 @@ Class | Method | HTTP request | Description
 
  - [Connection](doc//Connection.md)
  - [ConnectionCollection](doc//ConnectionCollection.md)
+ - [ExportConnection](doc//ExportConnection.md)
+ - [ExportInvitation](doc//ExportInvitation.md)
+ - [ExportList](doc//ExportList.md)
+ - [ExportProfile](doc//ExportProfile.md)
+ - [ExportReport](doc//ExportReport.md)
+ - [ExportReservation](doc//ExportReservation.md)
+ - [ExportWish](doc//ExportWish.md)
  - [InboundInvitation](doc//InboundInvitation.md)
  - [InvitationCollection](doc//InvitationCollection.md)
  - [InvitationDecisionRequest](doc//InvitationDecisionRequest.md)
@@ -109,6 +117,7 @@ Class | Method | HTTP request | Description
  - [OwnReservationCollection](doc//OwnReservationCollection.md)
  - [OwnerReservation](doc//OwnerReservation.md)
  - [OwnerReservationCollection](doc//OwnerReservationCollection.md)
+ - [PersonalDataExport](doc//PersonalDataExport.md)
  - [ReportRequest](doc//ReportRequest.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)

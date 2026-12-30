@@ -13,4 +13,6 @@ public sealed record ReportDocument(
 public interface IReportStore
 {
     Task CreateAsync(ReportDocument report, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReportDocument>> ListByReporterAsync(string reporterId, CancellationToken cancellationToken);
 }

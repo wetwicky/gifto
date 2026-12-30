@@ -1,0 +1,119 @@
+using System.Security.Claims;
+using System.Text.Json.Serialization;
+using Gifto.Domain;
+using Gifto.Infrastructure.Cosmos;
+
+namespace Gifto.Api;
+
+internal static class ExportEndpoints
+{
+    public static void MapExport(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/v1/me/export", GetAsync)
+            .WithName("exportMyData")
+            .WithTags("profile")
+            .WithDescription("Export the signed-in person's stored app data as JSON. Data is read across collections and is not an atomic snapshot.")
+            .Produces<PersonalDataExport>(200)
+            .Produces(401)
+            .Produces(403)
+            .Produces(409);
+    }
+
+    private static async Task<IResult> GetAsync(
+        HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists, IWishStore wishes,
+        IReservationStore reservations, IRelationshipStore relationships, IReportStore reports,
+        TimeProvider time, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var uid = principal.FindFirstValue("sub");
+        if (string.IsNullOrWhiteSpace(uid)) return Results.Unauthorized();
+        var id = UserIds.ForAuthUid(uid);
+        var stored = await users.FindAsync(id, ct);
+        if (stored?.User.Status != "active") return OnboardingRequired();
+
+        var email = string.Equals(principal.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
+            ? InvitationEndpoints.NormalizeEmail(principal.FindFirstValue("email")) : null;
+        var owned = new List<ExportList>();
+        foreach (var candidate in await lists.ListActiveByOwnerAsync(id, ct))
+        {
+            var current = await lists.FindAsync(candidate.List.Id, ct);
+            if (current?.List.OwnerId != id || current.List.Status != "active") continue;
+            var children = await wishes.ListAsync(current.List.Id, ct);
+            var after = await lists.FindAsync(current.List.Id, ct);
+            if (after?.ETag != current.ETag) return Results.Conflict();
+            var list = current.List;
+            owned.Add(new ExportList(list.Id, list.Name, list.CreatedAt, list.UpdatedAt,
+                list.Grants.Order(StringComparer.Ordinal).ToArray(),
+                children.Select(w => w.Wish).OrderBy(w => w.CreatedAt).ThenBy(w => w.Id, StringComparer.Ordinal)
+                    .Select(w => new ExportWish(w.Id, w.Name, w.Notes, w.Links, w.Amount, w.CreatedAt, w.UpdatedAt)).ToArray()));
+        }
+
+        var connections = new List<ExportConnection>();
+        var invitations = new List<ExportInvitation>();
+        foreach (var candidate in await relationships.FindForExportAsync(id, email, ct))
+        {
+            var relationship = (await relationships.FindAsync(candidate.Id, ct))?.Relationship;
+            if (relationship is null) continue;
+            if (relationship.Status == "connected")
+            {
+                if (relationship.FirstUserId == id && relationship.SecondUserId is { } second)
+                    connections.Add(new ExportConnection(second, relationship.SecondEmail));
+                else if (relationship.SecondUserId == id && relationship.FirstUserId is { } first)
+                    connections.Add(new ExportConnection(first, relationship.FirstEmail));
+            }
+            else if (relationship.Status == "pending")
+            {
+                AddInvitation(relationship.FirstToSecond, relationship.FirstEmail, relationship.SecondEmail);
+                AddInvitation(relationship.SecondToFirst, relationship.SecondEmail, relationship.FirstEmail);
+            }
+        }
+
+        void AddInvitation(InvitationSlot? slot, string from, string to)
+        {
+            if (slot is null) return;
+            if (slot.SenderId == id)
+                invitations.Add(new ExportInvitation("sent", from, to, slot.CreatedAt));
+            else if (email is not null && to == email)
+                invitations.Add(new ExportInvitation("received", from, to, slot.CreatedAt));
+        }
+
+        var mine = (await reservations.ListForReserverAsync(id, ct))
+            .Where(r => r.Type == "reservation" && r.ReserverId == id)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id, StringComparer.Ordinal)
+            .Select(r => new ExportReservation(r.ListId, r.WishId, r.Visibility, r.CreatedAt)).ToArray();
+        var submitted = (await reports.ListByReporterAsync(id, ct))
+            .Where(r => r.Type == "report" && r.ReporterId == id)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id, StringComparer.Ordinal)
+            .Select(r => new ExportReport(r.Id, r.SubjectType, r.SubjectId, r.Reason, r.CreatedAt)).ToArray();
+        if ((await users.FindAsync(id, ct))?.User.Status != "active") return OnboardingRequired();
+
+        var profile = stored.User;
+        context.Response.Headers.ContentDisposition = "attachment; filename=\"gifto-data.json\"";
+        return Results.Ok(new PersonalDataExport(
+            1, time.GetUtcNow(),
+            new ExportProfile(profile.Id, profile.Email, profile.DisplayName, profile.DefaultCurrency,
+                profile.AgeAttestedAt, profile.TermsVersion, profile.PrivacyVersion, profile.CreatedAt),
+            owned.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToArray(),
+            connections.OrderBy(c => c.Id, StringComparer.Ordinal).ToArray(),
+            invitations.OrderBy(i => i.CreatedAt).ThenBy(i => i.FromEmail, StringComparer.Ordinal).ToArray(),
+            mine, submitted));
+    }
+
+    private static IResult OnboardingRequired() => Results.Problem(statusCode: 403,
+        extensions: new Dictionary<string, object?> { ["code"] = "onboarding_required" });
+}
+
+internal sealed record PersonalDataExport([property: JsonNumberHandling(JsonNumberHandling.Strict)] int FormatVersion, DateTimeOffset ExportedAt, ExportProfile Profile,
+    IReadOnlyList<ExportList> Lists, IReadOnlyList<ExportConnection> Connections,
+    IReadOnlyList<ExportInvitation> Invitations, IReadOnlyList<ExportReservation> Reservations,
+    IReadOnlyList<ExportReport> Reports);
+internal sealed record ExportProfile(string Id, string? Email, string? DisplayName, string? DefaultCurrency,
+    DateTimeOffset AgeAttestedAt, string TermsVersion, string PrivacyVersion, DateTimeOffset CreatedAt);
+internal sealed record ExportList(string Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
+    IReadOnlyList<string> SharedWith, IReadOnlyList<ExportWish> Wishes);
+internal sealed record ExportWish(string Id, string Name, string? Notes, IReadOnlyList<string>? Links,
+    WishAmount? Amount, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+internal sealed record ExportConnection(string Id, string Email);
+internal sealed record ExportInvitation(string Direction, string FromEmail, string ToEmail, DateTimeOffset CreatedAt);
+internal sealed record ExportReservation(string ListId, string WishId, string Visibility, DateTimeOffset CreatedAt);
+internal sealed record ExportReport(string Id, string SubjectType, string SubjectId, string Reason, DateTimeOffset CreatedAt);
