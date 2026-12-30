@@ -48,6 +48,34 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReserverDiscoveryInitializesMissingContainer()
+    {
+        var name = "gifto-reservations-" + Guid.NewGuid().ToString("N");
+        var options = new CosmosOptions
+        {
+            Endpoint = _options.Endpoint,
+            Key = _options.Key,
+            Database = name,
+            CreateIfMissing = true,
+        };
+        try
+        {
+            using var store = new CosmosReservationStore(options);
+            Assert.Empty(await store.ListForReserverAsync(NewOwner(), CancellationToken.None));
+        }
+        finally
+        {
+            try
+            {
+                await _cosmos.GetDatabase(name).DeleteAsync();
+            }
+            catch (CosmosException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+            }
+        }
+    }
+
+    [Fact]
     public async Task ListAndCount_FilterToWishDocumentsInThePartition()
     {
         var listId = Guid.NewGuid().ToString("D");
