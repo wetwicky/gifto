@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
@@ -318,6 +319,29 @@ class _WishList extends ConsumerWidget {
   final bool offline;
   final Future<void> Function(WishItem wish) onDelete;
 
+  Future<void> _openLink(
+    BuildContext context,
+    WidgetRef ref,
+    String link,
+  ) async {
+    final uri = Uri.tryParse(link);
+    var opened = false;
+    if (uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty) {
+      try {
+        opened = await ref.read(openLinkProvider)(uri);
+      } on Object {
+        opened = false;
+      }
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).linkOpenFailed)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -374,10 +398,17 @@ class _WishList extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         for (final link in wish.links)
-                          Text(
-                            link,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            onPressed: () => _openLink(context, ref, link),
+                            child: Text(
+                              link,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                       ],
                     ),

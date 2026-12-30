@@ -8,6 +8,7 @@ import 'support/locale_test_helper.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
@@ -64,6 +65,7 @@ void main() {
   late _FakeLists lists;
   late _FakeWishes wishes;
   late _Status status;
+  late OpenLink openLink;
 
   setUp(() {
     auth = _FakeAuth(signedIn: true);
@@ -71,6 +73,7 @@ void main() {
     lists = _FakeLists([_noel]);
     wishes = _FakeWishes();
     status = _Status(OfflineStatus.online);
+    openLink = (_) async => true;
   });
 
   Future<void> pumpApp(WidgetTester tester, {bool french = true}) async {
@@ -98,6 +101,7 @@ void main() {
           meClientProvider.overrideWithValue(me),
           listsClientProvider.overrideWithValue(lists),
           wishesClientProvider.overrideWithValue(wishes),
+          openLinkProvider.overrideWithValue(openLink),
         ],
         child: const GiftoApp(),
       ),
@@ -131,6 +135,86 @@ void main() {
   }
 
   group('list detail and wish CRUD', () {
+    testWidgets(
+      'opens the selected product link without changing the address',
+      (tester) async {
+        final opened = <Uri>[];
+        openLink = (uri) async {
+          opened.add(uri);
+          return true;
+        };
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(
+            _detail(_noel, [
+              _wish(
+                'w1',
+                'Book',
+                links: [
+                  'https://example.com/a',
+                  'https://shop.example.org/b?country=ca',
+                ],
+              ),
+            ]),
+          ),
+        ];
+        await pumpApp(tester);
+        await openNoel(tester);
+        await tester.tap(find.text('https://shop.example.org/b?country=ca'));
+        await tester.pumpAndSettle();
+        expect(
+          opened.single.toString(),
+          'https://shop.example.org/b?country=ca',
+        );
+      },
+    );
+
+    testWidgets('reports a product link that cannot be opened', (tester) async {
+      openLink = (_) async => false;
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(
+          _detail(_noel, [
+            _wish('w1', 'Book', links: ['https://shop.example.org/b']),
+          ]),
+        ),
+      ];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      await tester.tap(find.text('https://shop.example.org/b'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not open the link.'), findsOneWidget);
+    });
+
+    testWidgets('rejects unsafe saved links and handles launcher errors', (
+      tester,
+    ) async {
+      final opened = <Uri>[];
+      openLink = (uri) async {
+        opened.add(uri);
+        throw StateError('unavailable');
+      };
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(
+          _detail(_noel, [
+            _wish(
+              'w1',
+              'Book',
+              links: ['javascript:alert(1)', 'https://shop.example.org/b'],
+            ),
+          ]),
+        ),
+      ];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      await tester.tap(find.text('javascript:alert(1)'));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+      expect(find.text('Could not open the link.'), findsOneWidget);
+      await tester.tap(find.text('https://shop.example.org/b'));
+      await tester.pumpAndSettle();
+      expect(opened.single.toString(), 'https://shop.example.org/b');
+      expect(find.text('Could not open the link.'), findsOneWidget);
+    });
+
     testWidgets('product link controls and validation follow English locale', (
       tester,
     ) async {
