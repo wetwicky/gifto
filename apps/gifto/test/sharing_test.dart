@@ -562,6 +562,93 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final signedOut in [false, true]) {
+    testWidgets(
+      'session refresh loading clears A before ${signedOut ? "sign-out" : "B"} and discards late A response',
+      (tester) async {
+        final wishes = _Wishes();
+        final auth = _Auth();
+        await _pump(
+          tester,
+          const SharedListsScreen(listId: 'list'),
+          _Sharing(),
+          auth,
+          wishes: wishes,
+        );
+        expect(find.text('Livre'), findsOneWidget);
+        final old = Completer<ListDetailLoadOutcome>();
+        wishes.pending = old;
+        await tester.tap(find.byIcon(Icons.refresh));
+        await tester.pump();
+        final nextUser = Completer<SignedInUser?>();
+        auth.nextInitial = nextUser;
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SharedListsScreen)),
+        );
+        container.invalidate(signedInUserProvider);
+        await tester.pump();
+        expect(container.read(signedInUserProvider).isLoading, isTrue);
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Noël'), findsNothing);
+        await tester.tap(find.byIcon(Icons.refresh));
+        await tester.pump();
+        expect(wishes.reads, 2);
+        expect(auth.tokens.length, 2);
+        // Offline cannot restore A's snapshot while identity is indeterminate.
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          true,
+        );
+        await tester.pumpAndSettle();
+        expect(wishes.reads, 2);
+        wishes.pending = null;
+        wishes.outcome = const ListDetailNotFound();
+        nextUser.complete(
+          signedOut ? null : const SignedInUser(email: 'new@example.com'),
+        );
+        await tester.pumpAndSettle();
+        expect(wishes.reads, signedOut ? 2 : 3);
+        old.complete(ListDetailLoaded(_detail));
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+        expect(find.text('Édition française, grand format.'), findsNothing);
+        expect(find.text('Noël'), findsNothing);
+        (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+          false,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Livre'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets(
+    'initial indeterminate session does not load shared data until stable',
+    (tester) async {
+      final wishes = _Wishes();
+      final auth = _Auth()..nextInitial = Completer<SignedInUser?>();
+      await _pump(
+        tester,
+        const SharedListsScreen(listId: 'list'),
+        _Sharing(),
+        auth,
+        wishes: wishes,
+      );
+      expect(wishes.reads, 0);
+      expect(auth.tokens, isEmpty);
+      auth.nextInitial!.complete(
+        const SignedInUser(email: 'viewer@example.com'),
+      );
+      await tester.pumpAndSettle();
+      expect(wishes.reads, 1);
+      expect(find.text('Livre'), findsOneWidget);
+    },
+  );
 }
 
 Future<void> _pump(
@@ -636,9 +723,12 @@ class _Offline extends OfflineStatusController {
 class _Auth implements AuthGateway {
   final tokens = <String>[];
   final _changes = StreamController<SignedInUser?>.broadcast();
+  Completer<SignedInUser?>? nextInitial;
   @override
   Stream<SignedInUser?> signedInUser() async* {
-    yield const SignedInUser(email: 'viewer@example.com');
+    yield nextInitial == null
+        ? const SignedInUser(email: 'viewer@example.com')
+        : await nextInitial!.future;
     yield* _changes.stream;
   }
 

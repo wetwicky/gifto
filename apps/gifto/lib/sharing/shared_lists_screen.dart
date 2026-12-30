@@ -27,24 +27,30 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
   WishlistDetail? _lastLoadedDetail;
   bool _busy = false;
   int _generation = 0;
+  SignedInUser? _knownUser;
   late final AppLifecycleListener _lifecycle;
   late final ProviderSubscription<AsyncValue<SignedInUser?>> _session;
 
   @override
   void initState() {
     super.initState();
-    _session = ref.listenManual(signedInUserProvider, (previous, next) {
-      if (previous is AsyncData<SignedInUser?> &&
-          next is AsyncData<SignedInUser?> &&
-          !identical(previous.value, next.value)) {
+    _session = ref.listenManual(signedInUserProvider, (_, next) {
+      // Refresh can retain old data while isLoading is true. Neither that data
+      // nor a previous AsyncData is authority for the current session.
+      if (next.isLoading ||
+          next is! AsyncData<SignedInUser?> ||
+          next.value == null) {
+        _knownUser = null;
         _clear();
-        if (next.value != null) unawaited(_load());
-      } else if (next is AsyncError<SignedInUser?>) {
-        _clear();
+        return;
       }
-    });
+      if (!identical(_knownUser, next.value)) {
+        _clear();
+        _knownUser = next.value;
+        unawaited(_load());
+      }
+    }, fireImmediately: true);
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(_load()));
-    unawaited(_load());
   }
 
   @override
@@ -67,7 +73,12 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
   }
 
   Future<void> _load() async {
-    if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+    final session = ref.read(signedInUserProvider);
+    if (_knownUser == null ||
+        session.isLoading ||
+        session is! AsyncData<SignedInUser?> ||
+        !identical(_knownUser, session.value) ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
     final generation = ++_generation;
@@ -78,6 +89,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     WishlistDetail? detail;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || generation != _generation) return;
       if (widget.listId == null) {
         reply = await ref.read(sharingClientProvider).sharedLists(token);
       } else {
