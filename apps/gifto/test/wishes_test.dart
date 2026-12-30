@@ -163,7 +163,7 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
-        expect(wishes.lastAmount, const WishPrice(4000, 'CAD'));
+        expect(wishes.lastAmount, const WishPrice(400000, 'CAD'));
         expect(find.text('40 CAD'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 5));
@@ -172,17 +172,17 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('wishAmountField')),
-          '30,25',
+          '1,234',
         );
         await tester.enterText(
           find.byKey(const Key('wishCurrencyField')),
-          'EUR',
+          'KWD',
         );
         await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
-        expect(wishes.lastAmount, const WishPrice(3025, 'EUR'));
-        expect(find.text('30,25 EUR'), findsOneWidget);
+        expect(wishes.lastAmount, const WishPrice(12340, 'KWD'));
+        expect(find.text('1,234 KWD'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
@@ -193,14 +193,14 @@ void main() {
               .widget<TextField>(find.byKey(const Key('wishCurrencyField')))
               .controller!
               .text,
-          'EUR',
+          'KWD',
         );
         await tester.enterText(find.byKey(const Key('wishAmountField')), '');
         await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
         expect(wishes.lastAmount, isNull);
-        expect(find.text('30,25 EUR'), findsNothing);
+        expect(find.text('1,234 KWD'), findsNothing);
       },
     );
 
@@ -218,11 +218,17 @@ void main() {
       await tester.tap(find.byKey(const Key('addWishEmpty')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('wishNameField')), 'Book');
-      await tester.enterText(find.byKey(const Key('wishAmountField')), '1.999');
+      await tester.enterText(
+        find.byKey(const Key('wishAmountField')),
+        '1.99999',
+      );
       await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.tap(find.byKey(const Key('wishSubmitButton')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('at most two decimal places'), findsOneWidget);
+      expect(
+        find.textContaining('at most four decimal places'),
+        findsOneWidget,
+      );
       expect(
         find.text('Enter a supported three-letter currency code.'),
         findsOneWidget,
@@ -719,7 +725,7 @@ void main() {
           'w-1',
           'Livre de cuisine',
           notes: 'édition 2026',
-          amount: const WishPrice(4000, 'CAD'),
+          amount: const WishPrice(400000, 'CAD'),
         );
         wishes.details['l-noel'] = [
           ListDetailLoaded(_detail(_noel, [w1])),

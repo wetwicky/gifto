@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gifto.Domain;
@@ -337,7 +338,7 @@ internal static class WishEndpoints
         return stored;
     }
 
-    private sealed record AmountInput(int MinorUnits, string? Currency);
+    private sealed record AmountInput(long TenThousandths, string? Currency);
     private sealed record ParsedWish(string? Name = null, string? Notes = null, IReadOnlyList<string>? Links = null,
         bool HasAmount = false, AmountInput? Amount = null, IResult? Refusal = null);
 
@@ -351,7 +352,7 @@ internal static class WishEndpoints
 
         var currency = input.Currency ?? existing?.Currency
             ?? (await users.FindAsync(userId, cancellationToken))?.User.DefaultCurrency;
-        return CurrencyCodes.IsSupported(currency) ? new WishAmount(input.MinorUnits, currency!) : null;
+        return CurrencyCodes.IsSupported(currency) ? new WishAmount(input.TenThousandths, currency!) : null;
     }
 
     private static async Task<ParsedWish> ReadAndValidateBodyAsync(
@@ -425,10 +426,10 @@ internal static class WishEndpoints
             if (hasAmount && amountProp.ValueKind != JsonValueKind.Null)
             {
                 if (amountProp.ValueKind != JsonValueKind.Object
-                    || !amountProp.TryGetProperty("minorUnits", out var units)
+                    || !amountProp.TryGetProperty("tenThousandths", out var units)
                     || units.ValueKind != JsonValueKind.Number
-                    || !units.TryGetInt32(out var minorUnits)
-                    || minorUnits < 0 || minorUnits > WishAmount.MaxMinorUnits)
+                    || !units.TryGetInt64(out var tenThousandths)
+                    || tenThousandths < 0 || tenThousandths > WishAmount.MaxTenThousandths)
                 {
                     return new(Refusal: ValidationError("amount", "invalid", "The wish amount is not valid."));
                 }
@@ -444,7 +445,7 @@ internal static class WishEndpoints
                     }
                 }
 
-                amount = new AmountInput(minorUnits, currency);
+                amount = new AmountInput(tenThousandths, currency);
             }
 
             return new(nameResult.Value!, notesResult.Value, links, hasAmount, amount);
@@ -484,7 +485,9 @@ internal static class WishEndpoints
             extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
-internal sealed record WishAmountRequest([property: JsonNumberHandling(JsonNumberHandling.Strict)] int MinorUnits, string? Currency = null);
+internal sealed record WishAmountRequest(
+    [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TenThousandths,
+    string? Currency = null);
 internal sealed record WishRequest(string Name, string? Notes = null, IReadOnlyList<string>? Links = null, WishAmountRequest? Amount = null);
 
 internal sealed record Wish(

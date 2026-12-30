@@ -70,7 +70,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     _amountController.text = amount == null
         ? ''
         : formatWishAmount(
-            amount.minorUnits,
+            amount.tenThousandths,
             french: Localizations.localeOf(context).languageCode == 'fr',
           );
     if (amount != null) {
@@ -147,9 +147,11 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     final nameCheck = checkWishName(_nameController.text);
     final notesCheck = checkWishNotes(_notesController.text);
     final amountText = _amountController.text.trim();
-    final minorUnits = amountText.isEmpty ? null : parseWishAmount(amountText);
+    final tenThousandths = amountText.isEmpty
+        ? null
+        : parseWishAmount(amountText);
     final currency = _currencyController.text.trim().toUpperCase();
-    final invalidAmount = amountText.isNotEmpty && minorUnits == null;
+    final invalidAmount = amountText.isNotEmpty && tenThousandths == null;
     final invalidCurrency =
         amountText.isNotEmpty && !RegExp(r'^[A-Z]{3}$').hasMatch(currency);
     final links = _linkControllers
@@ -212,9 +214,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               name: nameCheck.value,
               notes: notesCheck.value,
               links: links,
-              amount: minorUnits == null
+              amount: tenThousandths == null
                   ? null
-                  : WishPrice(minorUnits, currency),
+                  : WishPrice(tenThousandths, currency),
             )
           : await client.update(
               token,
@@ -224,9 +226,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               name: nameCheck.value,
               notes: notesCheck.value,
               links: links,
-              amount: minorUnits == null
+              amount: tenThousandths == null
                   ? null
-                  : WishPrice(minorUnits, currency),
+                  : WishPrice(tenThousandths, currency),
             );
     } on Object {
       outcome = const WishWriteFailed();

@@ -45,7 +45,7 @@ public static class ListDetailETag
             if (wish.Amount is not null)
             {
                 builder.Append("\namount:")
-                    .Append(wish.Amount.MinorUnits.ToString(CultureInfo.InvariantCulture))
+                    .Append(wish.Amount.TenThousandths.ToString(CultureInfo.InvariantCulture))
                     .Append(':').Append(wish.Amount.Currency);
             }
         }

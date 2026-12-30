@@ -1,8 +1,8 @@
 {
   "@@locale": "fr",
   "wishAmountLabel": "Montant (facultatif)",
-  "wishAmountHint": "Maximum 9 999 999,99; laisser vide pour retirer",
-  "wishAmountInvalid": "Entre un montant positif ou nul avec au plus deux décimales, jusqu'à 9 999 999,99.",
+  "wishAmountHint": "Maximum 99 999 999,9999; laisser vide pour retirer",
+  "wishAmountInvalid": "Entre un montant positif ou nul avec au plus quatre décimales, jusqu'à 99 999 999,9999.",
   "wishCurrencyLabel": "Devise du montant",
   "wishCurrencyInvalid": "Entre un code de devise valide à trois lettres.",
   "currencyTitle": "Devise par défaut",

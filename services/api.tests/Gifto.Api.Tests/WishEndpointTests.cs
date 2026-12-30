@@ -160,11 +160,19 @@ public sealed class WishEndpointTests : IDisposable
     public void WishDocument_AmountRoundTripsUsingCosmosSerializerOptions()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var original = Wish("list", "Livre", null, At(1)) with { Amount = new WishAmount(4001, "CAD") };
+        var original = Wish("list", "Livre", null, At(1)) with { Amount = new WishAmount(12340, "KWD") };
         var json = JsonSerializer.Serialize(original, options);
         var restored = JsonSerializer.Deserialize<WishDocument>(json, options);
         Assert.Equal(original.Amount, restored?.Amount);
-        Assert.Contains("\"minorUnits\":4001", json);
+        Assert.Contains("\"tenThousandths\":12340", json);
+        Assert.DoesNotContain("minorUnits", json);
+    }
+
+    [Fact]
+    public void WishDocument_UnpublishedHundredthsDoNotSilentlyDeserializeAsZero()
+    {
+        const string preview = """{"id":"id","listId":"list","type":"wish","name":"Livre","notes":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","amount":{"minorUnits":4000,"currency":"CAD"}}""";
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<WishDocument>(preview, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
     }
 
     [Fact]
@@ -178,12 +186,12 @@ public sealed class WishEndpointTests : IDisposable
         var before = await client.GetAsync($"/v1/lists/{list.Id}");
         var initialTag = WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt);
 
-        using var add = PatchRequest(list.Id, wish.Id, initialTag, new { name = "Livre", amount = new { minorUnits = 4000 } });
+        using var add = PatchRequest(list.Id, wish.Id, initialTag, new { name = "Livre", amount = new { tenThousandths = 400000 } });
         var added = await client.SendAsync(add);
         Assert.Equal(HttpStatusCode.OK, added.StatusCode);
         using var addedBody = JsonDocument.Parse(await added.Content.ReadAsStringAsync());
         var addedAmount = addedBody.RootElement.GetProperty("amount");
-        Assert.Equal(4000, addedAmount.GetProperty("minorUnits").GetInt32());
+        Assert.Equal(400000, addedAmount.GetProperty("tenThousandths").GetInt64());
         Assert.Equal("CAD", addedAmount.GetProperty("currency").GetString());
         var addedTag = addedBody.RootElement.GetProperty("etag").GetString()!;
         Assert.NotEqual(initialTag, addedTag);
@@ -198,11 +206,11 @@ public sealed class WishEndpointTests : IDisposable
         Assert.Equal("CAD", unchangedBody.RootElement.GetProperty("wishes")[0].GetProperty("amount").GetProperty("currency").GetString());
         Assert.Equal(after.Headers.ETag, unchanged.Headers.ETag);
 
-        using var change = PatchRequest(list.Id, wish.Id, addedTag, new { name = "Livre", amount = new { minorUnits = 3000, currency = "EUR" } });
+        using var change = PatchRequest(list.Id, wish.Id, addedTag, new { name = "Livre", amount = new { tenThousandths = 12340, currency = "KWD" } });
         var changed = await client.SendAsync(change);
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
         using var changedBody = JsonDocument.Parse(await changed.Content.ReadAsStringAsync());
-        Assert.Equal("EUR", changedBody.RootElement.GetProperty("amount").GetProperty("currency").GetString());
+        Assert.Equal("KWD", changedBody.RootElement.GetProperty("amount").GetProperty("currency").GetString());
         var changedTag = changedBody.RootElement.GetProperty("etag").GetString()!;
         using var stale = PatchRequest(list.Id, wish.Id, addedTag, new { name = "Livre", amount = (object?)null });
         Assert.Equal(HttpStatusCode.PreconditionFailed, (await client.SendAsync(stale)).StatusCode);
@@ -210,8 +218,8 @@ public sealed class WishEndpointTests : IDisposable
         using var legacy = PatchRequest(list.Id, wish.Id, changedTag, new { name = "Livre ancien client" });
         var preserved = await client.SendAsync(legacy);
         using var preservedBody = JsonDocument.Parse(await preserved.Content.ReadAsStringAsync());
-        Assert.Equal(3000, preservedBody.RootElement.GetProperty("amount").GetProperty("minorUnits").GetInt32());
-        Assert.Equal("EUR", preservedBody.RootElement.GetProperty("amount").GetProperty("currency").GetString());
+        Assert.Equal(12340, preservedBody.RootElement.GetProperty("amount").GetProperty("tenThousandths").GetInt64());
+        Assert.Equal("KWD", preservedBody.RootElement.GetProperty("amount").GetProperty("currency").GetString());
         using var clear = PatchRequest(list.Id, wish.Id, preservedBody.RootElement.GetProperty("etag").GetString()!, new { name = "Livre", amount = (object?)null });
         var cleared = await client.SendAsync(clear);
         Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
@@ -221,11 +229,12 @@ public sealed class WishEndpointTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"minorUnits":-1,"currency":"CAD"}""")]
-    [InlineData("""{"minorUnits":1000000000,"currency":"CAD"}""")]
-    [InlineData("""{"minorUnits":1.5,"currency":"CAD"}""")]
-    [InlineData("""{"minorUnits":1,"currency":"ZZZ"}""")]
-    [InlineData("""{"minorUnits":"001","currency":"CAD"}""")]
+    [InlineData("""{"tenThousandths":-1,"currency":"CAD"}""")]
+    [InlineData("""{"tenThousandths":1000000000000,"currency":"CAD"}""")]
+    [InlineData("""{"tenThousandths":1.5,"currency":"CAD"}""")]
+    [InlineData("""{"tenThousandths":1,"currency":"ZZZ"}""")]
+    [InlineData("""{"tenThousandths":"001","currency":"CAD"}""")]
+    [InlineData("""{"minorUnits":100,"currency":"CAD"}""")]
     [InlineData("""{"currency":"CAD"}""")]
     public async Task Amount_InvalidInputIsRejected(string amount)
     {
@@ -242,17 +251,17 @@ public sealed class WishEndpointTests : IDisposable
         var (client, owner) = OnboardedClient();
         var list = _lists.Seed(List(owner, "Noel", At(1)));
         var missingCurrency = await client.PostAsync($"/v1/lists/{list.Id}/wishes",
-            JsonBody(new { name = "Livre", amount = new { minorUnits = 100 } }));
+            JsonBody(new { name = "Livre", amount = new { tenThousandths = 100 } }));
         Assert.Equal(HttpStatusCode.BadRequest, missingCurrency.StatusCode);
         Assert.Equal("currency_required", await ProblemField(missingCurrency, "reason"));
-        foreach (var units in new[] { 0, WishAmount.MaxMinorUnits })
+        foreach (var units in new[] { 0L, WishAmount.MaxTenThousandths })
         {
             var response = await client.PostAsync($"/v1/lists/{list.Id}/wishes",
-                JsonBody(new { name = "Livre", amount = new { minorUnits = units, currency = "EUR" } }));
+                JsonBody(new { name = "Livre", amount = new { tenThousandths = units, currency = "JPY" } }));
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            Assert.Equal(units, body.RootElement.GetProperty("amount").GetProperty("minorUnits").GetInt32());
-            Assert.Equal("EUR", body.RootElement.GetProperty("amount").GetProperty("currency").GetString());
+            Assert.Equal(units, body.RootElement.GetProperty("amount").GetProperty("tenThousandths").GetInt64());
+            Assert.Equal("JPY", body.RootElement.GetProperty("amount").GetProperty("currency").GetString());
         }
     }
 

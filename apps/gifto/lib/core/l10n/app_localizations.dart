@@ -107,13 +107,13 @@ abstract class AppLocalizations {
   /// Wish amount entry hint
   ///
   /// In en, this message translates to:
-  /// **'Up to 9,999,999.99; leave blank to remove'**
+  /// **'Up to 99,999,999.9999; leave blank to remove'**
   String get wishAmountHint;
 
   /// Invalid wish amount
   ///
   /// In en, this message translates to:
-  /// **'Enter a non-negative amount with at most two decimal places, up to 9,999,999.99.'**
+  /// **'Enter a non-negative amount with at most four decimal places, up to 99,999,999.9999.'**
   String get wishAmountInvalid;
 
   /// Currency of a wish amount

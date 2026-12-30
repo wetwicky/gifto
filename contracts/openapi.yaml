@@ -599,11 +599,12 @@ components:
     WishAmountRequest:
       type: object
       required:
-        - minorUnits
+        - tenThousandths
       properties:
-        minorUnits:
+        tenThousandths:
           type: integer
-          format: int32
+          description: "Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999."
+          format: int64
         currency:
           type:
             - "null"
@@ -611,12 +612,13 @@ components:
     WishAmount:
       type: object
       required:
-        - minorUnits
+        - tenThousandths
         - currency
       properties:
-        minorUnits:
+        tenThousandths:
           type: integer
-          format: int32
+          description: "Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999."
+          format: int64
         currency:
           type: string
     ListDetail:

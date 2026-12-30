@@ -277,7 +277,7 @@ class ApiWishesClient implements WishesClient {
               amount: amount == null
                   ? null
                   : WishAmountRequest(
-                      minorUnits: amount.minorUnits,
+                      tenThousandths: amount.tenThousandths,
                       currency: amount.currency,
                     ),
             ),
@@ -321,7 +321,7 @@ class ApiWishesClient implements WishesClient {
               amount: amount == null
                   ? null
                   : WishAmountRequest(
-                      minorUnits: amount.minorUnits,
+                      tenThousandths: amount.tenThousandths,
                       currency: amount.currency,
                     ),
             ),
@@ -443,9 +443,9 @@ WishItem? _wish(Object? json) {
           (links is! List || links.any((value) => value is! String))) ||
       (amount != null &&
           (amount is! Map ||
-              amount['minorUnits'] is! int ||
-              (amount['minorUnits'] as int) < 0 ||
-              (amount['minorUnits'] as int) > 999999999 ||
+              amount['tenThousandths'] is! int ||
+              (amount['tenThousandths'] as int) < 0 ||
+              (amount['tenThousandths'] as int) > 999999999999 ||
               amount['currency'] is! String)) ||
       createdAt == null ||
       updatedAt == null ||
@@ -459,7 +459,10 @@ WishItem? _wish(Object? json) {
     links: links == null ? const [] : List<String>.unmodifiable(links as List),
     amount: amount == null
         ? null
-        : WishPrice(amount['minorUnits'] as int, amount['currency'] as String),
+        : WishPrice(
+            amount['tenThousandths'] as int,
+            amount['currency'] as String,
+          ),
     createdAt: createdAt,
     updatedAt: updatedAt,
     etag: etag,

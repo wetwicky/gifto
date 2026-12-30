@@ -111,10 +111,10 @@ public sealed class CosmosWishStoreTests : IDisposable
     {
         var listId = Guid.NewGuid().ToString("D");
         var created = await _wishes.CreateAsync(
-            NewWish(listId, "Livre", null) with { Amount = new WishAmount(4001, "CAD") },
+            NewWish(listId, "Livre", null) with { Amount = new WishAmount(12340, "KWD") },
             CancellationToken.None);
         var loaded = await _wishes.FindAsync(listId, created.Wish.Id, CancellationToken.None);
-        Assert.Equal(new WishAmount(4001, "CAD"), loaded?.Wish.Amount);
+        Assert.Equal(new WishAmount(12340, "KWD"), loaded?.Wish.Amount);
         var replaced = await _wishes.TryReplaceAsync(
             loaded!.Wish with { Amount = null }, loaded.ETag, CancellationToken.None);
         Assert.NotNull(replaced.Wish);

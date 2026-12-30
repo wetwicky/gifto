@@ -14,11 +14,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get wishAmountHint =>
-      'Maximum 9 999 999,99; laisser vide pour retirer';
+      'Maximum 99 999 999,9999; laisser vide pour retirer';
 
   @override
   String get wishAmountInvalid =>
-      'Entre un montant positif ou nul avec au plus deux décimales, jusqu\'à 9 999 999,99.';
+      'Entre un montant positif ou nul avec au plus quatre décimales, jusqu\'à 99 999 999,9999.';
 
   @override
   String get wishCurrencyLabel => 'Devise du montant';

@@ -13,31 +13,32 @@ part of openapi.api;
 class WishAmountRequest {
   /// Returns a new [WishAmountRequest] instance.
   WishAmountRequest({
-    required this.minorUnits,
+    required this.tenThousandths,
     this.currency,
   });
 
-  int minorUnits;
+  /// Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+  int tenThousandths;
 
   String? currency;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is WishAmountRequest &&
-    other.minorUnits == minorUnits &&
+    other.tenThousandths == tenThousandths &&
     other.currency == currency;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (minorUnits.hashCode) +
+    (tenThousandths.hashCode) +
     (currency == null ? 0 : currency!.hashCode);
 
   @override
-  String toString() => 'WishAmountRequest[minorUnits=$minorUnits, currency=$currency]';
+  String toString() => 'WishAmountRequest[tenThousandths=$tenThousandths, currency=$currency]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'minorUnits'] = this.minorUnits;
+      json[r'tenThousandths'] = this.tenThousandths;
     if (this.currency != null) {
       json[r'currency'] = this.currency;
     } else {
@@ -57,13 +58,13 @@ class WishAmountRequest {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'minorUnits'), 'Required key "WishAmountRequest[minorUnits]" is missing from JSON.');
-        assert(json[r'minorUnits'] != null, 'Required key "WishAmountRequest[minorUnits]" has a null value in JSON.');
+        assert(json.containsKey(r'tenThousandths'), 'Required key "WishAmountRequest[tenThousandths]" is missing from JSON.');
+        assert(json[r'tenThousandths'] != null, 'Required key "WishAmountRequest[tenThousandths]" has a null value in JSON.');
         return true;
       }());
 
       return WishAmountRequest(
-        minorUnits: mapValueOfType<int>(json, r'minorUnits')!,
+        tenThousandths: mapValueOfType<int>(json, r'tenThousandths')!,
         currency: mapValueOfType<String>(json, r'currency'),
       );
     }
@@ -112,7 +113,7 @@ class WishAmountRequest {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'minorUnits',
+    'tenThousandths',
   };
 }
 

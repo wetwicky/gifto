@@ -13,11 +13,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wishAmountLabel => 'Amount (optional)';
 
   @override
-  String get wishAmountHint => 'Up to 9,999,999.99; leave blank to remove';
+  String get wishAmountHint => 'Up to 99,999,999.9999; leave blank to remove';
 
   @override
   String get wishAmountInvalid =>
-      'Enter a non-negative amount with at most two decimal places, up to 9,999,999.99.';
+      'Enter a non-negative amount with at most four decimal places, up to 99,999,999.9999.';
 
   @override
   String get wishCurrencyLabel => 'Amount currency';

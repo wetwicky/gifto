@@ -11,7 +11,7 @@ void main() {
   const wishId = '8c1d5e2a-4b7f-4e0c-a3d9-6f2b1c8e7a45';
 
   test(
-    'generated requests send exact minor units and explicit null to clear',
+    'generated requests send exact ten-thousandths and explicit null to clear',
     () async {
       final bodies = <Map<String, dynamic>>[];
       final client = ApiWishesClient(
@@ -39,13 +39,29 @@ void main() {
         'tok',
         listId,
         name: 'Book',
-        amount: const WishPrice(4001, 'CAD'),
+        amount: const WishPrice(12340, 'KWD'),
       );
       expect(
         (created as WishWritten).wish.amount,
-        const WishPrice(4001, 'CAD'),
+        const WishPrice(12340, 'KWD'),
       );
-      expect(bodies[0]['amount'], {'minorUnits': 4001, 'currency': 'CAD'});
+      expect(bodies[0]['amount'], {'tenThousandths': 12340, 'currency': 'KWD'});
+      final maximum = await client.update(
+        'tok',
+        listId,
+        wishId,
+        ifMatch: '"w1-1"',
+        name: 'Book',
+        amount: const WishPrice(999999999999, 'JPY'),
+      );
+      expect(
+        (maximum as WishWritten).wish.amount,
+        const WishPrice(999999999999, 'JPY'),
+      );
+      expect(bodies[1]['amount'], {
+        'tenThousandths': 999999999999,
+        'currency': 'JPY',
+      });
       final cleared = await client.update(
         'tok',
         listId,
@@ -54,19 +70,23 @@ void main() {
         name: 'Book',
       );
       expect((cleared as WishWritten).wish.amount, isNull);
-      expect(bodies[1].containsKey('amount'), isTrue);
-      expect(bodies[1]['amount'], isNull);
+      expect(bodies[2].containsKey('amount'), isTrue);
+      expect(bodies[2]['amount'], isNull);
     },
   );
 
   test('amount parsing uses bounded integer arithmetic', () {
     expect(parseWishAmount('0'), 0);
-    expect(parseWishAmount('40,1'), 4010);
-    expect(parseWishAmount('9999999.99'), 999999999);
-    expect(parseWishAmount('10000000'), isNull);
+    expect(parseWishAmount('40,1'), 401000);
+    expect(parseWishAmount('1.234'), 12340);
+    expect(parseWishAmount('1.2345'), 12345);
+    expect(parseWishAmount('99999999.9999'), 999999999999);
+    expect(parseWishAmount('100000000'), isNull);
     expect(parseWishAmount('-1'), isNull);
-    expect(parseWishAmount('0.001'), isNull);
-    expect(formatWishAmount(4001, french: true), '40,01');
+    expect(parseWishAmount('0.00001'), isNull);
+    expect(formatWishAmount(12340, french: true), '1,234');
+    expect(formatWishAmount(12345, french: false), '1.2345');
+    expect(formatWishAmount(10000, french: false), '1');
   });
 
   test(

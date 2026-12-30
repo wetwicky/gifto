@@ -22,7 +22,7 @@ public static class WishETag
 
         if (amount is not null)
         {
-            value += "\namount:" + amount.MinorUnits.ToString(CultureInfo.InvariantCulture) + ":" + amount.Currency;
+            value += "\namount:" + amount.TenThousandths.ToString(CultureInfo.InvariantCulture) + ":" + amount.Currency;
         }
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));

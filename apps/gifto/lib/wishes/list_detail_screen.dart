@@ -397,7 +397,7 @@ class _WishList extends ConsumerWidget {
                       children: [
                         if (wish.amount case final amount?)
                           Text(
-                            '${formatWishAmount(amount.minorUnits, french: Localizations.localeOf(context).languageCode == 'fr')} ${amount.currency}',
+                            '${formatWishAmount(amount.tenThousandths, french: Localizations.localeOf(context).languageCode == 'fr')} ${amount.currency}',
                           ),
                         if (wish.notes != null)
                           Text(

@@ -1,12 +1,16 @@
 using System.Globalization;
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace Gifto.Domain;
 
-/// <summary>Amount in hundredths of the named currency. No conversion is performed.</summary>
-public sealed record WishAmount([property: JsonNumberHandling(JsonNumberHandling.Strict)] int MinorUnits, string Currency)
+/// <summary>Amount in ten-thousandths of the named currency. No conversion is performed.</summary>
+public sealed record WishAmount(
+    [property: JsonRequired, JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TenThousandths,
+    string Currency)
 {
-    public const int MaxMinorUnits = 999999999;
+    public const long MaxTenThousandths = 999999999999;
+    public const string ScaleDescription = "Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.";
 }
 
 public static class CurrencyCodes
