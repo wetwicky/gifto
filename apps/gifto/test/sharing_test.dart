@@ -7,6 +7,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/sharing/shared_lists_screen.dart';
 import 'package:gifto/sharing/sharing_client.dart';
 import 'package:gifto/sharing/sharing_screen.dart';
@@ -18,6 +19,136 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('reservation client sends authenticated generated request', () async {
+    final requests = <http.Request>[];
+    var status = 201;
+    final client = ApiReservationClient(
+      'https://api.example.test',
+      MockClient((request) async {
+        requests.add(request);
+        return http.Response('', status);
+      }),
+    );
+    expect(
+      await client.reserve('token', 'list', 'wish'),
+      ReservationResult.created,
+    );
+    expect(requests.single.url.path, '/v1/lists/list/wishes/wish/reservation');
+    expect(requests.single.headers['authorization'], 'Bearer token');
+    status = 409;
+    expect(
+      await client.reserve('token', 'list', 'wish'),
+      ReservationResult.conflict,
+    );
+    status = 500;
+    expect(
+      await client.reserve('token', 'list', 'wish'),
+      ReservationResult.failed,
+    );
+  });
+
+  testWidgets('reservation is online only and reports confirmed success', (
+    tester,
+  ) async {
+    final reservations = _Reservations();
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    final button = find.byKey(const Key('reserve:wish'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(reservations.calls, 1);
+    expect(find.text('Reserved by you'), findsOneWidget);
+    expect(
+      find.text('Wish reserved. The list owner cannot see your reservation.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<TextButton>(button).onPressed, isNull);
+  });
+
+  testWidgets('offline shared wishes cannot be reserved', (tester) async {
+    final reservations = _Reservations();
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharedListsScreen)),
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('reserve:wish')))
+          .onPressed,
+      isNull,
+    );
+    expect(reservations.calls, 0);
+  });
+
+  testWidgets('conflicts never claim reservation success', (tester) async {
+    final reservations = _Reservations()..result = ReservationResult.conflict;
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      _Auth(),
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    await tester.tap(find.byKey(const Key('reserve:wish')));
+    await tester.pumpAndSettle();
+    expect(find.text('Reserved by you'), findsNothing);
+    expect(
+      find.textContaining('the wish may already be reserved'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('late reservation response is ignored after account switch', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final reservations = _Reservations()
+      ..pending = Completer<ReservationResult>();
+    await _pump(
+      tester,
+      const SharedListsScreen(listId: 'list'),
+      _Sharing(),
+      auth,
+      wishes: _Wishes(),
+      reservations: reservations,
+    );
+    await tester.tap(find.byKey(const Key('reserve:wish')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('reserve:wish')))
+          .onPressed,
+      isNull,
+    );
+    auth.switchUser();
+    await tester.pumpAndSettle();
+    reservations.pending!.complete(ReservationResult.created);
+    await tester.pumpAndSettle();
+    expect(find.text('Reserved by you'), findsNothing);
+    expect(
+      find.text('Wish reserved. The list owner cannot see your reservation.'),
+      findsNothing,
+    );
+  });
+
   test(
     'client uses generated routes, fresh bearer and conditional share/revoke',
     () async {
@@ -754,6 +885,7 @@ Future<void> _pump(
   String locale = 'en',
   bool offline = false,
   _Wishes? wishes,
+  _Reservations? reservations,
   GoRouter? router,
   List<Uri>? opened,
   bool settle = true,
@@ -766,6 +898,8 @@ Future<void> _pump(
         authGatewayProvider.overrideWithValue(auth),
         sharingClientProvider.overrideWithValue(sharing),
         if (wishes != null) wishesClientProvider.overrideWithValue(wishes),
+        if (reservations != null)
+          reservationClientProvider.overrideWithValue(reservations),
         offlineStatusProvider.overrideWith(
           offline ? _Offline.new : _Online.new,
         ),
@@ -808,6 +942,21 @@ class _Online extends OfflineStatusController {
   OfflineStatus build() => OfflineStatus.online;
   void setOnline(bool online) =>
       state = online ? OfflineStatus.online : OfflineStatus.offline;
+}
+
+class _Reservations implements ReservationClient {
+  int calls = 0;
+  ReservationResult result = ReservationResult.created;
+  Completer<ReservationResult>? pending;
+  @override
+  Future<ReservationResult> reserve(
+    String token,
+    String listId,
+    String wishId,
+  ) async {
+    calls++;
+    return pending?.future ?? result;
+  }
 }
 
 class _Offline extends OfflineStatusController {

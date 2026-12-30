@@ -7,6 +7,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_routes.dart';
+import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/sharing/sharing_client.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +27,8 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
   SharingReply? _lastLoadedReply;
   WishlistDetail? _lastLoadedDetail;
   bool _busy = false;
+  bool _reserving = false;
+  final Set<String> _reservedHere = {};
   int _generation = 0;
   SignedInUser? _knownUser;
   late final AppLifecycleListener _lifecycle;
@@ -69,6 +72,8 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       _lastLoadedReply = null;
       _lastLoadedDetail = null;
       _busy = false;
+      _reserving = false;
+      _reservedHere.clear();
     });
   }
 
@@ -84,6 +89,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     final generation = ++_generation;
     setState(() {
       _busy = true;
+      _reserving = false;
     });
     SharingReply reply;
     WishlistDetail? detail;
@@ -148,6 +154,50 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     }
   }
 
+  Future<void> _reserve(String wishId) async {
+    if (_reserving ||
+        _busy ||
+        widget.listId == null ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final generation = _generation;
+    setState(() => _reserving = true);
+    ReservationResult result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || generation != _generation) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _reserving = false);
+        return;
+      }
+      result = await ref
+          .read(reservationClientProvider)
+          .reserve(token, widget.listId!, wishId);
+    } on Object {
+      result = ReservationResult.failed;
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _reserving = false;
+      if (result == ReservationResult.created) _reservedHere.add(wishId);
+    });
+    if (result == ReservationResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final message = switch (result) {
+      ReservationResult.created => l10n.reserveWishSuccess,
+      ReservationResult.conflict => l10n.reserveWishConflict,
+      ReservationResult.unavailable => l10n.reserveWishUnavailable,
+      _ => l10n.reserveWishFailed,
+    };
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+    if (result == ReservationResult.unavailable && mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -158,6 +208,7 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
         ++_generation;
         setState(() {
           _busy = false;
+          _reserving = false;
           _reply = _lastLoadedReply;
           _detail = _lastLoadedDetail;
         });
@@ -272,6 +323,20 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                         ),
                                       ),
                                       if (wish.notes != null) Text(wish.notes!),
+                                      TextButton(
+                                        key: Key('reserve:${wish.id}'),
+                                        onPressed:
+                                            offline ||
+                                                _reserving ||
+                                                _reservedHere.contains(wish.id)
+                                            ? null
+                                            : () => _reserve(wish.id),
+                                        child: Text(
+                                          _reservedHere.contains(wish.id)
+                                              ? l10n.reservedByYou
+                                              : l10n.reserveWish,
+                                        ),
+                                      ),
                                       for (final link in wish.links)
                                         TextButton(
                                           onPressed: offline

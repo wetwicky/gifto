@@ -75,6 +75,27 @@ class AppLocalizationsFr extends AppLocalizations {
       'Hors ligne : les souhaits partagés déjà chargés sont en lecture seule. Reconnecte-toi pour vérifier l’accès.';
 
   @override
+  String get reserveWish => 'Réserver';
+
+  @override
+  String get reservedByYou => 'Réservé par toi';
+
+  @override
+  String get reserveWishSuccess =>
+      'Souhait réservé. La personne propriétaire ne peut pas voir ta réservation.';
+
+  @override
+  String get reserveWishConflict =>
+      'Réservation impossible : le souhait est peut-être déjà réservé ou la liste a changé. Actualise et réessaie.';
+
+  @override
+  String get reserveWishUnavailable => 'Ce souhait ne t’est plus accessible.';
+
+  @override
+  String get reserveWishFailed =>
+      'Impossible de confirmer la réservation. Vérifie ta connexion avant de réessayer.';
+
+  @override
   String get invitationsTitle => 'Relations';
 
   @override

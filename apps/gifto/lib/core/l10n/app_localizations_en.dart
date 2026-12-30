@@ -72,6 +72,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Offline: already-loaded shared wishes are read-only. Reconnect to check access.';
 
   @override
+  String get reserveWish => 'Reserve';
+
+  @override
+  String get reservedByYou => 'Reserved by you';
+
+  @override
+  String get reserveWishSuccess =>
+      'Wish reserved. The list owner cannot see your reservation.';
+
+  @override
+  String get reserveWishConflict =>
+      'Could not reserve: the wish may already be reserved or the list changed. Refresh and try again.';
+
+  @override
+  String get reserveWishUnavailable =>
+      'This wish is no longer available to you.';
+
+  @override
+  String get reserveWishFailed =>
+      'Could not confirm the reservation. Check your connection before trying again.';
+
+  @override
   String get invitationsTitle => 'Connections';
 
   @override

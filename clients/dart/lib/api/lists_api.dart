@@ -553,6 +553,57 @@ class ListsApi {
     return null;
   }
 
+  /// Reserve a wish on a list shared with me. Initially hidden from the list owner.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  Future<Response> reserveWishWithHttpInfo(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/lists/{listId}/wishes/{wishId}/reservation'
+      .replaceAll('{listId}', listId)
+      .replaceAll('{wishId}', wishId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Reserve a wish on a list shared with me. Initially hidden from the list owner.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] listId (required):
+  ///
+  /// * [String] wishId (required):
+  Future<void> reserveWish(String listId, String wishId, { Future<void>? abortTrigger, }) async {
+    final response = await reserveWishWithHttpInfo(listId, wishId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Grant access to one of my active connections. Send the list etag in If-Match.
   ///
   /// Note: This method returns the HTTP [Response].

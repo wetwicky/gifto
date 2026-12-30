@@ -72,6 +72,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
+*ListsApi* | [**reserveWish**](doc//ListsApi.md#reservewish) | **POST** /v1/lists/{listId}/wishes/{wishId}/reservation | 
 *ListsApi* | [**shareList**](doc//ListsApi.md#sharelist) | **PUT** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**unshareList**](doc//ListsApi.md#unsharelist) | **DELETE** /v1/lists/{listId}/sharing/{connectionId} | 
 *ListsApi* | [**updateWish**](doc//ListsApi.md#updatewish) | **PATCH** /v1/lists/{listId}/wishes/{wishId} | 
