@@ -10,6 +10,7 @@ lib/api/invitations_api.dart
 lib/api/lists_api.dart
 lib/api/onboarding_api.dart
 lib/api/profile_api.dart
+lib/api/reports_api.dart
 lib/api_client.dart
 lib/api_exception.dart
 lib/api_helper.dart
@@ -34,6 +35,7 @@ lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
 lib/model/own_reservation.dart
 lib/model/own_reservation_collection.dart
+lib/model/report_request.dart
 lib/model/reservation_status.dart
 lib/model/reservation_status_collection.dart
 lib/model/shared_list_collection.dart

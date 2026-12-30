@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Action to report a shared list
+  ///
+  /// In en, this message translates to:
+  /// **'Report list'**
+  String get reportList;
+
+  /// Action to report a visible person
+  ///
+  /// In en, this message translates to:
+  /// **'Report person'**
+  String get reportPerson;
+
+  /// Required short explanation for a report
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for report'**
+  String get reportReason;
+
+  /// Submit a report
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSubmit;
+
+  /// Close report dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reportClose;
+
+  /// Confirmation after report persistence
+  ///
+  /// In en, this message translates to:
+  /// **'Report received for review. Thank you.'**
+  String get reportSuccess;
+
+  /// Report submission failed or target is no longer available
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send this report. Please try again.'**
+  String get reportFailed;
+
+  /// Reports require an online connection
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to send a report.'**
+  String get reportOffline;
+
+  /// Report dialog invalidated by an account change
+  ///
+  /// In en, this message translates to:
+  /// **'Your session changed. Close this dialog and try again.'**
+  String get reportSessionChanged;
+
   /// Current display name of the connected owner of a shared list
   ///
   /// In en, this message translates to:

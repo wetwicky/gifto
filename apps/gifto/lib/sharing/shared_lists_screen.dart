@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/links/open_link.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/reports/report_button.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:gifto/sharing/reservation_client.dart';
 import 'package:gifto/sharing/sharing_client.dart';
@@ -397,6 +398,21 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(l10n.sharedListsOffline),
+            ),
+          if (widget.listId != null && detail != null && !_busy)
+            Wrap(
+              children: [
+                ReportButton(
+                  targetKind: 'list',
+                  targetId: widget.listId!,
+                  label: l10n.reportList,
+                ),
+                ReportButton(
+                  targetKind: 'listOwner',
+                  targetId: widget.listId!,
+                  label: l10n.reportPerson,
+                ),
+              ],
             ),
           Expanded(
             child: _busy

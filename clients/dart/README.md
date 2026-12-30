@@ -83,6 +83,7 @@ Class | Method | HTTP request | Description
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
 *ProfileApi* | [**updateDefaultCurrency**](doc//ProfileApi.md#updatedefaultcurrency) | **PUT** /v1/me/currency | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
+*ReportsApi* | [**createReport**](doc//ReportsApi.md#createreport) | **POST** /v1/reports | 
 
 
 ## Documentation For Models
@@ -103,6 +104,7 @@ Class | Method | HTTP request | Description
  - [OnboardingResponse](doc//OnboardingResponse.md)
  - [OwnReservation](doc//OwnReservation.md)
  - [OwnReservationCollection](doc//OwnReservationCollection.md)
+ - [ReportRequest](doc//ReportRequest.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)
  - [SharedListCollection](doc//SharedListCollection.md)

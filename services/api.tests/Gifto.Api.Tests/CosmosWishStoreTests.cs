@@ -48,6 +48,19 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReportIsStoredForReviewInDedicatedContainer()
+    {
+        using var store = new CosmosReportStore(_options);
+        var id = Guid.NewGuid().ToString("D");
+        var report = new ReportDocument(id, "report", NewOwner(), "user", NewOwner(),
+            "Concerning content", "pending", DateTimeOffset.UtcNow);
+        await store.CreateAsync(report, CancellationToken.None);
+        var container = _cosmos.GetContainer(_options.Database, "reports");
+        var saved = await container.ReadItemAsync<ReportDocument>(id, new PartitionKey(id));
+        Assert.Equal(report, saved.Resource);
+    }
+
+    [Fact]
     public async Task ReserverDiscoveryInitializesMissingContainer()
     {
         var name = "gifto-reservations-" + Guid.NewGuid().ToString("N");
