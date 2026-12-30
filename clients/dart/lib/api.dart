@@ -40,6 +40,7 @@ part 'model/list_summary.dart';
 part 'model/me_response.dart';
 part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
+part 'model/update_currency_request.dart';
 part 'model/update_me_request.dart';
 part 'model/wish.dart';
 part 'model/wish_request.dart';

@@ -112,6 +112,47 @@ paths:
           description: Precondition Failed
         "428":
           description: Precondition Required
+  /v1/me/currency:
+    put:
+      operationId: updateDefaultCurrency
+      description: Change the signed-in person's default currency.
+      tags:
+        - profile
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: The ETag returned by the last GET or update of the profile.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCurrencyRequest"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: New version of the profile.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "412":
+          description: Precondition Failed
+        "428":
+          description: Precondition Required
   /v1/lists:
     get:
       operationId: listMyLists
@@ -432,6 +473,7 @@ components:
         - id
         - email
         - displayName
+        - defaultCurrency
       properties:
         id:
           type: string
@@ -443,6 +485,17 @@ components:
           type:
             - "null"
             - string
+        defaultCurrency:
+          type:
+            - "null"
+            - string
+    UpdateCurrencyRequest:
+      type: object
+      required:
+        - currency
+      properties:
+        currency:
+          type: string
     UpdateMeRequest:
       type: object
       required:

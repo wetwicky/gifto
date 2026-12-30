@@ -13,4 +13,5 @@ public sealed record UserDocument(
     string TermsVersion,
     string PrivacyVersion,
     DateTimeOffset CreatedAt,
-    string Status);
+    string Status,
+    string? DefaultCurrency = null);

@@ -16,6 +16,7 @@ class MeResponse {
     required this.id,
     required this.email,
     required this.displayName,
+    required this.defaultCurrency,
   });
 
   String id;
@@ -24,21 +25,25 @@ class MeResponse {
 
   String? displayName;
 
+  String? defaultCurrency;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is MeResponse &&
     other.id == id &&
     other.email == email &&
-    other.displayName == displayName;
+    other.displayName == displayName &&
+    other.defaultCurrency == defaultCurrency;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (id.hashCode) +
     (email == null ? 0 : email!.hashCode) +
-    (displayName == null ? 0 : displayName!.hashCode);
+    (displayName == null ? 0 : displayName!.hashCode) +
+    (defaultCurrency == null ? 0 : defaultCurrency!.hashCode);
 
   @override
-  String toString() => 'MeResponse[id=$id, email=$email, displayName=$displayName]';
+  String toString() => 'MeResponse[id=$id, email=$email, displayName=$displayName, defaultCurrency=$defaultCurrency]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -52,6 +57,11 @@ class MeResponse {
       json[r'displayName'] = this.displayName;
     } else {
       json[r'displayName'] = null;
+    }
+    if (this.defaultCurrency != null) {
+      json[r'defaultCurrency'] = this.defaultCurrency;
+    } else {
+      json[r'defaultCurrency'] = null;
     }
     return json;
   }
@@ -71,6 +81,7 @@ class MeResponse {
         assert(json[r'id'] != null, 'Required key "MeResponse[id]" has a null value in JSON.');
         assert(json.containsKey(r'email'), 'Required key "MeResponse[email]" is missing from JSON.');
         assert(json.containsKey(r'displayName'), 'Required key "MeResponse[displayName]" is missing from JSON.');
+        assert(json.containsKey(r'defaultCurrency'), 'Required key "MeResponse[defaultCurrency]" is missing from JSON.');
         return true;
       }());
 
@@ -78,6 +89,7 @@ class MeResponse {
         id: mapValueOfType<String>(json, r'id')!,
         email: mapValueOfType<String>(json, r'email'),
         displayName: mapValueOfType<String>(json, r'displayName'),
+        defaultCurrency: mapValueOfType<String>(json, r'defaultCurrency'),
       );
     }
     return null;
@@ -128,6 +140,7 @@ class MeResponse {
     'id',
     'email',
     'displayName',
+    'defaultCurrency',
   };
 }
 

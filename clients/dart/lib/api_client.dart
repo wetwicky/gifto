@@ -197,6 +197,8 @@ class ApiClient {
           return OnboardingRequest.fromJson(value);
         case 'OnboardingResponse':
           return OnboardingResponse.fromJson(value);
+        case 'UpdateCurrencyRequest':
+          return UpdateCurrencyRequest.fromJson(value);
         case 'UpdateMeRequest':
           return UpdateMeRequest.fromJson(value);
         case 'Wish':

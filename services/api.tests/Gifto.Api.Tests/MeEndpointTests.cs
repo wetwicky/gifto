@@ -45,7 +45,8 @@ public sealed class MeEndpointTests : IDisposable
         Assert.Equal("marie@example.com", body.RootElement.GetProperty("email").GetString());
         Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("displayName").ValueKind);
         Assert.False(body.RootElement.TryGetProperty("authUid", out _));
-        Assert.Equal(3, body.RootElement.EnumerateObject().Count());
+        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("defaultCurrency").ValueKind);
+        Assert.Equal(4, body.RootElement.EnumerateObject().Count());
         Assert.StartsWith("\"", response.Headers.ETag?.Tag);
         Assert.True(response.Headers.CacheControl?.NoStore);
     }
@@ -293,6 +294,75 @@ public sealed class MeEndpointTests : IDisposable
         Assert.Equal(before with { DisplayName = "Marie" }, after);
     }
 
+    [Fact]
+    public async Task Currency_CanBeSetAndChanged_WithoutChangingDisplayName()
+    {
+        var (client, id) = OnboardedClient();
+        Assert.Equal(HttpStatusCode.OK, (await Patch(client, "{\"displayName\":\"Marie\"}", await ETagOf(client))).StatusCode);
+        var initial = await ETagOf(client);
+        var first = await PutCurrency(client, "{\"currency\":\"cad\"}", initial);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        using var firstBody = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
+        Assert.Equal("CAD", firstBody.RootElement.GetProperty("defaultCurrency").GetString());
+        Assert.Equal("Marie", firstBody.RootElement.GetProperty("displayName").GetString());
+        var next = first.Headers.ETag!.Tag;
+        Assert.NotEqual(initial, next);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await PutCurrency(client, "{\"currency\":\"EUR\"}", initial)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutCurrency(client, "{\"currency\":\"EUR\"}", next)).StatusCode);
+        Assert.Equal("EUR", _store.Document(id)!.DefaultCurrency);
+        Assert.Equal(HttpStatusCode.OK, (await Patch(client, "{\"displayName\":\"Lucie\"}", await ETagOf(client))).StatusCode);
+        var get = await client.GetAsync("/v1/me");
+        using var body = JsonDocument.Parse(await get.Content.ReadAsStringAsync());
+        Assert.Equal("EUR", body.RootElement.GetProperty("defaultCurrency").GetString());
+        Assert.Equal("Lucie", body.RootElement.GetProperty("displayName").GetString());
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"currency\":null}")]
+    [InlineData("{\"currency\":\"ZZZ\"}")]
+    [InlineData("{\"currency\":\"123\"}")]
+    public async Task Currency_InvalidCode_IsRejectedWithoutWriting(string body)
+    {
+        var (client, id) = OnboardedClient();
+        var response = await PutCurrency(client, body, await ETagOf(client));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(_store.Document(id)!.DefaultCurrency);
+    }
+
+    [Fact]
+    public async Task Currency_RequiresAuthenticationAndCurrentETag()
+    {
+        var (client, _) = OnboardedClient();
+        Assert.Equal((HttpStatusCode)428, (await PutCurrency(client, "{\"currency\":\"CAD\"}", null)).StatusCode);
+        using var anonymous = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PutCurrency(anonymous, "{\"currency\":\"CAD\"}", "\"v1\"")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Currency_ConcurrentProfileChangeIsNotOverwritten()
+    {
+        var (client, id) = OnboardedClient();
+        var etag = await ETagOf(client);
+        _store.BeforeReplace = () => _store.Touch(id);
+        var response = await PutCurrency(client, "{\"currency\":\"CAD\"}", etag);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
+        Assert.Null(_store.Document(id)!.DefaultCurrency);
+    }
+
+    [Fact]
+    public void LegacyUserDocumentWithoutCurrency_RemainsReadable()
+    {
+        const string json = """
+            {"id":"id","authUid":"uid","email":"a@example.com","displayName":null,
+             "ageAttestedAt":"2026-01-01T00:00:00Z","termsVersion":"v1","privacyVersion":"v1",
+             "createdAt":"2026-01-01T00:00:00Z","status":"active"}
+            """;
+        var user = JsonSerializer.Deserialize<UserDocument>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.NotNull(user);
+        Assert.Null(user.DefaultCurrency);
+    }
+
     private (HttpClient Client, string Id) OnboardedClient()
     {
         var authUid = NewAuthUid();
@@ -332,6 +402,19 @@ public sealed class MeEndpointTests : IDisposable
             request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
         }
 
+        return client.SendAsync(request);
+    }
+
+    private static Task<HttpResponseMessage> PutCurrency(HttpClient client, string body, string? ifMatch)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Put, "/v1/me/currency")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
         return client.SendAsync(request);
     }
 

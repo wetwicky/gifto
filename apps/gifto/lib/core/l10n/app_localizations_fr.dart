@@ -10,6 +10,39 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get currencyTitle => 'Devise par défaut';
+
+  @override
+  String get currencyNotSet => 'Aucune devise par défaut';
+
+  @override
+  String currencyCurrent(String currency) {
+    return 'Devise par défaut : $currency';
+  }
+
+  @override
+  String get currencyEdit => 'Choisir la devise par défaut';
+
+  @override
+  String get currencyHint =>
+      'Code de devise à trois lettres, par exemple CAD ou EUR';
+
+  @override
+  String get currencyInvalid =>
+      'Entre un code de devise valide à trois lettres.';
+
+  @override
+  String get currencySaveFailed =>
+      'Impossible d\'enregistrer ta devise. Réessaie.';
+
+  @override
+  String get currencyConflict =>
+      'Ton profil a changé. Vérifie la devise et réessaie.';
+
+  @override
+  String get currencySaved => 'Devise par défaut enregistrée.';
+
+  @override
   String get wishLinksLabel => 'Liens';
 
   @override

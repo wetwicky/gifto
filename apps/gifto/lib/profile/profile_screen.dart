@@ -4,6 +4,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/profile/currency_dialog.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,6 +75,21 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         if (offline) Text(l10n.displayNameOffline),
+        Text(
+          profile.defaultCurrency == null
+              ? l10n.currencyNotSet
+              : l10n.currencyCurrent(profile.defaultCurrency!),
+        ),
+        TextButton(
+          key: const Key('editCurrency'),
+          onPressed: offline
+              ? null
+              : () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const CurrencyDialog(),
+                ),
+          child: Text(l10n.currencyEdit),
+        ),
         const SizedBox(height: 16),
       ],
       MeOnboardingRequired(redirect: false) => retry,

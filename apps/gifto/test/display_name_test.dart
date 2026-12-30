@@ -24,8 +24,14 @@ const _signOut = 'Se déconnecter';
 const _finishTitle = 'Termine la création de ton compte';
 const _verifyTitle = 'Vérifie ta boîte courriel';
 
-MeProfile _profile(String? name, {String etag = '"v1"'}) =>
-    MeProfile(id: 'abc', email: _email, displayName: name, etag: etag);
+MeProfile _profile(String? name, {String etag = '"v1"', String? currency}) =>
+    MeProfile(
+      id: 'abc',
+      email: _email,
+      displayName: name,
+      etag: etag,
+      defaultCurrency: currency,
+    );
 
 /// The display name, account details, and sign-out action live on the profile screen.
 Future<void> openProfile(WidgetTester tester) async {
@@ -38,12 +44,14 @@ void main() {
   late _FakeMe me;
   late _FakeOnboarding onboarding;
   late _Status status;
+  late _FakeCurrency currency;
 
   setUp(() {
     auth = _FakeAuth(signedIn: true);
     me = _FakeMe();
     onboarding = _FakeOnboarding();
     status = _Status(OfflineStatus.online);
+    currency = _FakeCurrency();
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -64,6 +72,7 @@ void main() {
           authGatewayProvider.overrideWithValue(auth),
           onboardingClientProvider.overrideWithValue(onboarding),
           meClientProvider.overrideWithValue(me),
+          currencyClientProvider.overrideWithValue(currency),
         ],
         child: const GiftoApp(),
       ),
@@ -94,6 +103,95 @@ void main() {
   }
 
   group('home profile routing', () {
+    testWidgets('sets and changes the default currency', (tester) async {
+      me.loads.add(MeLoaded(_profile('Marie')));
+      currency.saves.addAll([
+        MeSaved(_profile('Marie', etag: '"v2"', currency: 'CAD')),
+        MeSaved(_profile('Marie', etag: '"v3"', currency: 'EUR')),
+      ]);
+      await pumpApp(tester);
+      await openProfile(tester);
+      expect(find.text('Aucune devise par défaut'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('editCurrency')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('currencyCode')), 'cad');
+      await tester.tap(find.byKey(const Key('saveCurrency')));
+      await tester.pumpAndSettle();
+      expect(find.text('Devise par défaut : CAD'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('editCurrency')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('currencyCode')), 'EUR');
+      await tester.tap(find.byKey(const Key('saveCurrency')));
+      await tester.pumpAndSettle();
+      expect(find.text('Devise par défaut : EUR'), findsOneWidget);
+      expect(currency.updates, [
+        (ifMatch: '"v1"', currency: 'CAD'),
+        (ifMatch: '"v2"', currency: 'EUR'),
+      ]);
+    });
+
+    testWidgets(
+      'currency editing rejects invalid input and is disabled offline',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile('Marie')));
+        currency.saves.add(const MeSaveInvalid('invalid_currency'));
+        await pumpApp(tester);
+        await openProfile(tester);
+        await tester.tap(find.byKey(const Key('editCurrency')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('currencyCode')), 'ZZZ');
+        await tester.tap(find.byKey(const Key('saveCurrency')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Entre un code de devise valide à trois lettres.'),
+          findsOneWidget,
+        );
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('currencyCode')), 'CAD');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(currency.updates, hasLength(1));
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('saveCurrency')))
+              .onPressed,
+          isNull,
+        );
+      },
+    );
+
+    testWidgets('currency conflict reloads the ETag before retrying', (
+      tester,
+    ) async {
+      me.loads.addAll([
+        MeLoaded(_profile('Marie', etag: '"v1"')),
+        MeLoaded(_profile('Marie', etag: '"v2"', currency: 'EUR')),
+      ]);
+      currency.saves.addAll([
+        const MeSaveConflict(),
+        MeSaved(_profile('Marie', etag: '"v3"', currency: 'CAD')),
+      ]);
+      await pumpApp(tester);
+      await openProfile(tester);
+      await tester.tap(find.byKey(const Key('editCurrency')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('currencyCode')), 'CAD');
+      await tester.tap(find.byKey(const Key('saveCurrency')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ton profil a changé. Vérifie la devise et réessaie.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('saveCurrency')));
+      await tester.pumpAndSettle();
+      expect(find.text('Devise par défaut : CAD'), findsOneWidget);
+      expect(currency.updates, [
+        (ifMatch: '"v1"', currency: 'CAD'),
+        (ifMatch: '"v2"', currency: 'CAD'),
+      ]);
+    });
+
     testWidgets('shows the display name and a way to change it', (
       tester,
     ) async {
@@ -608,6 +706,21 @@ class _FakeMe implements MeClient {
     if (hold != null) {
       await hold.future;
     }
+    return saves.isEmpty ? const MeSaveFailed() : saves.removeAt(0);
+  }
+}
+
+class _FakeCurrency implements CurrencyClient {
+  final saves = <MeSaveOutcome>[];
+  final updates = <({String ifMatch, String currency})>[];
+
+  @override
+  Future<MeSaveOutcome> update(
+    String idToken, {
+    required String ifMatch,
+    required String currency,
+  }) async {
+    updates.add((ifMatch: ifMatch, currency: currency));
     return saves.isEmpty ? const MeSaveFailed() : saves.removeAt(0);
   }
 }

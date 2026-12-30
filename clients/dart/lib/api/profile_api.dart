@@ -61,6 +61,67 @@ class ProfileApi {
     return null;
   }
 
+  /// Change the signed-in person's default currency.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ifMatch (required):
+  ///   The ETag returned by the last GET or update of the profile.
+  ///
+  /// * [UpdateCurrencyRequest] updateCurrencyRequest (required):
+  Future<Response> updateDefaultCurrencyWithHttpInfo(String ifMatch, UpdateCurrencyRequest updateCurrencyRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/me/currency';
+
+    // ignore: prefer_final_locals
+    Object? postBody = updateCurrencyRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    headerParams[r'If-Match'] = parameterToString(ifMatch);
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Change the signed-in person's default currency.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] ifMatch (required):
+  ///   The ETag returned by the last GET or update of the profile.
+  ///
+  /// * [UpdateCurrencyRequest] updateCurrencyRequest (required):
+  Future<MeResponse?> updateDefaultCurrency(String ifMatch, UpdateCurrencyRequest updateCurrencyRequest, { Future<void>? abortTrigger, }) async {
+    final response = await updateDefaultCurrencyWithHttpInfo(ifMatch, updateCurrencyRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MeResponse',) as MeResponse;
+    
+    }
+    return null;
+  }
+
   /// Change the signed-in person's display name.
   ///
   /// Note: This method returns the HTTP [Response].

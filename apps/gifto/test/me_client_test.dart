@@ -25,6 +25,62 @@ void main() {
 
   group('MeClient', () {
     test(
+      'PUT currency sends the token, ETag and reads the saved code',
+      () async {
+        late http.Request seen;
+        final client = ApiCurrencyClient(
+          'http://api.test/',
+          MockClient((request) async {
+            seen = request;
+            return http.Response(
+              jsonEncode({
+                'id': 'abc',
+                'email': 'marie@example.com',
+                'displayName': 'Marie',
+                'defaultCurrency': 'CAD',
+              }),
+              200,
+              headers: {'etag': '"v2"', 'content-type': 'application/json'},
+            );
+          }),
+        );
+        final outcome = await client.update(
+          'token-1',
+          ifMatch: '"v1"',
+          currency: 'CAD',
+        );
+        expect(seen.method, 'PUT');
+        expect(seen.url.toString(), 'http://api.test/v1/me/currency');
+        expect(seen.headers['If-Match'], '"v1"');
+        expect(seen.headers['Authorization'], 'Bearer token-1');
+        expect(jsonDecode(seen.body), {'currency': 'CAD'});
+        expect((outcome as MeSaved).profile.defaultCurrency, 'CAD');
+        expect(outcome.profile.etag, '"v2"');
+      },
+    );
+
+    test('PUT currency maps errors', () async {
+      Future<MeSaveOutcome> save(http.Response response) => ApiCurrencyClient(
+        'http://api.test',
+        MockClient((_) async => response),
+      ).update('t', ifMatch: '"v1"', currency: 'CAD');
+      expect(
+        await save(problem(400, 'invalid_currency')),
+        isA<MeSaveInvalid>(),
+      );
+      expect(await save(problem(401, '')), isA<MeSaveUnauthorized>());
+      expect(
+        await save(problem(403, 'onboarding_required')),
+        isA<MeSaveOnboardingRequired>(),
+      );
+      expect(
+        await save(problem(412, 'precondition_failed')),
+        isA<MeSaveConflict>(),
+      );
+      expect(await save(http.Response('', 500)), isA<MeSaveFailed>());
+    });
+
+    test(
       'GET /v1/me sends the token and reads the profile and its ETag',
       () async {
         late http.Request seen;
