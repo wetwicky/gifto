@@ -1,6 +1,6 @@
 namespace Gifto.Infrastructure.Cosmos;
 
-public sealed record PurchaseParticipant(string UserId, long AmountTenThousandths);
+public sealed record PurchaseParticipant(string UserId, long AmountTenThousandths, string? ConnectionVersion = null);
 
 public sealed record SharedPurchaseDocument(
     string Id,

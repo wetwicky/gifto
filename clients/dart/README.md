@@ -89,6 +89,7 @@ Class | Method | HTTP request | Description
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
 *PurchasesApi* | [**createSharedPurchase**](doc//PurchasesApi.md#createsharedpurchase) | **POST** /v1/lists/{listId}/wishes/{wishId}/shared-purchase | 
 *PurchasesApi* | [**getSharedPurchase**](doc//PurchasesApi.md#getsharedpurchase) | **GET** /v1/lists/{listId}/wishes/{wishId}/shared-purchase | 
+*PurchasesApi* | [**getSharedPurchaseInvitations**](doc//PurchasesApi.md#getsharedpurchaseinvitations) | **GET** /v1/me/shared-purchase-invitations | 
 *PurchasesApi* | [**removeSharedPurchaseParticipant**](doc//PurchasesApi.md#removesharedpurchaseparticipant) | **DELETE** /v1/lists/{listId}/wishes/{wishId}/shared-purchase/participants/{participantId} | 
 *PurchasesApi* | [**setSharedPurchaseParticipant**](doc//PurchasesApi.md#setsharedpurchaseparticipant) | **PUT** /v1/lists/{listId}/wishes/{wishId}/shared-purchase/participants/{participantId} | 
 *ReportsApi* | [**createReport**](doc//ReportsApi.md#createreport) | **POST** /v1/reports | 
@@ -125,6 +126,8 @@ Class | Method | HTTP request | Description
  - [OwnerReservation](doc//OwnerReservation.md)
  - [OwnerReservationCollection](doc//OwnerReservationCollection.md)
  - [PersonalDataExport](doc//PersonalDataExport.md)
+ - [PurchaseInvitation](doc//PurchaseInvitation.md)
+ - [PurchaseInvitationCollection](doc//PurchaseInvitationCollection.md)
  - [ReportRequest](doc//ReportRequest.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)

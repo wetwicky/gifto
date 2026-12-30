@@ -65,6 +65,8 @@ part 'model/own_reservation_collection.dart';
 part 'model/owner_reservation.dart';
 part 'model/owner_reservation_collection.dart';
 part 'model/personal_data_export.dart';
+part 'model/purchase_invitation.dart';
+part 'model/purchase_invitation_collection.dart';
 part 'model/report_request.dart';
 part 'model/reservation_status.dart';
 part 'model/reservation_status_collection.dart';

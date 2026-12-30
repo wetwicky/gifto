@@ -241,6 +241,10 @@ class ApiClient {
           return OwnerReservationCollection.fromJson(value);
         case 'PersonalDataExport':
           return PersonalDataExport.fromJson(value);
+        case 'PurchaseInvitation':
+          return PurchaseInvitation.fromJson(value);
+        case 'PurchaseInvitationCollection':
+          return PurchaseInvitationCollection.fromJson(value);
         case 'ReportRequest':
           return ReportRequest.fromJson(value);
         case 'ReservationStatus':
