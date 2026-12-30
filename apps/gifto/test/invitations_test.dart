@@ -39,6 +39,51 @@ void main() {
     expect(jsonDecode(requests.last.body), {'email': 'alex@example.com'});
   });
 
+  test('inbox uses current names and falls back for absent names', () async {
+    var name = 'Marie';
+    final client = ApiInvitationsClient(
+      'https://api.example.test',
+      MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'items': [
+              {'fromEmail': 'marie@example.com', 'fromDisplayName': name},
+              {'fromEmail': 'unnamed@example.com', 'fromDisplayName': null},
+              {'fromEmail': 'missing@example.com'},
+              {'fromEmail': 'inactive@example.com', 'fromDisplayName': ' '},
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    expect((await client.get('token')).senders, [
+      'Marie',
+      'unnamed@example.com',
+      'missing@example.com',
+      'inactive@example.com',
+    ]);
+    name = 'Marie Nouvelle';
+    expect((await client.get('token')).senders.first, 'Marie Nouvelle');
+  });
+
+  testWidgets('inbox displays names and refreshes changed names', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final client = _Invitations(auth)
+      ..senders = ['Marie', 'unnamed@example.com'];
+    await _pump(tester, auth, client);
+    expect(find.text('Marie'), findsOneWidget);
+    expect(find.text('unnamed@example.com'), findsOneWidget);
+    expect(find.text('marie@example.com'), findsNothing);
+    client.senders = ['Marie Nouvelle', 'unnamed@example.com'];
+    await tester.tap(find.byKey(const Key('refreshInvitations')));
+    await tester.pumpAndSettle();
+    expect(find.text('Marie'), findsNothing);
+    expect(find.text('Marie Nouvelle'), findsOneWidget);
+  });
+
   testWidgets('existing unverified account can verify then see invitations', (
     tester,
   ) async {

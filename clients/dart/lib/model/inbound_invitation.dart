@@ -15,30 +15,40 @@ class InboundInvitation {
   InboundInvitation({
     required this.fromEmail,
     required this.createdAt,
+    required this.fromDisplayName,
   });
 
   String fromEmail;
 
   DateTime createdAt;
 
+  String? fromDisplayName;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is InboundInvitation &&
     other.fromEmail == fromEmail &&
-    other.createdAt == createdAt;
+    other.createdAt == createdAt &&
+    other.fromDisplayName == fromDisplayName;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (fromEmail.hashCode) +
-    (createdAt.hashCode);
+    (createdAt.hashCode) +
+    (fromDisplayName == null ? 0 : fromDisplayName!.hashCode);
 
   @override
-  String toString() => 'InboundInvitation[fromEmail=$fromEmail, createdAt=$createdAt]';
+  String toString() => 'InboundInvitation[fromEmail=$fromEmail, createdAt=$createdAt, fromDisplayName=$fromDisplayName]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'fromEmail'] = this.fromEmail;
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
+    if (this.fromDisplayName != null) {
+      json[r'fromDisplayName'] = this.fromDisplayName;
+    } else {
+      json[r'fromDisplayName'] = null;
+    }
     return json;
   }
 
@@ -57,12 +67,14 @@ class InboundInvitation {
         assert(json[r'fromEmail'] != null, 'Required key "InboundInvitation[fromEmail]" has a null value in JSON.');
         assert(json.containsKey(r'createdAt'), 'Required key "InboundInvitation[createdAt]" is missing from JSON.');
         assert(json[r'createdAt'] != null, 'Required key "InboundInvitation[createdAt]" has a null value in JSON.');
+        assert(json.containsKey(r'fromDisplayName'), 'Required key "InboundInvitation[fromDisplayName]" is missing from JSON.');
         return true;
       }());
 
       return InboundInvitation(
         fromEmail: mapValueOfType<String>(json, r'fromEmail')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
+        fromDisplayName: mapValueOfType<String>(json, r'fromDisplayName'),
       );
     }
     return null;
@@ -112,6 +124,7 @@ class InboundInvitation {
   static const requiredKeys = <String>{
     'fromEmail',
     'createdAt',
+    'fromDisplayName',
   };
 }
 

@@ -63,11 +63,13 @@ class ApiInvitationsClient implements InvitationsClient {
       final items = (body as Map<String, dynamic>)['items'] as List<dynamic>;
       return InvitationReply(
         InvitationResult.loaded,
-        items
-            .map(
-              (item) => (item as Map<String, dynamic>)['fromEmail'] as String,
-            )
-            .toList(),
+        items.map((item) {
+          final invitation = item as Map<String, dynamic>;
+          final name = invitation['fromDisplayName'] as String?;
+          return name != null && name.trim().isNotEmpty
+              ? name
+              : invitation['fromEmail'] as String;
+        }).toList(),
       );
     } on Object {
       return const InvitationReply(InvitationResult.failed);
