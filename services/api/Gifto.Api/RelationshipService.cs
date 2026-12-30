@@ -199,54 +199,6 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
         }
     }
 
-    /// <summary>
-    /// Foundation for #11: transition the same record as invitation creation.
-    /// The caller must pass the authenticated recipient's currently verified
-    /// email and user id. Never expose this without the acceptance authorization.
-    /// </summary>
-    public async Task<bool> AcceptAsync(
-        string recipientId, string recipientEmail, string senderEmail, CancellationToken cancellationToken)
-    {
-        var (id, first, second) = Pair(recipientEmail, senderEmail);
-        var recipientIsFirst = recipientEmail == first;
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var stored = await store.FindAsync(id, cancellationToken);
-            if (stored is null || stored.Relationship.Status != "pending")
-            {
-                return false;
-            }
-
-            var relationship = stored.Relationship;
-            if (relationship.FirstEmail != first || relationship.SecondEmail != second)
-            {
-                return false;
-            }
-
-            var incoming = recipientIsFirst ? relationship.SecondToFirst : relationship.FirstToSecond;
-            var outgoing = recipientIsFirst ? relationship.FirstToSecond : relationship.SecondToFirst;
-            if (incoming is null || incoming.SenderId == recipientId ||
-                (outgoing is not null && outgoing.SenderId != recipientId))
-            {
-                return false;
-            }
-
-            var connected = relationship with
-            {
-                Status = "connected",
-                FirstUserId = recipientIsFirst ? recipientId : incoming.SenderId,
-                SecondUserId = recipientIsFirst ? incoming.SenderId : recipientId,
-                FirstToSecond = null,
-                SecondToFirst = null,
-            };
-            if (await store.TryReplaceAsync(connected, stored.ETag, cancellationToken))
-            {
-                return true;
-            }
-        }
-    }
-
     private static (string Id, string First, string Second) Pair(string left, string right)
     {
         var first = string.CompareOrdinal(left, right) < 0 ? left : right;

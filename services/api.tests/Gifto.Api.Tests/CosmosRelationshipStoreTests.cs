@@ -90,13 +90,17 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
         var suffix = Guid.NewGuid().ToString("N");
         var marie = $"marie-{suffix}@example.com";
         var alex = $"alex-{suffix}@example.com";
+        var users = new InMemoryUserStore();
+        users.Seed(new UserDocument("marie", "auth-marie", marie, null,
+            DateTimeOffset.UtcNow, "terms", "privacy", DateTimeOffset.UtcNow, "active"));
         var service = new RelationshipService(_store, TimeProvider.System);
         var calls = await Task.WhenAll(Enumerable.Range(0, 10)
             .Select(_ => service.InviteAsync("marie", marie, alex, CancellationToken.None)));
         Assert.Single(calls, outcome => outcome == InvitationOutcome.Created);
         Assert.Equal(9, calls.Count(outcome => outcome == InvitationOutcome.AlreadyPending));
 
-        Assert.True(await service.AcceptAsync("alex", alex, marie, CancellationToken.None));
+        var invitation = Assert.Single(await service.InboundAsync(alex, CancellationToken.None));
+        Assert.True(await service.DecideAsync("alex", alex, marie, invitation.InvitationId, true, users, CancellationToken.None));
         var after = await Task.WhenAll(Enumerable.Range(0, 10)
             .Select(_ => service.InviteAsync("marie", marie, alex, CancellationToken.None)));
         Assert.All(after, outcome => Assert.Equal(InvitationOutcome.AlreadyConnected, outcome));

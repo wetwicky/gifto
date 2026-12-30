@@ -211,8 +211,9 @@ public sealed class InvitationEndpointTests : IDisposable
         using var marie = Client("marie", "marie@example.com");
         using var alex = Client("alex", "alex@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
-        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/accept",
+            new { fromEmail = "marie@example.com", invitationId })).StatusCode);
 
         var first = await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
         var second = await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
@@ -233,10 +234,12 @@ public sealed class InvitationEndpointTests : IDisposable
         Seed("alex", "alex@example.com");
         Seed("impostor", "marie@example.com");
         using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
         using var impostor = Client("impostor", "marie@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
-        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/accept",
+            new { fromEmail = "marie@example.com", invitationId })).StatusCode);
 
         var response = await impostor.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -278,7 +281,7 @@ public sealed class InvitationEndpointTests : IDisposable
         using var marie = Client("marie", "marie@example.com");
         using var alex = Client("alex", "alex@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
         using var start = new ManualResetEventSlim(false);
         var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
         {
@@ -288,10 +291,11 @@ public sealed class InvitationEndpointTests : IDisposable
         var accept = Task.Run(async () =>
         {
             start.Wait();
-            return await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None);
+            return await alex.PostAsJsonAsync("/v1/invitations/accept",
+                new { fromEmail = "marie@example.com", invitationId });
         });
         start.Set();
-        Assert.True(await accept);
+        Assert.Equal(HttpStatusCode.NoContent, (await accept).StatusCode);
         await Task.WhenAll(tasks);
         Assert.Single(_relationships.Documents);
         Assert.Equal("connected", _relationships.Documents.Single().Status);
