@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/core/config/api_config.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:gifto_api/api.dart';
 import 'package:http/http.dart' as http;
 
@@ -16,6 +17,7 @@ class WishItem {
     required this.updatedAt,
     required this.etag,
     this.links = const [],
+    this.amount,
   });
 
   final String id;
@@ -25,6 +27,7 @@ class WishItem {
   final DateTime updatedAt;
   final String etag;
   final List<String> links;
+  final WishPrice? amount;
 
   @override
   bool operator ==(Object other) =>
@@ -33,6 +36,7 @@ class WishItem {
       other.name == name &&
       other.notes == notes &&
       listEquals(other.links, links) &&
+      other.amount == amount &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.etag == etag;
@@ -46,6 +50,7 @@ class WishItem {
     updatedAt,
     etag,
     Object.hashAll(links),
+    amount,
   );
 }
 
@@ -187,6 +192,7 @@ abstract class WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   });
 
   Future<WishWriteOutcome> update(
@@ -197,6 +203,7 @@ abstract class WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   });
 
   Future<WishDeleteOutcome> delete(
@@ -257,12 +264,23 @@ class ApiWishesClient implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async {
     try {
       final response = await _api(idToken)
           .createWishWithHttpInfo(
             listId,
-            WishRequest(name: name, notes: notes, links: links),
+            WishRequest(
+              name: name,
+              notes: notes,
+              links: links,
+              amount: amount == null
+                  ? null
+                  : WishAmountRequest(
+                      tenThousandths: amount.tenThousandths,
+                      currency: amount.currency,
+                    ),
+            ),
           )
           .timeout(_timeout);
       return switch (response.statusCode) {
@@ -288,6 +306,7 @@ class ApiWishesClient implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async {
     try {
       final response = await _api(idToken)
@@ -295,7 +314,17 @@ class ApiWishesClient implements WishesClient {
             listId,
             wishId,
             ifMatch,
-            WishRequest(name: name, notes: notes, links: links),
+            WishRequest(
+              name: name,
+              notes: notes,
+              links: links,
+              amount: amount == null
+                  ? null
+                  : WishAmountRequest(
+                      tenThousandths: amount.tenThousandths,
+                      currency: amount.currency,
+                    ),
+            ),
           )
           .timeout(_timeout);
       return switch (response.statusCode) {
@@ -403,6 +432,7 @@ WishItem? _wish(Object? json) {
   final name = json['name'];
   final notes = json['notes'];
   final links = json['links'];
+  final amount = json['amount'];
   final createdAt = DateTime.tryParse('${json['createdAt']}');
   final updatedAt = DateTime.tryParse('${json['updatedAt']}');
   final etag = json['etag'];
@@ -411,6 +441,12 @@ WishItem? _wish(Object? json) {
       (notes != null && notes is! String) ||
       (links != null &&
           (links is! List || links.any((value) => value is! String))) ||
+      (amount != null &&
+          (amount is! Map ||
+              amount['tenThousandths'] is! int ||
+              (amount['tenThousandths'] as int) < 0 ||
+              (amount['tenThousandths'] as int) > 999999999999 ||
+              amount['currency'] is! String)) ||
       createdAt == null ||
       updatedAt == null ||
       etag is! String) {
@@ -421,6 +457,12 @@ WishItem? _wish(Object? json) {
     name: name,
     notes: notes as String?,
     links: links == null ? const [] : List<String>.unmodifiable(links as List),
+    amount: amount == null
+        ? null
+        : WishPrice(
+            amount['tenThousandths'] as int,
+            amount['currency'] as String,
+          ),
     createdAt: createdAt,
     updatedAt: updatedAt,
     etag: etag,

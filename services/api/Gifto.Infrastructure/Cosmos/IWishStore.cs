@@ -1,3 +1,5 @@
+using Gifto.Domain;
+
 namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>
@@ -12,7 +14,8 @@ public sealed record WishDocument(
     string? Notes,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<string>? Links = null);
+    IReadOnlyList<string>? Links = null,
+    WishAmount? Amount = null);
 
 /// <summary>A wish as stored, with the Cosmos <c>_etag</c> of that version (quoted).</summary>
 public sealed record StoredWish(WishDocument Wish, string ETag);

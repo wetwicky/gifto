@@ -10,6 +10,24 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get wishAmountLabel => 'Montant (facultatif)';
+
+  @override
+  String get wishAmountHint =>
+      'Maximum 99 999 999,9999; laisser vide pour retirer';
+
+  @override
+  String get wishAmountInvalid =>
+      'Entre un montant positif ou nul avec au plus quatre décimales, jusqu\'à 99 999 999,9999.';
+
+  @override
+  String get wishCurrencyLabel => 'Devise du montant';
+
+  @override
+  String get wishCurrencyInvalid =>
+      'Entre un code de devise valide à trois lettres.';
+
+  @override
   String get currencyTitle => 'Devise par défaut';
 
   @override

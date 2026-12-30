@@ -49,6 +49,26 @@ Events with a date and a target amount, recurring events, a date poll, and a gif
 - A public directory or search of other people’s lists.
 - Accounts for users under 14 with parental or tutor consent (US-GFT-34, Won’t / future). This release does not support those accounts.
 
+### Wish amounts
+
+Amounts are optional, non-negative values from 0 to 99,999,999.9999
+inclusive, with at most four fractional digits. They are stored as an integer
+number of ten-thousandths of one currency unit, regardless of the currency's
+ISO minor-unit scale; fractional values are not restricted by currency. No
+floating-point arithmetic or conversion is performed.
+An amount captures its currency when saved; changing the profile preference
+does not change existing amounts. When no preference is set, choose a currency
+explicitly. In the API, `amount` is an object containing integer `tenThousandths`
+and optional `currency`; omission of `amount` on PATCH preserves it, while
+`"amount": null` clears it. An omitted or null currency uses the existing
+amount's currency or, for a new amount, the profile preference.
+
+The earlier, unpublished preview used `minorUnits` for hundredths. Its amount
+documents are not automatically migrated and must be converted (multiply by
+100 and rename to `tenThousandths`) before use. They fail deserialization
+rather than being silently interpreted as zero. Older wishes with no amount
+remain compatible.
+
 ## Tracking and agent setup
 
 Work is tracked in [GitHub Issues](https://github.com/wetwicky/gifto/issues). Labels and the issue-to-backlog mapping are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).

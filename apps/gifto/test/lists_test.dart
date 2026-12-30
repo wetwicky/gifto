@@ -14,6 +14,7 @@ import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/lists/lists_client.dart';
 import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
@@ -878,6 +879,7 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async => const WishWriteFailed();
 
   @override
@@ -889,6 +891,7 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async => const WishWriteFailed();
 
   @override

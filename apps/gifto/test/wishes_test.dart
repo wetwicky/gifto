@@ -19,6 +19,7 @@ import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +40,7 @@ WishItem _wish(
   String? etag,
   int minute = 1,
   List<String> links = const [],
+  WishPrice? amount,
 }) => WishItem(
   id: id,
   name: name,
@@ -47,6 +49,7 @@ WishItem _wish(
   updatedAt: DateTime.utc(2026, 12, 25, 23, minute),
   etag: etag ?? '"w1-$id"',
   links: links,
+  amount: amount,
 );
 
 WishlistDetail _detail(Wishlist list, List<WishItem> wishes) => WishlistDetail(
@@ -136,6 +139,103 @@ void main() {
   }
 
   group('list detail and wish CRUD', () {
+    testWidgets(
+      'amount defaults to profile, can change currency and be cleared',
+      (tester) async {
+        me.defaultCurrency = 'CAD';
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [_wish('w1', 'Livre')])),
+        ];
+        wishes.onUpdate = (listId, wishId, ifMatch, name, notes) async =>
+            WishWritten(_wish(wishId, name, amount: wishes.lastAmount));
+        await pumpApp(tester);
+        await openNoel(tester);
+        await tester.tap(find.byTooltip('Modifier « Livre »'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('wishCurrencyField')))
+              .controller!
+              .text,
+          'CAD',
+        );
+        await tester.enterText(find.byKey(const Key('wishAmountField')), '40');
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+        expect(wishes.lastAmount, const WishPrice(400000, 'CAD'));
+        expect(find.text('40 CAD'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Modifier « Livre »'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('wishAmountField')),
+          '1,234',
+        );
+        await tester.enterText(
+          find.byKey(const Key('wishCurrencyField')),
+          'KWD',
+        );
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+        expect(wishes.lastAmount, const WishPrice(12340, 'KWD'));
+        expect(find.text('1,234 KWD'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Modifier « Livre »'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('wishCurrencyField')))
+              .controller!
+              .text,
+          'KWD',
+        );
+        await tester.enterText(find.byKey(const Key('wishAmountField')), '');
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+        await tester.tap(find.byKey(const Key('wishSubmitButton')));
+        await tester.pumpAndSettle();
+        expect(wishes.lastAmount, isNull);
+        expect(find.text('1,234 KWD'), findsNothing);
+      },
+    );
+
+    testWidgets('invalid amount and currency are rejected without a write', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+      var calls = 0;
+      wishes.onCreate = (_, _, _) async {
+        calls++;
+        return const WishWriteFailed();
+      };
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      await tester.tap(find.byKey(const Key('addWishEmpty')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wishNameField')), 'Book');
+      await tester.enterText(
+        find.byKey(const Key('wishAmountField')),
+        '1.99999',
+      );
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('at most four decimal places'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Enter a supported three-letter currency code.'),
+        findsOneWidget,
+      );
+      expect(calls, 0);
+    });
+
     testWidgets(
       'opens the selected product link without changing the address',
       (tester) async {
@@ -229,7 +329,7 @@ void main() {
       expect(find.text('Add a link'), findsOneWidget);
       await tester.tap(find.byKey(const Key('addWishLink')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(2), 'not-a-url');
+      await tester.enterText(find.byType(TextField).at(4), 'not-a-url');
       await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.tap(find.byKey(const Key('wishSubmitButton')));
       await tester.pumpAndSettle();
@@ -253,7 +353,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('addWishLink')));
       await tester.tap(find.byKey(const Key('addWishLink')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(2), 'not-a-url');
+      await tester.enterText(find.byType(TextField).at(4), 'not-a-url');
       await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.tap(find.byKey(const Key('wishSubmitButton')));
       await tester.pumpAndSettle();
@@ -264,14 +364,14 @@ void main() {
       expect(wishes.lastLinks, isNull);
 
       await tester.enterText(
-        find.byType(TextField).at(2),
+        find.byType(TextField).at(4),
         'https://example.com/a',
       );
       await tester.ensureVisible(find.byKey(const Key('addWishLink')));
       await tester.tap(find.byKey(const Key('addWishLink')));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(TextField).at(3),
+        find.byType(TextField).at(5),
         'https://shop.example.org/b',
       );
       await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
@@ -283,6 +383,7 @@ void main() {
       ]);
       await tester.tap(find.byTooltip('Modifier « Livre »'));
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
       await tester.ensureVisible(find.byTooltip('Retirer le lien').first);
       await tester.tap(find.byTooltip('Retirer le lien').first);
       await tester.pumpAndSettle();
@@ -314,6 +415,7 @@ void main() {
       await tester.ensureVisible(find.byTooltip('Retirer le lien'));
       await tester.tap(find.byTooltip('Retirer le lien'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.tap(find.byKey(const Key('wishSubmitButton')));
       await tester.pumpAndSettle();
@@ -369,6 +471,7 @@ void main() {
           findsOneWidget,
         );
 
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
@@ -399,6 +502,7 @@ void main() {
           find.byKey(const Key('wishNameField')),
           'a' * 121,
         );
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pump();
         expect(
@@ -415,6 +519,7 @@ void main() {
           find.byKey(const Key('wishNotesField')),
           'n' * 1001,
         );
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pump();
         expect(
@@ -472,6 +577,7 @@ void main() {
           'Livre de pâtisserie',
         );
         await tester.enterText(find.byKey(const Key('wishNotesField')), '');
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
@@ -489,6 +595,7 @@ void main() {
           'Livre de pâtisserie',
         );
         await tester.enterText(find.byKey(const Key('wishNotesField')), '');
+        await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
         await tester.tap(find.byKey(const Key('wishSubmitButton')));
         await tester.pumpAndSettle();
 
@@ -590,9 +697,19 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('wishNameField')), 'Tasse');
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
       await tester.tap(find.byKey(const Key('wishSubmitButton')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('wishSubmitButton')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(
+        find.byKey(const Key('wishSubmitButton')),
+        warnIfMissed: false,
+      );
       await tester.pump();
       expect(calls, 1);
 
@@ -604,7 +721,12 @@ void main() {
     testWidgets(
       'offline with cached detail stays read-only across resume, and offline keyboard submit does nothing',
       (tester) async {
-        final w1 = _wish('w-1', 'Livre de cuisine', notes: 'édition 2026');
+        final w1 = _wish(
+          'w-1',
+          'Livre de cuisine',
+          notes: 'édition 2026',
+          amount: const WishPrice(400000, 'CAD'),
+        );
         wishes.details['l-noel'] = [
           ListDetailLoaded(_detail(_noel, [w1])),
         ];
@@ -624,6 +746,7 @@ void main() {
         await resume(tester);
 
         expect(find.text('Livre de cuisine'), findsOneWidget);
+        expect(find.text('40 CAD'), findsOneWidget);
         expect(
           find.text('Hors ligne : les souhaits ne peuvent pas être modifiés.'),
           findsOneWidget,
@@ -822,17 +945,19 @@ class _FakeAuth implements AuthGateway {
 
 class _FakeMe implements MeClient {
   bool onboardingRequired = false;
+  String? defaultCurrency;
 
   @override
   Future<MeLoadOutcome> get(String idToken) async {
     return onboardingRequired
         ? const MeLoadOnboardingRequired()
-        : const MeLoaded(
+        : MeLoaded(
             MeProfile(
               id: 'abc',
               email: _email,
               displayName: 'Marie',
               etag: '"v1"',
+              defaultCurrency: defaultCurrency,
             ),
           );
   }
@@ -875,6 +1000,7 @@ class _FakeWishes implements WishesClient {
   final Map<String, List<ListDetailLoadOutcome>> details = {};
   Future<ListDetailLoadOutcome> Function()? onGetDetail;
   List<String>? lastLinks;
+  WishPrice? lastAmount;
   Future<WishWriteOutcome> Function(String listId, String name, String? notes)?
   onCreate;
   Future<WishWriteOutcome> Function(
@@ -911,8 +1037,10 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async {
     lastLinks = links;
+    lastAmount = amount;
     return onCreate?.call(listId, name, notes) ?? const WishWriteFailed();
   }
 
@@ -925,8 +1053,10 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async {
     lastLinks = links;
+    lastAmount = amount;
     return onUpdate?.call(listId, wishId, ifMatch, name, notes) ??
         const WishWriteFailed();
   }

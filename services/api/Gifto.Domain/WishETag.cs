@@ -11,13 +11,18 @@ namespace Gifto.Domain;
 /// </summary>
 public static class WishETag
 {
-    public static string For(string id, string name, string? notes, DateTimeOffset updatedAt, IReadOnlyList<string>? links = null)
+    public static string For(string id, string name, string? notes, DateTimeOffset updatedAt, IReadOnlyList<string>? links = null, WishAmount? amount = null)
     {
         var updated = updatedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
         var value = id + "\n" + name + "\n" + (notes ?? "") + "\n" + updated;
         if (links is { Count: > 0 })
         {
             value += "\n" + JsonSerializer.Serialize(links);
+        }
+
+        if (amount is not null)
+        {
+            value += "\namount:" + amount.TenThousandths.ToString(CultureInfo.InvariantCulture) + ":" + amount.Currency;
         }
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));

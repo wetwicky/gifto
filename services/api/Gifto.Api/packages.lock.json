@@ -185,6 +185,7 @@
       "gifto.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Gifto.Domain": "[1.0.0, )",
           "Microsoft.Azure.Cosmos": "[3.64.0, )",
           "Newtonsoft.Json": "[13.0.4, )"
         }

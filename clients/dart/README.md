@@ -84,6 +84,8 @@ Class | Method | HTTP request | Description
  - [UpdateCurrencyRequest](doc//UpdateCurrencyRequest.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)
  - [Wish](doc//Wish.md)
+ - [WishAmount](doc//WishAmount.md)
+ - [WishAmountRequest](doc//WishAmountRequest.md)
  - [WishRequest](doc//WishRequest.md)
 
 

@@ -18,6 +18,7 @@ import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:gifto/wishes/list_detail.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _email = 'marie@example.com';
@@ -578,6 +579,7 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async => const WishWriteFailed();
 
   @override
@@ -589,6 +591,7 @@ class _FakeWishes implements WishesClient {
     required String name,
     String? notes,
     List<String>? links,
+    WishPrice? amount,
   }) async => const WishWriteFailed();
 
   @override

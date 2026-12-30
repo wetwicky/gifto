@@ -557,6 +557,10 @@ components:
             - array
           items:
             type: string
+        amount:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/WishAmountRequest"
     Wish:
       type: object
       required:
@@ -588,6 +592,35 @@ components:
           type: array
           items:
             type: string
+        amount:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/WishAmount"
+    WishAmountRequest:
+      type: object
+      required:
+        - tenThousandths
+      properties:
+        tenThousandths:
+          type: integer
+          description: "Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999."
+          format: int64
+        currency:
+          type:
+            - "null"
+            - string
+    WishAmount:
+      type: object
+      required:
+        - tenThousandths
+        - currency
+      properties:
+        tenThousandths:
+          type: integer
+          description: "Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999."
+          format: int64
+        currency:
+          type: string
     ListDetail:
       type: object
       required:

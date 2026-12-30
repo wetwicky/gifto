@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Globalization;
 using System.Text.Json;
 using Gifto.Domain;
 using Gifto.Infrastructure.Cosmos;
@@ -12,12 +11,6 @@ namespace Gifto.Api;
 /// </summary>
 internal static class MeEndpoints
 {
-    private static readonly HashSet<string> SupportedCurrencies = CultureInfo
-        .GetCultures(CultureTypes.SpecificCultures)
-        .Select(culture => new RegionInfo(culture.Name).ISOCurrencySymbol)
-        .Where(code => code != "XXX")
-        .ToHashSet(StringComparer.Ordinal);
-
     public static void MapMe(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/v1/me", GetAsync)
@@ -72,7 +65,7 @@ internal static class MeEndpoints
         }
 
         var currency = (await ReadCurrencyAsync(context.Request, cancellationToken))?.Trim().ToUpperInvariant();
-        if (currency is null || !SupportedCurrencies.Contains(currency))
+        if (!CurrencyCodes.IsSupported(currency))
         {
             return Problem(StatusCodes.Status400BadRequest, "invalid_currency", "Enter a supported currency code.");
         }
