@@ -206,6 +206,48 @@ abstract class AppLocalizations {
   /// **'Offline: already-loaded shared wishes are read-only. Reconnect to check access.'**
   String get sharedListsOffline;
 
+  /// Reserve a wish from a shared list
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve'**
+  String get reserveWish;
+
+  /// Warn that reservation cancellation is not yet available
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve this wish? You cannot cancel a reservation in this version. The list owner will not see it.'**
+  String get reserveWishConfirm;
+
+  /// A wish reserved in the current screen
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved by you'**
+  String get reservedByYou;
+
+  /// A reservation has been created with hidden visibility
+  ///
+  /// In en, this message translates to:
+  /// **'Wish reserved. The list owner cannot see your reservation.'**
+  String get reserveWishSuccess;
+
+  /// A reservation could not be made due to a conflicting change
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reserve: the wish may already be reserved or the list changed. Refresh and try again.'**
+  String get reserveWishConflict;
+
+  /// Access to the shared wish was denied
+  ///
+  /// In en, this message translates to:
+  /// **'This wish is no longer available to you.'**
+  String get reserveWishUnavailable;
+
+  /// Reservation result is unknown after an error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm the reservation. Check your connection before trying again.'**
+  String get reserveWishFailed;
+
   /// Connection invitations screen
   ///
   /// In en, this message translates to:

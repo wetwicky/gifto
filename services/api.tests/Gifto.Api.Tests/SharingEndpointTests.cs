@@ -20,10 +20,11 @@ public sealed class SharingEndpointTests : IDisposable
     private readonly InMemoryRelationshipStore _relationships = new();
     private readonly SharingListStore _lists = new();
     private readonly SharingWishStore _wishes = new();
+    private readonly SharingReservationStore _reservations = new();
     private readonly Factory _factory;
     private readonly TestClock _clock = new();
 
-    public SharingEndpointTests() => _factory = new Factory(_users, _relationships, _lists, _wishes, _clock);
+    public SharingEndpointTests() => _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _clock);
     public void Dispose() => _factory.Dispose();
     private static string Id(string uid) => UserIds.ForAuthUid(uid);
     private HttpClient Client(string uid, bool verified = true, string? email = null)
@@ -68,6 +69,48 @@ public sealed class SharingEndpointTests : IDisposable
             $"/v1/lists/{list.Id}/sharing/{Id(target)}");
         if (etag is not null) request.Headers.TryAddWithoutValidation("If-Match", etag);
         return client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task OnlyOneConnectedRecipientCanReserveAndOwnerCannot()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var stranger = Client("stranger");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        await Change(owner, list, "alex", true, ETag(_lists.Document(list.Id)));
+        var wishId = _wishes.Items[list.Id][0].Id;
+        var path = $"/v1/lists/{list.Id}/wishes/{wishId}/reservation";
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await alex.PostAsync(path, null)).StatusCode);
+        var reservation = Assert.Single(_reservations.Items.Values);
+        Assert.Equal(Id("marie"), reservation.ReserverId);
+        Assert.Equal("nothing", reservation.Visibility);
+    }
+
+    [Fact]
+    public async Task ConcurrentReservationsDoNotReplaceTheWinner()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        await Change(owner, list, "alex", true, ETag(_lists.Document(list.Id)));
+        var wishId = _wishes.Items[list.Id][0].Id;
+        var path = $"/v1/lists/{list.Id}/wishes/{wishId}/reservation";
+        var results = await Task.WhenAll(marie.PostAsync(path, null), alex.PostAsync(path, null));
+        Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Single(results, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Single(_reservations.Items);
     }
 
     [Fact]
@@ -363,7 +406,7 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     private sealed class Factory(InMemoryUserStore users, InMemoryRelationshipStore relationships,
-        SharingListStore lists, SharingWishStore wishes, TimeProvider clock) : WebApplicationFactory<Program>
+        SharingListStore lists, SharingWishStore wishes, SharingReservationStore reservations, TimeProvider clock) : WebApplicationFactory<Program>
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
@@ -383,6 +426,7 @@ public sealed class SharingEndpointTests : IDisposable
             services.Replace(ServiceDescriptor.Singleton<IRelationshipStore>(relationships));
             services.Replace(ServiceDescriptor.Singleton<IListStore>(lists));
             services.Replace(ServiceDescriptor.Singleton<IWishStore>(wishes));
+            services.Replace(ServiceDescriptor.Singleton<IReservationStore>(reservations));
             services.Replace(ServiceDescriptor.Singleton(clock));
         });
     }
@@ -437,9 +481,30 @@ public sealed class SharingEndpointTests : IDisposable
             return Task.FromResult<IReadOnlyList<StoredWish>>(Items[id].Select(w => new StoredWish(w, "\"wish\"")).ToList());
         }
         public Task<int> CountAsync(string id, CancellationToken ct) => Task.FromResult(Items[id].Count);
-        public Task<StoredWish?> FindAsync(string id, string wish, CancellationToken ct) => Task.FromResult<StoredWish?>(null);
+        public Task<StoredWish?> FindAsync(string id, string wish, CancellationToken ct) =>
+            Task.FromResult(Items.TryGetValue(id, out var items)
+                ? items.Where(w => w.Id == wish).Select(w => new StoredWish(w, "\"wish\"")).FirstOrDefault()
+                : null);
         public Task<StoredWish> CreateAsync(WishDocument wish, CancellationToken ct) => throw new NotSupportedException();
         public Task<WishReplaceOutcome> TryReplaceAsync(WishDocument wish, string etag, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> DeleteWithReservationAsync(string listId, string wishId, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class SharingReservationStore : IReservationStore
+    {
+        private readonly object _gate = new();
+        public Dictionary<string, ReservationDocument> Items { get; } = new();
+        public Task<ReservationCreateOutcome> TryCreateAsync(
+            StoredList list, StoredWish wish, ReservationDocument reservation, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                if (!Items.TryAdd(reservation.Id, reservation))
+                {
+                    return Task.FromResult(ReservationCreateOutcome.AlreadyReserved);
+                }
+                return Task.FromResult(ReservationCreateOutcome.Created);
+            }
+        }
     }
 }

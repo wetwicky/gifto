@@ -140,6 +140,40 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReservationBatchFencesGrantAndWishChangesAndNeverOverwritesWinner()
+    {
+        using var reservations = new CosmosReservationStore(_options);
+        var id = Guid.NewGuid().ToString("D");
+        var now = DateTimeOffset.UtcNow;
+        var list = await _lists.CreateAsync(
+            new ListDocument(id, id, "list", NewOwner(), "Noel", [], "active", now, now), CancellationToken.None);
+        var wish = await _wishes.CreateAsync(NewWish(id, "Livre", null), CancellationToken.None);
+        var first = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
+            wish.Wish.Id, NewOwner(), "nothing", now);
+        var updatedList = await _lists.TryReplaceAsync(list.List with { Name = "Updated" }, list.ETag, CancellationToken.None);
+
+        Assert.Equal(ReservationCreateOutcome.Changed,
+            await reservations.TryCreateAsync(list, wish, first, CancellationToken.None));
+        Assert.False(await DocumentExistsAsync(id, first.Id));
+        list = updatedList.List!;
+        var replacedWish = await _wishes.TryReplaceAsync(wish.Wish with { Name = "Updated" }, wish.ETag, CancellationToken.None);
+        Assert.Equal(ReservationCreateOutcome.Changed,
+            await reservations.TryCreateAsync(list, wish, first, CancellationToken.None));
+        Assert.False(await DocumentExistsAsync(id, first.Id));
+        wish = replacedWish.Wish!;
+
+        Assert.Equal(ReservationCreateOutcome.Created,
+            await reservations.TryCreateAsync(list, wish, first, CancellationToken.None));
+        var currentList = (await _lists.FindAsync(id, CancellationToken.None))!;
+        var currentWish = (await _wishes.FindAsync(id, wish.Wish.Id, CancellationToken.None))!;
+        Assert.Equal(ReservationCreateOutcome.AlreadyReserved,
+            await reservations.TryCreateAsync(currentList, currentWish, first with { ReserverId = NewOwner() }, CancellationToken.None));
+        var container = _cosmos.GetContainer(_options.Database, "lists");
+        var stored = await container.ReadItemAsync<ReservationDocument>(first.Id, new PartitionKey(id));
+        Assert.Equal(first.ReserverId, stored.Resource.ReserverId);
+    }
+
+    [Fact]
     public async Task AddingAReservationDoesNotChangeTheWishETagOrListDetailETag()
     {
         var listId = Guid.NewGuid().ToString("D");
