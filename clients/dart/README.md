@@ -97,6 +97,8 @@ Class | Method | HTTP request | Description
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [SharedListCollection](doc//SharedListCollection.md)
+ - [SharedListSummary](doc//SharedListSummary.md)
  - [SharingConnection](doc//SharingConnection.md)
  - [UpdateCurrencyRequest](doc//UpdateCurrencyRequest.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)

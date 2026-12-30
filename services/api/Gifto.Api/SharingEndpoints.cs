@@ -15,7 +15,7 @@ internal static class SharingEndpoints
         endpoints.MapGet("/v1/shared-lists", GetSharedAsync)
             .WithName("getSharedLists").WithTags("lists")
             .WithDescription("Active wishlists explicitly shared with me by my connections.")
-            .Produces<ListCollection>(200).Produces(401).Produces(403);
+            .Produces<SharedListCollection>(200).Produces(401).Produces(403);
         endpoints.MapGet("/v1/lists/{listId}/sharing", GetSharingAsync)
             .WithName("getListSharing").WithTags("lists")
             .WithDescription("Connections and grants for a wishlist I own.")
@@ -49,17 +49,23 @@ internal static class SharingEndpoints
         }
 
         var connections = await sharing.ConnectionsAsync(id!, email!, ct);
-        var items = new List<ListSummary>();
+        var items = new List<SharedListSummary>();
         foreach (var candidate in await lists.ListActiveGrantedToAsync(id!, ct))
         {
             var stored = await sharing.ReadableAsync(candidate.List.Id, id!, connections, ct);
-            if (stored is not null && stored.List.OwnerId != id && await sharing.FenceAsync(stored, ct))
+            if (stored is not null && stored.List.OwnerId != id)
             {
-                items.Add(Summary(stored.List));
+                var owner = connections.FirstOrDefault(c => c.Id == stored.List.OwnerId);
+                if (owner is not null && await sharing.FenceAsync(stored, ct))
+                {
+                    var list = stored.List;
+                    items.Add(new SharedListSummary(list.Id, list.Name, list.CreatedAt, list.UpdatedAt, ETag(list),
+                        string.IsNullOrWhiteSpace(owner.DisplayName) ? null : owner.DisplayName));
+                }
             }
         }
 
-        return Results.Ok(new ListCollection(items.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList()));
+        return Results.Ok(new SharedListCollection(items.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList()));
     }
 
     private static async Task<IResult> GetSharingAsync(
@@ -183,5 +189,8 @@ internal static class SharingEndpoints
     }
 
     private static string ETag(ListDocument list) => ListETag.For(list.Id, list.Name, list.UpdatedAt);
-    private static ListSummary Summary(ListDocument list) => new(list.Id, list.Name, list.CreatedAt, list.UpdatedAt, ETag(list));
 }
+
+internal sealed record SharedListSummary(
+    string Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string Etag, string? OwnerDisplayName);
+internal sealed record SharedListCollection(IReadOnlyList<SharedListSummary> Items);

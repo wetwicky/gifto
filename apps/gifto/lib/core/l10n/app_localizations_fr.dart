@@ -10,6 +10,15 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String sharedListOwnerLabel(String name) {
+    return 'Partagée par $name';
+  }
+
+  @override
+  String get sharedListOwnerUnnamed =>
+      'Partagée par une relation sans nom d’affichage';
+
+  @override
   String get sharingTitle => 'Partager cette liste';
 
   @override

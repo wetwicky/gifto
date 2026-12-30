@@ -48,6 +48,8 @@ part 'model/list_summary.dart';
 part 'model/me_response.dart';
 part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
+part 'model/shared_list_collection.dart';
+part 'model/shared_list_summary.dart';
 part 'model/sharing_connection.dart';
 part 'model/update_currency_request.dart';
 part 'model/update_me_request.dart';

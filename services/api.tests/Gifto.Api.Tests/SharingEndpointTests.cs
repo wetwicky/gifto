@@ -36,19 +36,19 @@ public sealed class SharingEndpointTests : IDisposable
         return client;
     }
 
-    private async Task Connect(HttpClient owner, HttpClient recipient, string uid)
+    private async Task Connect(HttpClient owner, HttpClient recipient, string uid, string senderUid = "owner")
     {
         Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync("/v1/invitations", new { email = $"{uid}@example.com" })).StatusCode);
         using var inbox = JsonDocument.Parse(await recipient.GetStringAsync("/v1/invitations"));
         var invitation = Assert.Single(inbox.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal(HttpStatusCode.NoContent, (await recipient.PostAsJsonAsync("/v1/invitations/accept",
-            new { fromEmail = "owner@example.com", invitationId = invitation.GetProperty("invitationId").GetString() })).StatusCode);
+            new { fromEmail = $"{senderUid}@example.com", invitationId = invitation.GetProperty("invitationId").GetString() })).StatusCode);
     }
 
-    private ListDocument List(string name = "Anniversaire", string status = "active")
+    private ListDocument List(string name = "Anniversaire", string status = "active", string owner = "owner")
     {
         var id = Guid.NewGuid().ToString("D");
-        var list = new ListDocument(id, id, "list", Id("owner"), name, [], status, _clock.Now, _clock.Now);
+        var list = new ListDocument(id, id, "list", Id(owner), name, [], status, _clock.Now, _clock.Now);
         _lists.Seed(list);
         _wishes.Items[id] = [new WishDocument(Guid.NewGuid().ToString("D"), id, "wish", "Livre",
             "Édition française", _clock.Now, _clock.Now, ["https://example.com/livre"])];
@@ -56,6 +56,12 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     private static string ETag(ListDocument list) => ListETag.For(list.Id, list.Name, list.UpdatedAt);
+
+    private async Task Profile(string uid, string? displayName, string status = "active")
+    {
+        var stored = await _users.FindAsync(Id(uid), default);
+        _users.Seed(stored!.User with { DisplayName = displayName, Status = status });
+    }
     private static Task<HttpResponseMessage> Change(HttpClient client, ListDocument list, string target, bool share, string? etag)
     {
         var request = new HttpRequestMessage(share ? HttpMethod.Put : HttpMethod.Delete,
@@ -269,6 +275,84 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/v1/lists/{deleting.Id}")).StatusCode);
     }
 
+    [Fact]
+    public async Task SharedDiscoveryAttributesSameNamedListsToCurrentConnectedOwnerNamesOnly()
+    {
+        using var viewer = Client("viewer");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(marie, viewer, "viewer", "marie");
+        await Connect(alex, viewer, "viewer", "alex");
+        await Profile("marie", "Marie");
+        await Profile("alex", "Alex");
+        var marieList = List("Noël", owner: "marie");
+        var alexList = List("Noël", owner: "alex");
+        var privateList = List("Secret", owner: "marie");
+        await Change(marie, marieList, "viewer", true, ETag(marieList));
+        await Change(alex, alexList, "viewer", true, ETag(alexList));
+
+        var shared = (await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, shared.Count);
+        Assert.Equal("Marie", shared.Single(i => i.GetProperty("id").GetString() == marieList.Id).GetProperty("ownerDisplayName").GetString());
+        Assert.Equal("Alex", shared.Single(i => i.GetProperty("id").GetString() == alexList.Id).GetProperty("ownerDisplayName").GetString());
+        foreach (var item in shared)
+        {
+            Assert.Equal("Noël", item.GetProperty("name").GetString());
+            Assert.Equal(new[] { "createdAt", "etag", "id", "name", "ownerDisplayName", "updatedAt" },
+                item.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.DoesNotContain("@", item.GetRawText());
+            Assert.DoesNotContain("reservation", item.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Id("marie"), item.GetRawText());
+            Assert.DoesNotContain(Id("alex"), item.GetRawText());
+            Assert.NotEqual(privateList.Id, item.GetProperty("id").GetString());
+        }
+
+        await Profile("marie", "Marie actuelle");
+        shared = (await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal("Marie actuelle", shared.Single(i => i.GetProperty("id").GetString() == marieList.Id).GetProperty("ownerDisplayName").GetString());
+        var owned = (await Json(marie, "/v1/lists")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, owned.Count);
+        Assert.All(owned, i => Assert.Equal(new[] { "createdAt", "etag", "id", "name", "updatedAt" },
+            i.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)));
+        Assert.False((await Json(marie, $"/v1/lists/{marieList.Id}")).TryGetProperty("ownerDisplayName", out _));
+
+        await Profile("alex", "Alex", "deleted");
+        var remaining = Assert.Single((await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Equal(marieList.Id, remaining.GetProperty("id").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SharedDiscoveryReturnsNullForMissingNamesWithoutEmailFallback(string? name)
+    {
+        using var owner = Client("owner");
+        using var viewer = Client("viewer");
+        await Connect(owner, viewer, "viewer");
+        await Profile("owner", name);
+        var list = List("Noël");
+        await Change(owner, list, "viewer", true, ETag(list));
+        var item = Assert.Single((await Json(viewer, "/v1/shared-lists")).GetProperty("items").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("ownerDisplayName").ValueKind);
+        Assert.DoesNotContain("@", item.GetRawText());
+    }
+
+    [Fact]
+    public async Task DiscoveryFenceDoesNotExposeNameWhenRevocationWins()
+    {
+        using var owner = Client("owner");
+        using var viewer = Client("viewer");
+        await Connect(owner, viewer, "viewer");
+        await Profile("owner", "Marie");
+        var list = List("Noël");
+        await Change(owner, list, "viewer", true, ETag(list));
+        _lists.BeforeReplace = () => _lists.Seed(_lists.Document(list.Id) with { Grants = [] });
+        var result = await Json(viewer, "/v1/shared-lists");
+        Assert.Empty(result.GetProperty("items").EnumerateArray());
+        Assert.DoesNotContain("Marie", result.GetRawText());
+    }
+
     private static async Task<JsonElement> Json(HttpClient client, string route)
     {
         var response = await client.GetAsync(route);
@@ -310,6 +394,7 @@ public sealed class SharingEndpointTests : IDisposable
         private long _version;
         public int ReplaceCalls { get; private set; }
         public bool RejectReplace { get; set; }
+        public Action? BeforeReplace { get; set; }
         public ListDocument? StaleCandidate { get; set; }
         public void Seed(ListDocument list) { lock (_gate) _data[list.Id] = new(list, $"\"v{++_version}\""); }
         public ListDocument Document(string id) { lock (_gate) return _data[id].List; }
@@ -327,6 +412,9 @@ public sealed class SharingEndpointTests : IDisposable
             lock (_gate)
             {
                 ReplaceCalls++;
+                var hook = BeforeReplace;
+                BeforeReplace = null;
+                hook?.Invoke();
                 if (RejectReplace) return Task.FromResult(new ListReplaceOutcome(null, false));
                 if (!_data.TryGetValue(list.Id, out var current)) return Task.FromResult(new ListReplaceOutcome(null, true));
                 if (current.ETag != etag) return Task.FromResult(new ListReplaceOutcome(null, false));

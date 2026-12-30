@@ -211,6 +211,10 @@ class ApiClient {
           return OnboardingRequest.fromJson(value);
         case 'OnboardingResponse':
           return OnboardingResponse.fromJson(value);
+        case 'SharedListCollection':
+          return SharedListCollection.fromJson(value);
+        case 'SharedListSummary':
+          return SharedListSummary.fromJson(value);
         case 'SharingConnection':
           return SharingConnection.fromJson(value);
         case 'UpdateCurrencyRequest':

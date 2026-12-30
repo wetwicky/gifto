@@ -10,6 +10,15 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String sharedListOwnerLabel(String name) {
+    return 'Shared by $name';
+  }
+
+  @override
+  String get sharedListOwnerUnnamed =>
+      'Shared by a connection without a display name';
+
+  @override
   String get sharingTitle => 'Share this list';
 
   @override

@@ -25,9 +25,10 @@ class ShareTarget {
 }
 
 class SharedWishlist {
-  const SharedWishlist(this.id, this.name);
+  const SharedWishlist(this.id, this.name, {this.ownerDisplayName});
   final String id;
   final String name;
+  final String? ownerDisplayName;
 }
 
 class SharingReply {
@@ -112,7 +113,11 @@ class ApiSharingClient implements SharingClient {
         SharingResult.loaded,
         lists: (body['items'] as List<dynamic>).map((dynamic item) {
           final list = item as Map<String, dynamic>;
-          return SharedWishlist(list['id'] as String, list['name'] as String);
+          return SharedWishlist(
+            list['id'] as String,
+            list['name'] as String,
+            ownerDisplayName: list['ownerDisplayName'] as String?,
+          );
         }).toList(),
       );
     } on Object {

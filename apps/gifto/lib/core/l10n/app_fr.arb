@@ -1,5 +1,7 @@
 {
   "@@locale": "fr",
+  "sharedListOwnerLabel": "Partagée par {name}",
+  "sharedListOwnerUnnamed": "Partagée par une relation sans nom d’affichage",
   "sharingTitle": "Partager cette liste",
   "sharingExplanation": "Seules les relations que tu choisis peuvent voir cette liste. Désactive l’accès pour arrêter le partage.",
   "sharingOffline": "Hors ligne : le partage ne peut pas être modifié.",

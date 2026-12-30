@@ -427,7 +427,7 @@ class ListsApi {
   }
 
   /// Active wishlists explicitly shared with me by my connections.
-  Future<ListCollection?> getSharedLists({ Future<void>? abortTrigger, }) async {
+  Future<SharedListCollection?> getSharedLists({ Future<void>? abortTrigger, }) async {
     final response = await getSharedListsWithHttpInfo(abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -436,7 +436,7 @@ class ListsApi {
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListCollection',) as ListCollection;
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'SharedListCollection',) as SharedListCollection;
     
     }
     return null;

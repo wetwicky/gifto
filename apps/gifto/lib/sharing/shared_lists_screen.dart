@@ -229,6 +229,14 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                 ListTile(
                                   key: Key('shared:${list.id}'),
                                   title: Text(list.name),
+                                  subtitle: Text(
+                                    list.ownerDisplayName?.trim().isNotEmpty ==
+                                            true
+                                        ? l10n.sharedListOwnerLabel(
+                                            list.ownerDisplayName!,
+                                          )
+                                        : l10n.sharedListOwnerUnnamed,
+                                  ),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: offline
                                       ? null

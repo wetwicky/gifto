@@ -13,6 +13,10 @@ The home toolbar's **Shared with me** opens only explicitly granted lists.
 Opening one displays complete wish names, notes and clickable HTTP(S) links,
 with no owner editing actions or reservation information. There is no public
 directory, profile lookup, or discovery of an owner's unshared lists.
+Each discovery row attributes the list to its active connected owner's current
+display name. Missing names use a localized unnamed-connection label, never an
+email or owner ID. Identical or missing display names can still be ambiguous;
+the lists remain independently addressable by their stable list IDs.
 
 This recipient journey covers #16: a connected recipient can open the shared
 Noël list and see names, notes and links, without discovering unshared lists.
@@ -36,7 +40,10 @@ Connection removal (#13) and reservations (#19) remain separate features.
   success; retry requires rereading authority. Each mutation changes only the
   requested grant. No blind retries or wildcard `If-Match`.
 - `GET /v1/shared-lists` queries only active lists containing the caller's grant,
-  then point-reads and authorizes every candidate.
+  then point-reads and authorizes every candidate. Its separate
+  `SharedListSummary` projection adds nullable `ownerDisplayName` from the
+  active connection's profile, without changing owner list responses. Names
+  refresh with discovery, subject to profile consistency and lifecycle races.
 - `GET /v1/lists/{listId}` now also permits explicitly granted connected
   recipients. Owner writes remain owner-only. Unauthorized, ungranted, revoked,
   malformed, unknown and deleting lists return the same 404.
@@ -56,7 +63,8 @@ validated before use. Impostors with the same email but a different profile ID,
 and unsupported email changes, do not inherit access.
 
 Recipient payloads reuse the existing wish-only projection: no reservation
-state, reserver identity, owner ID, grant IDs or connection directory. Successful
+state, reserver identity, owner ID, grant IDs or connection directory. The only
+owner attribution is the connected owner's display name in discovery. Successful
 discovery, settings and detail responses use `Cache-Control: no-store`.
 
 ## Revocation and lifecycle boundaries
@@ -77,6 +85,8 @@ shared content remains readable in memory while offline, including when the
 app is backgrounded but remains alive (#40). The offline message is visible,
 refresh/navigation/link actions are disabled, and no editing or reservation
 actions are offered. There is no persistent offline storage.
+Offline discovery retains the last delivered owner display names, not any
+subsequent profile changes.
 
 An online recheck hides content while pending or failed. A definite refusal
 clears both displayed content and the offline snapshot. A failed request retains

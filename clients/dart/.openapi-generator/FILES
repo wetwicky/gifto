@@ -32,6 +32,8 @@ lib/model/list_summary.dart
 lib/model/me_response.dart
 lib/model/onboarding_request.dart
 lib/model/onboarding_response.dart
+lib/model/shared_list_collection.dart
+lib/model/shared_list_summary.dart
 lib/model/sharing_connection.dart
 lib/model/update_currency_request.dart
 lib/model/update_me_request.dart

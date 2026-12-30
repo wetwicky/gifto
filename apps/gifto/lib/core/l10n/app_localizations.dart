@@ -98,6 +98,18 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Current display name of the connected owner of a shared list
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String sharedListOwnerLabel(String name);
+
+  /// Safe attribution fallback without email or identity inference
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by a connection without a display name'**
+  String get sharedListOwnerUnnamed;
+
   /// Wishlist sharing settings title and tooltip
   ///
   /// In en, this message translates to:

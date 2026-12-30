@@ -11,6 +11,7 @@ import 'package:gifto/sharing/shared_lists_screen.dart';
 import 'package:gifto/sharing/sharing_client.dart';
 import 'package:gifto/sharing/sharing_screen.dart';
 import 'package:gifto/wishes/wishes_client.dart';
+import 'package:gifto_api/api.dart' as generated;
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -30,7 +31,12 @@ void main() {
             return http.Response(
               jsonEncode({
                 'items': [
-                  {'id': 'list', 'name': 'Noël'},
+                  {'id': 'list', 'name': 'Noël', 'ownerDisplayName': 'Marie'},
+                  {
+                    'id': 'other-list',
+                    'name': 'Noël',
+                    'ownerDisplayName': 'Alex',
+                  },
                 ],
               }),
               200,
@@ -52,7 +58,9 @@ void main() {
       expect(settings.etag, '"v1"');
       expect(settings.targets.single.shared, isTrue);
       expect(settings.targets.single.displayName, 'Marie');
-      expect((await client.sharedLists('two')).lists.single.name, 'Noël');
+      final shared = (await client.sharedLists('two')).lists;
+      expect(shared.map((list) => list.name), ['Noël', 'Noël']);
+      expect(shared.map((list) => list.ownerDisplayName), ['Marie', 'Alex']);
       expect(
         (await client.change(
           'three',
@@ -96,6 +104,93 @@ void main() {
       );
     },
   );
+
+  for (final name in <String?>['Marie', null]) {
+    test(
+      'generated recipient model preserves nullable attribution $name without changing owner model',
+      () {
+        final payload = <String, dynamic>{
+          'id': 'list',
+          'name': 'Noël',
+          'createdAt': '2026-12-25T12:00:00Z',
+          'updatedAt': '2026-12-25T12:00:00Z',
+          'etag': '"v1"',
+          'ownerDisplayName': name,
+        };
+        final shared = generated.SharedListCollection.fromJson({
+          'items': [payload],
+        })!;
+        expect(shared.items.single.ownerDisplayName, name);
+        expect(shared.items.single.toJson()['ownerDisplayName'], name);
+        expect(shared.items.single.toJson().keys, isNot(contains('ownerId')));
+        final owned = generated.ListSummary.fromJson(
+          {...payload}..remove('ownerDisplayName'),
+        )!;
+        expect(owned.toJson().keys, isNot(contains('ownerDisplayName')));
+      },
+    );
+  }
+
+  for (final locale in ['en', 'fr']) {
+    testWidgets(
+      'same-named shared lists show their owners and localized unnamed fallback in $locale',
+      (tester) async {
+        final sharing = _Sharing()
+          ..lists = const [
+            SharedWishlist('marie-list', 'Noël', ownerDisplayName: 'Marie'),
+            SharedWishlist('alex-list', 'Noël', ownerDisplayName: 'Alex'),
+            SharedWishlist('unnamed-list', 'Noël'),
+            SharedWishlist('blank-list', 'Noël', ownerDisplayName: '   '),
+          ];
+        final wishes = _Wishes();
+        final router = GoRouter(
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const SharedListsScreen()),
+            GoRoute(
+              path: '/shared-lists/:listId',
+              builder: (_, state) =>
+                  SharedListsScreen(listId: state.pathParameters['listId']),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await _pump(
+          tester,
+          const SizedBox.shrink(),
+          sharing,
+          _Auth(),
+          wishes: wishes,
+          router: router,
+          locale: locale,
+        );
+        expect(find.text('Noël'), findsNWidgets(4));
+        expect(
+          find.text(locale == 'en' ? 'Shared by Marie' : 'Partagée par Marie'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(locale == 'en' ? 'Shared by Alex' : 'Partagée par Alex'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            locale == 'en'
+                ? 'Shared by a connection without a display name'
+                : 'Partagée par une relation sans nom d’affichage',
+          ),
+          findsNWidgets(2),
+        );
+        expect(find.text('Secret'), findsNothing);
+        expect(find.text('marie-list'), findsNothing);
+        await tester.tap(find.byKey(const Key('shared:marie-list')));
+        await tester.pumpAndSettle();
+        expect(wishes.listIds.single, 'marie-list');
+        expect(find.text('Livre'), findsOneWidget);
+        expect(find.text('Édition française, grand format.'), findsOneWidget);
+        expect(find.text('https://example.com/livre'), findsOneWidget);
+      },
+    );
+  }
 
   for (final refusal in [
     (401, '', SharingResult.unauthorized),
@@ -751,6 +846,7 @@ class _Sharing implements SharingClient {
   bool shared = false;
   int loads = 0;
   int version = 1;
+  List<SharedWishlist> lists = const [SharedWishlist('list', 'Noël')];
   final changes = <(String, bool, String)>[];
   SharingResult changeResult = SharingResult.changed;
   Completer<SharingReply>? pendingChange;
@@ -768,10 +864,8 @@ class _Sharing implements SharingClient {
   }
 
   @override
-  Future<SharingReply> sharedLists(String token) async => const SharingReply(
-    SharingResult.loaded,
-    lists: [SharedWishlist('list', 'Noël')],
-  );
+  Future<SharingReply> sharedLists(String token) async =>
+      SharingReply(SharingResult.loaded, lists: lists);
   @override
   Future<SharingReply> change(
     String token,
@@ -813,9 +907,11 @@ class _Wishes implements WishesClient {
   ListDetailLoadOutcome outcome = ListDetailLoaded(_detail);
   Completer<ListDetailLoadOutcome>? pending;
   int reads = 0;
+  final listIds = <String>[];
   @override
   Future<ListDetailLoadOutcome> getDetail(String token, String listId) async {
     reads++;
+    listIds.add(listId);
     return pending?.future ?? outcome;
   }
 

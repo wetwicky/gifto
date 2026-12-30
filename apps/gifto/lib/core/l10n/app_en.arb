@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "sharedListOwnerLabel": "Shared by {name}",
+  "@sharedListOwnerLabel": {"description": "Current display name of the connected owner of a shared list", "placeholders": {"name": {"type": "String"}}},
+  "sharedListOwnerUnnamed": "Shared by a connection without a display name",
+  "@sharedListOwnerUnnamed": {"description": "Safe attribution fallback without email or identity inference"},
   "sharingTitle": "Share this list",
   "@sharingTitle": {"description": "Wishlist sharing settings title and tooltip"},
   "sharingExplanation": "Only the connections you choose can see this list. Turn off access to stop sharing.",
