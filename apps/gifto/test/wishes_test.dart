@@ -32,6 +32,7 @@ WishItem _wish(
   String? notes,
   String? etag,
   int minute = 1,
+  List<String> links = const [],
 }) => WishItem(
   id: id,
   name: name,
@@ -39,6 +40,7 @@ WishItem _wish(
   createdAt: DateTime.utc(2026, 12, 25, 23, minute),
   updatedAt: DateTime.utc(2026, 12, 25, 23, minute),
   etag: etag ?? '"w1-$id"',
+  links: links,
 );
 
 WishlistDetail _detail(Wishlist list, List<WishItem> wishes) => WishlistDetail(
@@ -119,6 +121,88 @@ void main() {
   }
 
   group('US-GFT-15 list detail and wish CRUD', () {
+    testWidgets('adds, validates and removes product links', (tester) async {
+      wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+      wishes.onCreate = (listId, name, notes) async =>
+          WishWritten(_wish('w-links', name, links: wishes.lastLinks ?? []));
+      wishes.onUpdate = (listId, wishId, ifMatch, name, notes) async =>
+          WishWritten(_wish(wishId, name, links: wishes.lastLinks ?? []));
+      await pumpApp(tester);
+      await openNoel(tester);
+      await tester.tap(find.byKey(const Key('addWishEmpty')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wishNameField')), 'Livre');
+      await tester.ensureVisible(find.byKey(const Key('addWishLink')));
+      await tester.tap(find.byKey(const Key('addWishLink')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(2), 'not-a-url');
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Entre une adresse Web HTTP ou HTTPS valide.'),
+        findsOneWidget,
+      );
+      expect(wishes.lastLinks, isNull);
+
+      await tester.enterText(
+        find.byType(TextField).at(2),
+        'https://example.com/a',
+      );
+      await tester.ensureVisible(find.byKey(const Key('addWishLink')));
+      await tester.tap(find.byKey(const Key('addWishLink')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).at(3),
+        'https://shop.example.org/b',
+      );
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(wishes.lastLinks, [
+        'https://example.com/a',
+        'https://shop.example.org/b',
+      ]);
+      await tester.tap(find.byTooltip('Modifier « Livre »'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byTooltip('Retirer le lien').first);
+      await tester.tap(find.byTooltip('Retirer le lien').first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(wishes.lastLinks, ['https://shop.example.org/b']);
+      expect(find.text('https://shop.example.org/b'), findsOneWidget);
+    });
+
+    testWidgets('editing preloads saved links and can clear them', (
+      tester,
+    ) async {
+      final existing = _wish(
+        'w-links',
+        'Livre',
+        links: ['https://example.com/a'],
+      );
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(_detail(_noel, [existing])),
+      ];
+      wishes.onUpdate = (listId, wishId, ifMatch, name, notes) async =>
+          WishWritten(_wish(wishId, name, links: wishes.lastLinks ?? []));
+      await pumpApp(tester);
+      await openNoel(tester);
+      await tester.tap(find.byTooltip('Modifier « Livre »'));
+      await tester.pumpAndSettle();
+      expect(find.text('https://example.com/a'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Retirer le lien'));
+      await tester.tap(find.byTooltip('Retirer le lien'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(wishes.lastLinks, isEmpty);
+      expect(find.text('https://example.com/a'), findsNothing);
+    });
+
     testWidgets(
       'empty state lets the owner add a wish with name and multi-line notes',
       (tester) async {
@@ -593,6 +677,7 @@ class _FakeLists implements ListsClient {
 
 class _FakeWishes implements WishesClient {
   final Map<String, List<ListDetailLoadOutcome>> details = {};
+  List<String>? lastLinks;
   Future<WishWriteOutcome> Function(String listId, String name, String? notes)?
   onCreate;
   Future<WishWriteOutcome> Function(
@@ -625,7 +710,11 @@ class _FakeWishes implements WishesClient {
     String listId, {
     required String name,
     String? notes,
-  }) async => onCreate?.call(listId, name, notes) ?? const WishWriteFailed();
+    List<String>? links,
+  }) async {
+    lastLinks = links;
+    return onCreate?.call(listId, name, notes) ?? const WishWriteFailed();
+  }
 
   @override
   Future<WishWriteOutcome> update(
@@ -635,9 +724,12 @@ class _FakeWishes implements WishesClient {
     required String ifMatch,
     required String name,
     String? notes,
-  }) async =>
-      onUpdate?.call(listId, wishId, ifMatch, name, notes) ??
-      const WishWriteFailed();
+    List<String>? links,
+  }) async {
+    lastLinks = links;
+    return onUpdate?.call(listId, wishId, ifMatch, name, notes) ??
+        const WishWriteFailed();
+  }
 
   @override
   Future<WishDeleteOutcome> delete(

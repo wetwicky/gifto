@@ -363,12 +363,24 @@ class _WishList extends ConsumerWidget {
             ListTile(
               key: Key('wish:${wish.id}'),
               title: Text(wish.name),
-              subtitle: wish.notes == null
+              subtitle: wish.notes == null && wish.links.isEmpty
                   ? null
-                  : Text(
-                      wish.notes!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (wish.notes != null)
+                          Text(
+                            wish.notes!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        for (final link in wish.links)
+                          Text(
+                            link,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
                     ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,

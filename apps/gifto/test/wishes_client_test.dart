@@ -41,6 +41,10 @@ void main() {
                   'createdAt': '2026-12-25T23:00:00Z',
                   'updatedAt': '2026-12-25T23:00:00Z',
                   'etag': '"w1-abc"',
+                  'links': [
+                    'https://example.com/a',
+                    'https://shop.example.org/b',
+                  ],
                 },
               ],
             }),
@@ -56,6 +60,10 @@ void main() {
       final detail = (ok as ListDetailLoaded).detail;
       expect(detail.name, 'Noël');
       expect(detail.wishes.single.notes, 'édition 2026');
+      expect(detail.wishes.single.links, [
+        'https://example.com/a',
+        'https://shop.example.org/b',
+      ]);
 
       expect(await client.getDetail('tok', '404'), isA<ListDetailNotFound>());
       expect(
@@ -74,6 +82,12 @@ void main() {
       'https://api.example',
       MockClient((request) async {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
+        if (body['name'] == 'Livre') {
+          expect(body['links'], [
+            'https://example.com/a',
+            'https://shop.example.org/b',
+          ]);
+        }
         if (body['name'] == 'limit') {
           return http.Response('{"code":"wish_limit_reached"}', 409);
         }
@@ -91,6 +105,7 @@ void main() {
             'createdAt': '2026-12-25T23:00:00Z',
             'updatedAt': '2026-12-25T23:00:00Z',
             'etag': '"w1-1"',
+            'links': body['links'],
           }),
           201,
           headers: {'content-type': 'application/json'},
@@ -103,9 +118,14 @@ void main() {
       listId,
       name: 'Livre',
       notes: null,
+      links: ['https://example.com/a', 'https://shop.example.org/b'],
     );
     expect(created, isA<WishWritten>());
     expect((created as WishWritten).wish.notes, isNull);
+    expect(created.wish.links, [
+      'https://example.com/a',
+      'https://shop.example.org/b',
+    ]);
 
     final invalid = await client.create(
       'tok',

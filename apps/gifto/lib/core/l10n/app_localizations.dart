@@ -94,6 +94,36 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('fr')];
 
+  /// Label for the wish's product links
+  ///
+  /// In fr, this message translates to:
+  /// **'Liens'**
+  String get wishLinksLabel;
+
+  /// Label for an individual product link
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien vers un produit'**
+  String get wishLinkLabel;
+
+  /// Add another product link
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un lien'**
+  String get wishLinkAdd;
+
+  /// Remove a product link
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer le lien'**
+  String get wishLinkRemove;
+
+  /// Error for an invalid product link
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre une adresse Web HTTP ou HTTPS valide.'**
+  String get wishLinksInvalid;
+
   /// Application title
   ///
   /// In fr, this message translates to:

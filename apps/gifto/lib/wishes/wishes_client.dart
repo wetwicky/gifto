@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/core/config/api_config.dart';
 import 'package:gifto_api/api.dart';
@@ -14,6 +15,7 @@ class WishItem {
     required this.createdAt,
     required this.updatedAt,
     required this.etag,
+    this.links = const [],
   });
 
   final String id;
@@ -22,6 +24,7 @@ class WishItem {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String etag;
+  final List<String> links;
 
   @override
   bool operator ==(Object other) =>
@@ -29,12 +32,21 @@ class WishItem {
       other.id == id &&
       other.name == name &&
       other.notes == notes &&
+      listEquals(other.links, links) &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.etag == etag;
 
   @override
-  int get hashCode => Object.hash(id, name, notes, createdAt, updatedAt, etag);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    notes,
+    createdAt,
+    updatedAt,
+    etag,
+    Object.hashAll(links),
+  );
 }
 
 /// A wishlist with its wishes, oldest first (GET /v1/lists/{listId}).
@@ -174,6 +186,7 @@ abstract class WishesClient {
     String listId, {
     required String name,
     String? notes,
+    List<String>? links,
   });
 
   Future<WishWriteOutcome> update(
@@ -183,6 +196,7 @@ abstract class WishesClient {
     required String ifMatch,
     required String name,
     String? notes,
+    List<String>? links,
   });
 
   Future<WishDeleteOutcome> delete(
@@ -242,10 +256,14 @@ class ApiWishesClient implements WishesClient {
     String listId, {
     required String name,
     String? notes,
+    List<String>? links,
   }) async {
     try {
       final response = await _api(idToken)
-          .createWishWithHttpInfo(listId, WishRequest(name: name, notes: notes))
+          .createWishWithHttpInfo(
+            listId,
+            WishRequest(name: name, notes: notes, links: links),
+          )
           .timeout(_timeout);
       return switch (response.statusCode) {
         201 => _written(response),
@@ -269,6 +287,7 @@ class ApiWishesClient implements WishesClient {
     required String ifMatch,
     required String name,
     String? notes,
+    List<String>? links,
   }) async {
     try {
       final response = await _api(idToken)
@@ -276,7 +295,7 @@ class ApiWishesClient implements WishesClient {
             listId,
             wishId,
             ifMatch,
-            WishRequest(name: name, notes: notes),
+            WishRequest(name: name, notes: notes, links: links),
           )
           .timeout(_timeout);
       return switch (response.statusCode) {
@@ -383,12 +402,15 @@ WishItem? _wish(Object? json) {
   final id = json['id'];
   final name = json['name'];
   final notes = json['notes'];
+  final links = json['links'];
   final createdAt = DateTime.tryParse('${json['createdAt']}');
   final updatedAt = DateTime.tryParse('${json['updatedAt']}');
   final etag = json['etag'];
   if (id is! String ||
       name is! String ||
       (notes != null && notes is! String) ||
+      (links != null &&
+          (links is! List || links.any((value) => value is! String))) ||
       createdAt == null ||
       updatedAt == null ||
       etag is! String) {
@@ -398,6 +420,7 @@ WishItem? _wish(Object? json) {
     id: id,
     name: name,
     notes: notes as String?,
+    links: links == null ? const [] : List<String>.unmodifiable(links as List),
     createdAt: createdAt,
     updatedAt: updatedAt,
     etag: etag,

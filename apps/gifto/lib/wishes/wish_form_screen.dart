@@ -25,10 +25,12 @@ class WishFormScreen extends ConsumerStatefulWidget {
 class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   final _nameController = TextEditingController();
   final _notesController = TextEditingController();
+  final _linkControllers = <TextEditingController>[];
   bool _prefilled = false;
   bool _saving = false;
   String? _nameError;
   String? _notesError;
+  String? _linksError;
   String? _generalError;
 
   bool get _editing => widget.wishId != null;
@@ -37,7 +39,22 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   void dispose() {
     _nameController.dispose();
     _notesController.dispose();
+    for (final controller in _linkControllers) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  void _replaceLinks(List<String> links) {
+    final old = List<TextEditingController>.of(_linkControllers);
+    _linkControllers
+      ..clear()
+      ..addAll(links.map((link) => TextEditingController(text: link)));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in old) {
+        controller.dispose();
+      }
+    });
   }
 
   WishItem? _findWish(ListDetailState? state) {
@@ -107,7 +124,20 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     final l10n = AppLocalizations.of(context);
     final nameCheck = checkWishName(_nameController.text);
     final notesCheck = checkWishNotes(_notesController.text);
-    if (nameCheck is! WishNameValid || notesCheck is! WishNotesValid) {
+    final links = _linkControllers
+        .map((controller) => controller.text.trim())
+        .where((link) => link.isNotEmpty)
+        .toList();
+    final invalidLink = links.any((link) {
+      final uri = Uri.tryParse(link);
+      return uri == null ||
+          !uri.hasAuthority ||
+          uri.host.isEmpty ||
+          (uri.scheme != 'http' && uri.scheme != 'https');
+    });
+    if (nameCheck is! WishNameValid ||
+        notesCheck is! WishNotesValid ||
+        invalidLink) {
       setState(() {
         _nameError = nameCheck is WishNameValid
             ? null
@@ -115,6 +145,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         _notesError = notesCheck is WishNotesValid
             ? null
             : _notesMessage(l10n, notesCheck);
+        _linksError = invalidLink ? l10n.wishLinksInvalid : null;
         _generalError = null;
       });
       return;
@@ -132,6 +163,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       _saving = true;
       _nameError = null;
       _notesError = null;
+      _linksError = null;
       _generalError = null;
     });
 
@@ -145,6 +177,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               widget.listId,
               name: nameCheck.value,
               notes: notesCheck.value,
+              links: links,
             )
           : await client.update(
               token,
@@ -153,6 +186,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               ifMatch: currentWish.etag,
               name: nameCheck.value,
               notes: notesCheck.value,
+              links: links,
             );
     } on Object {
       outcome = const WishWriteFailed();
@@ -176,6 +210,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           _saving = false;
           if (field == 'notes') {
             _notesError = _notesReasonMessage(l10n, reason);
+          } else if (field == 'links') {
+            _linksError = l10n.wishLinksInvalid;
           } else {
             _nameError = _nameReasonMessage(l10n, reason);
           }
@@ -210,6 +246,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           _saving = false;
           _nameController.text = fresh.name;
           _notesController.text = fresh.notes ?? '';
+          _replaceLinks(fresh.links);
           _generalError = l10n.wishEditConflict;
         });
       case WishWriteNotFound():
@@ -257,6 +294,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           _prefilled = true;
           _nameController.text = existing.name;
           _notesController.text = existing.notes ?? '';
+          _replaceLinks(existing.links);
         } else {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -349,6 +387,64 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         ),
                       ),
                     ),
+                  const SizedBox(height: 16),
+                  Text(l10n.wishLinksLabel),
+                  for (final controller in _linkControllers)
+                    Row(
+                      key: ObjectKey(controller),
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            enabled: !_saving,
+                            keyboardType: TextInputType.url,
+                            decoration: InputDecoration(
+                              labelText: l10n.wishLinkLabel,
+                              hintText: 'https://example.com',
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.wishLinkRemove,
+                          onPressed: _saving
+                              ? null
+                              : () {
+                                  setState(
+                                    () => _linkControllers.remove(controller),
+                                  );
+                                  WidgetsBinding.instance.addPostFrameCallback(
+                                    (_) => controller.dispose(),
+                                  );
+                                },
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                      ],
+                    ),
+                  if (_linksError != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _linksError!,
+                        style: TextStyle(color: errorColor),
+                      ),
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const Key('addWishLink'),
+                      onPressed: _saving
+                          ? null
+                          : () {
+                              setState(
+                                () => _linkControllers.add(
+                                  TextEditingController(),
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.add_link),
+                      label: Text(l10n.wishLinkAdd),
+                    ),
+                  ),
                   if (_generalError != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),

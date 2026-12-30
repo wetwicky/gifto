@@ -41,7 +41,7 @@ internal static class WishEndpoints
         endpoints.MapPatch("/v1/lists/{listId}/wishes/{wishId}", PatchAsync)
             .WithName("updateWish")
             .WithTags("lists")
-            .WithDescription("Change the name and notes of a wish on a wishlist I own.")
+            .WithDescription("Change the name, notes and links of a wish on a wishlist I own.")
             .Accepts<WishRequest>("application/json")
             .Produces<Wish>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
@@ -96,7 +96,7 @@ internal static class WishEndpoints
             owned.List.Id,
             owned.List.Name,
             owned.List.UpdatedAt,
-            ordered.Select(w => new ListDetailWishProjection(w.Id, w.Name, w.Notes, w.UpdatedAt)));
+            ordered.Select(w => new ListDetailWishProjection(w.Id, w.Name, w.Notes, w.UpdatedAt, w.Links)));
 
         context.Response.Headers.ETag = detailETag;
         context.Response.Headers.CacheControl = "no-store";
@@ -145,7 +145,7 @@ internal static class WishEndpoints
         var now = time.GetUtcNow();
         var wishId = Guid.NewGuid().ToString("D");
         var created = await wishes.CreateAsync(
-            new WishDocument(wishId, owned.List.Id, "wish", parsed.Name!, parsed.Notes, now, now),
+            new WishDocument(wishId, owned.List.Id, "wish", parsed.Name!, parsed.Notes, now, now, parsed.Links ?? []),
             cancellationToken);
 
         var dto = Project(created.Wish);
@@ -212,6 +212,7 @@ internal static class WishEndpoints
         {
             Name = parsed.Name!,
             Notes = parsed.Notes,
+            Links = parsed.Links ?? stored.Wish.Links ?? [],
             UpdatedAt = time.GetUtcNow(),
         };
 
@@ -321,7 +322,7 @@ internal static class WishEndpoints
         return stored;
     }
 
-    private static async Task<(string? Name, string? Notes, IResult? Refusal)> ReadAndValidateBodyAsync(
+    private static async Task<(string? Name, string? Notes, IReadOnlyList<string>? Links, IResult? Refusal)> ReadAndValidateBodyAsync(
         HttpRequest request,
         CancellationToken cancellationToken)
     {
@@ -332,14 +333,14 @@ internal static class WishEndpoints
         }
         catch (JsonException)
         {
-            return (null, null, ValidationError("name", "required", "The wish name is not valid."));
+            return (null, null, null, ValidationError("name", "required", "The wish name is not valid."));
         }
 
         using (body)
         {
             if (body.RootElement.ValueKind != JsonValueKind.Object)
             {
-                return (null, null, ValidationError("name", "required", "The wish name is not valid."));
+                return (null, null, null, ValidationError("name", "required", "The wish name is not valid."));
             }
 
             string? rawName = body.RootElement.TryGetProperty("name", out var nameProp)
@@ -350,7 +351,7 @@ internal static class WishEndpoints
             var nameResult = WishName.Normalize(rawName);
             if (!nameResult.IsValid)
             {
-                return (null, null, ValidationError("name", nameResult.Reason, "The wish name is not valid."));
+                return (null, null, null, ValidationError("name", nameResult.Reason, "The wish name is not valid."));
             }
 
             JsonElement? rawNotes = body.RootElement.TryGetProperty("notes", out var notesProp)
@@ -360,18 +361,42 @@ internal static class WishEndpoints
             var notesResult = WishNotes.Normalize(rawNotes);
             if (!notesResult.IsValid)
             {
-                return (null, null, ValidationError("notes", notesResult.Reason, "The wish notes are not valid."));
+                return (null, null, null, ValidationError("notes", notesResult.Reason, "The wish notes are not valid."));
             }
 
-            return (nameResult.Value!, notesResult.Value, null);
+            List<string>? links = null;
+            if (body.RootElement.TryGetProperty("links", out var linksProp)
+                && linksProp.ValueKind != JsonValueKind.Null)
+            {
+                if (linksProp.ValueKind != JsonValueKind.Array)
+                {
+                    return (null, null, null, ValidationError("links", "invalid", "The wish links are not valid."));
+                }
+
+                links = [];
+                foreach (var item in linksProp.EnumerateArray())
+                {
+                    var value = item.ValueKind == JsonValueKind.String ? item.GetString()?.Trim() : null;
+                    if (string.IsNullOrEmpty(value)
+                        || !Uri.TryCreate(value, UriKind.Absolute, out var uri)
+                        || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                    {
+                        return (null, null, null, ValidationError("links", "invalid", "The wish links are not valid."));
+                    }
+
+                    links.Add(value);
+                }
+            }
+
+            return (nameResult.Value!, notesResult.Value, links, null);
         }
     }
 
     private static string ETagOf(WishDocument wish) =>
-        WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt);
+        WishETag.For(wish.Id, wish.Name, wish.Notes, wish.UpdatedAt, wish.Links);
 
     private static Wish Project(WishDocument wish) =>
-        new(wish.Id, wish.Name, wish.Notes, wish.CreatedAt, wish.UpdatedAt, ETagOf(wish));
+        new(wish.Id, wish.Name, wish.Notes, wish.CreatedAt, wish.UpdatedAt, ETagOf(wish), wish.Links ?? []);
 
     private static IResult ValidationError(string field, string? reason, string detail) =>
         Results.Problem(
@@ -400,7 +425,7 @@ internal static class WishEndpoints
             extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
-internal sealed record WishRequest(string Name, string? Notes = null);
+internal sealed record WishRequest(string Name, string? Notes = null, IReadOnlyList<string>? Links = null);
 
 internal sealed record Wish(
     string Id,
@@ -408,7 +433,8 @@ internal sealed record Wish(
     string? Notes,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    [property: JsonPropertyName("etag")] string ETag);
+    [property: JsonPropertyName("etag")] string ETag,
+    IReadOnlyList<string> Links);
 
 internal sealed record ListDetail(
     string Id,

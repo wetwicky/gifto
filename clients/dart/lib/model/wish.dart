@@ -19,6 +19,7 @@ class Wish {
     required this.createdAt,
     required this.updatedAt,
     required this.etag,
+    this.links = const [],
   });
 
   String id;
@@ -33,6 +34,8 @@ class Wish {
 
   String etag;
 
+  List<String> links;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is Wish &&
     other.id == id &&
@@ -40,7 +43,8 @@ class Wish {
     other.notes == notes &&
     other.createdAt == createdAt &&
     other.updatedAt == updatedAt &&
-    other.etag == etag;
+    other.etag == etag &&
+    _deepEquality.equals(other.links, links);
 
   @override
   int get hashCode =>
@@ -50,10 +54,11 @@ class Wish {
     (notes == null ? 0 : notes!.hashCode) +
     (createdAt.hashCode) +
     (updatedAt.hashCode) +
-    (etag.hashCode);
+    (etag.hashCode) +
+    (links.hashCode);
 
   @override
-  String toString() => 'Wish[id=$id, name=$name, notes=$notes, createdAt=$createdAt, updatedAt=$updatedAt, etag=$etag]';
+  String toString() => 'Wish[id=$id, name=$name, notes=$notes, createdAt=$createdAt, updatedAt=$updatedAt, etag=$etag, links=$links]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -67,6 +72,7 @@ class Wish {
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
       json[r'updatedAt'] = this.updatedAt.toUtc().toIso8601String();
       json[r'etag'] = this.etag;
+      json[r'links'] = this.links;
     return json;
   }
 
@@ -92,6 +98,8 @@ class Wish {
         assert(json[r'updatedAt'] != null, 'Required key "Wish[updatedAt]" has a null value in JSON.');
         assert(json.containsKey(r'etag'), 'Required key "Wish[etag]" is missing from JSON.');
         assert(json[r'etag'] != null, 'Required key "Wish[etag]" has a null value in JSON.');
+        assert(json.containsKey(r'links'), 'Required key "Wish[links]" is missing from JSON.');
+        assert(json[r'links'] != null, 'Required key "Wish[links]" has a null value in JSON.');
         return true;
       }());
 
@@ -102,6 +110,9 @@ class Wish {
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         updatedAt: mapDateTime(json, r'updatedAt', r'')!,
         etag: mapValueOfType<String>(json, r'etag')!,
+        links: json[r'links'] is Iterable
+            ? (json[r'links'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
       );
     }
     return null;
@@ -155,6 +166,7 @@ class Wish {
     'createdAt',
     'updatedAt',
     'etag',
+    'links',
   };
 }
 

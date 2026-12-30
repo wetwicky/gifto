@@ -10,6 +10,21 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get wishLinksLabel => 'Liens';
+
+  @override
+  String get wishLinkLabel => 'Lien vers un produit';
+
+  @override
+  String get wishLinkAdd => 'Ajouter un lien';
+
+  @override
+  String get wishLinkRemove => 'Retirer le lien';
+
+  @override
+  String get wishLinksInvalid => 'Entre une adresse Web HTTP ou HTTPS valide.';
+
+  @override
   String get appTitle => 'gifto';
 
   @override

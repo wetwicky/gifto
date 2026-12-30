@@ -15,25 +15,30 @@ class WishRequest {
   WishRequest({
     required this.name,
     this.notes,
+    this.links = const [],
   });
 
   String name;
 
   String? notes;
 
+  List<String>? links;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is WishRequest &&
     other.name == name &&
-    other.notes == notes;
+    other.notes == notes &&
+    _deepEquality.equals(other.links, links);
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (name.hashCode) +
-    (notes == null ? 0 : notes!.hashCode);
+    (notes == null ? 0 : notes!.hashCode) +
+    (links == null ? 0 : links!.hashCode);
 
   @override
-  String toString() => 'WishRequest[name=$name, notes=$notes]';
+  String toString() => 'WishRequest[name=$name, notes=$notes, links=$links]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -42,6 +47,11 @@ class WishRequest {
       json[r'notes'] = this.notes;
     } else {
       json[r'notes'] = null;
+    }
+    if (this.links != null) {
+      json[r'links'] = this.links;
+    } else {
+      json[r'links'] = null;
     }
     return json;
   }
@@ -65,6 +75,9 @@ class WishRequest {
       return WishRequest(
         name: mapValueOfType<String>(json, r'name')!,
         notes: mapValueOfType<String>(json, r'notes'),
+        links: json[r'links'] is Iterable
+            ? (json[r'links'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
       );
     }
     return null;

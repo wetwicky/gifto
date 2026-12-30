@@ -316,7 +316,7 @@ paths:
   /v1/lists/{listId}/wishes/{wishId}:
     patch:
       operationId: updateWish
-      description: Change the name and notes of a wish on a wishlist I own.
+      description: Change the name, notes and links of a wish on a wishlist I own.
       tags:
         - lists
       parameters:
@@ -498,6 +498,12 @@ components:
           type:
             - "null"
             - string
+        links:
+          type:
+            - "null"
+            - array
+          items:
+            type: string
     Wish:
       type: object
       required:
@@ -507,6 +513,7 @@ components:
         - createdAt
         - updatedAt
         - etag
+        - links
       properties:
         id:
           type: string
@@ -524,6 +531,10 @@ components:
           format: date-time
         etag:
           type: string
+        links:
+          type: array
+          items:
+            type: string
     ListDetail:
       type: object
       required:

@@ -89,6 +89,24 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Links_PersistOnCreateAndReplacement()
+    {
+        var listId = Guid.NewGuid().ToString("D");
+        var created = await _wishes.CreateAsync(
+            NewWish(listId, "Livre", null) with { Links = ["https://example.com/a", "https://shop.example.org/b"] },
+            CancellationToken.None);
+        var loaded = await _wishes.FindAsync(listId, created.Wish.Id, CancellationToken.None);
+        Assert.Equal(new[] { "https://example.com/a", "https://shop.example.org/b" }, loaded?.Wish.Links);
+        var replaced = await _wishes.TryReplaceAsync(
+            loaded!.Wish with { Links = ["https://shop.example.org/b"] },
+            loaded.ETag,
+            CancellationToken.None);
+        Assert.NotNull(replaced.Wish);
+        var reloaded = await _wishes.FindAsync(listId, created.Wish.Id, CancellationToken.None);
+        Assert.Equal(new[] { "https://shop.example.org/b" }, reloaded?.Wish.Links);
+    }
+
+    [Fact]
     public async Task DeleteWithReservation_RemovesWishAndReservationAtomically()
     {
         var listId = Guid.NewGuid().ToString("D");

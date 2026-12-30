@@ -573,6 +573,7 @@ class _FakeWishes implements WishesClient {
     String listId, {
     required String name,
     String? notes,
+    List<String>? links,
   }) async => const WishWriteFailed();
 
   @override
@@ -583,6 +584,7 @@ class _FakeWishes implements WishesClient {
     required String ifMatch,
     required String name,
     String? notes,
+    List<String>? links,
   }) async => const WishWriteFailed();
 
   @override
