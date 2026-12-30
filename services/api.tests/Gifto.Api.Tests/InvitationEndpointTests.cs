@@ -19,9 +19,10 @@ public sealed class InvitationEndpointTests : IDisposable
     private const string ProjectId = "demo-gifto";
     private readonly InMemoryUserStore _users = new();
     private readonly InMemoryRelationshipStore _relationships = new();
+    private readonly InMemoryListStore _lists = new();
     private readonly InvitationFactory _factory;
 
-    public InvitationEndpointTests() => _factory = new InvitationFactory(_users, _relationships);
+    public InvitationEndpointTests() => _factory = new InvitationFactory(_users, _relationships, _lists);
 
     public void Dispose() => _factory.Dispose();
 
@@ -43,7 +44,7 @@ public sealed class InvitationEndpointTests : IDisposable
         var invitation = Assert.Single(json.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal("marie@example.com", invitation.GetProperty("fromEmail").GetString());
         Assert.Equal(JsonValueKind.Null, invitation.GetProperty("fromDisplayName").ValueKind);
-        Assert.Equal(3, invitation.EnumerateObject().Count());
+        Assert.Equal(4, invitation.EnumerateObject().Count());
         Assert.Empty(await Items(marie));
         Assert.Empty(await Items(other));
     }
@@ -71,7 +72,7 @@ public sealed class InvitationEndpointTests : IDisposable
             var invitation = Assert.Single(await Items(alex));
             Assert.Equal(name, invitation.GetProperty("fromDisplayName").GetString());
             Assert.Equal("marie@example.com", invitation.GetProperty("fromEmail").GetString());
-            Assert.Equal(3, invitation.EnumerateObject().Count());
+            Assert.Equal(4, invitation.EnumerateObject().Count());
             Assert.Empty(await Items(other));
             Assert.Empty(await Items(marie));
             Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
@@ -115,7 +116,7 @@ public sealed class InvitationEndpointTests : IDisposable
         var unnamed = Assert.Single(invitations, item => item.GetProperty("fromEmail").GetString() == "unnamed@example.com");
         Assert.Equal("Named sender", named.GetProperty("fromDisplayName").GetString());
         Assert.Equal(JsonValueKind.Null, unnamed.GetProperty("fromDisplayName").ValueKind);
-        Assert.All(invitations, item => Assert.Equal(3, item.EnumerateObject().Count()));
+        Assert.All(invitations, item => Assert.Equal(4, item.EnumerateObject().Count()));
         Assert.Equal("named@example.com", Assert.Single(await Items(other)).GetProperty("fromEmail").GetString());
         Assert.Empty(await Items(wrongEmail));
         Assert.Equal(HttpStatusCode.Forbidden, (await unverified.GetAsync("/v1/invitations")).StatusCode);
@@ -210,8 +211,9 @@ public sealed class InvitationEndpointTests : IDisposable
         using var marie = Client("marie", "marie@example.com");
         using var alex = Client("alex", "alex@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
-        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/accept",
+            new { fromEmail = "marie@example.com", invitationId })).StatusCode);
 
         var first = await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
         var second = await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
@@ -232,10 +234,12 @@ public sealed class InvitationEndpointTests : IDisposable
         Seed("alex", "alex@example.com");
         Seed("impostor", "marie@example.com");
         using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
         using var impostor = Client("impostor", "marie@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
-        Assert.True(await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None));
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/accept",
+            new { fromEmail = "marie@example.com", invitationId })).StatusCode);
 
         var response = await impostor.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -277,7 +281,7 @@ public sealed class InvitationEndpointTests : IDisposable
         using var marie = Client("marie", "marie@example.com");
         using var alex = Client("alex", "alex@example.com");
         Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
-        var service = _factory.Services.GetRequiredService<RelationshipService>();
+        var invitationId = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
         using var start = new ManualResetEventSlim(false);
         var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
         {
@@ -287,15 +291,164 @@ public sealed class InvitationEndpointTests : IDisposable
         var accept = Task.Run(async () =>
         {
             start.Wait();
-            return await service.AcceptAsync(UserIds.ForAuthUid("alex"), "alex@example.com", "marie@example.com", CancellationToken.None);
+            return await alex.PostAsJsonAsync("/v1/invitations/accept",
+                new { fromEmail = "marie@example.com", invitationId });
         });
         start.Set();
-        Assert.True(await accept);
+        Assert.Equal(HttpStatusCode.NoContent, (await accept).StatusCode);
         await Task.WhenAll(tasks);
         Assert.Single(_relationships.Documents);
         Assert.Equal("connected", _relationships.Documents.Single().Status);
         Assert.Empty(await Items(alex));
         Assert.Empty(await Items(marie));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DecisionsAreRecipientOnlyAndNeverGrantListAccess(bool accept)
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        Seed("other", "other@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        using var other = Client("other", "other@example.com");
+        using var unverified = Client("alex", "alex@example.com", false);
+        using var wrongEmail = Client("alex", "other@example.com");
+        using var anonymous = _factory.CreateClient();
+        var listResponse = await alex.PostAsJsonAsync("/v1/lists", new { name = "Private" });
+        Assert.Equal(HttpStatusCode.Created, listResponse.StatusCode);
+        using var listJson = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+        var listId = listJson.RootElement.GetProperty("id").GetString()!;
+        await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        var invitation = Assert.Single(await Items(alex));
+        var payload = new { fromEmail = "marie@example.com", invitationId = invitation.GetProperty("invitationId").GetString() };
+        var path = accept ? "/v1/invitations/accept" : "/v1/invitations/decline";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await wrongEmail.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsJsonAsync(path, new { fromEmail = "alex@example.com", payload.invitationId })).StatusCode);
+
+        var response = await alex.PostAsJsonAsync(path, payload);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync(accept ? "/v1/invitations/decline" : "/v1/invitations/accept", payload)).StatusCode);
+        Assert.Empty(await Items(alex));
+        var relationship = Assert.Single(_relationships.Documents);
+        Assert.Equal(accept ? "connected" : "pending", relationship.Status);
+        if (accept)
+        {
+            Assert.Contains(UserIds.ForAuthUid("marie"), new[] { relationship.FirstUserId, relationship.SecondUserId });
+            Assert.Contains(UserIds.ForAuthUid("alex"), new[] { relationship.FirstUserId, relationship.SecondUserId });
+            Assert.Equal(HttpStatusCode.Conflict, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" })).StatusCode);
+        }
+        Assert.Empty(_lists.Document(listId)!.Grants);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{listId}")).StatusCode);
+        using var visible = JsonDocument.Parse(await marie.GetStringAsync("/v1/lists"));
+        Assert.Empty(visible.RootElement.GetProperty("items").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DecisionsRejectMissingOrInactiveSenderAndInactiveRecipient(bool accept)
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        var invitation = Assert.Single(await Items(alex));
+        var payload = new { fromEmail = "marie@example.com", invitationId = invitation.GetProperty("invitationId").GetString() };
+        var path = accept ? "/v1/invitations/accept" : "/v1/invitations/decline";
+        var senderId = UserIds.ForAuthUid("marie");
+        var sender = _users.Document(senderId)!;
+        foreach (var status in new[] { "inactive", "deleting", "deleted" })
+        {
+            _users.Seed(sender with { Status = status });
+            Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync(path, payload)).StatusCode);
+        }
+        _users.Remove(senderId);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync(path, payload)).StatusCode);
+        _users.Seed(sender);
+        var recipient = _users.Document(UserIds.ForAuthUid("alex"))!;
+        _users.Seed(recipient with { Status = "inactive" });
+        Assert.Equal(HttpStatusCode.Forbidden, (await alex.PostAsJsonAsync(path, payload)).StatusCode);
+        Assert.Equal("pending", Assert.Single(_relationships.Documents).Status);
+    }
+
+    [Fact]
+    public async Task DeclinePreservesOppositeInvitationAndStaleDecisionCannotAffectReinvitation()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        await alex.PostAsJsonAsync("/v1/invitations", new { email = "marie@example.com" });
+        var old = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        var oldPayload = new { fromEmail = "marie@example.com", invitationId = old };
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/decline", oldPayload)).StatusCode);
+        Assert.Single(await Items(marie));
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        var fresh = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.NotEqual(old, fresh);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync("/v1/invitations/accept", oldPayload)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/accept", new { fromEmail = "marie@example.com", invitationId = fresh })).StatusCode);
+        Assert.Empty(await Items(marie));
+        Assert.Equal("connected", Assert.Single(_relationships.Documents).Status);
+    }
+
+    [Fact]
+    public async Task LegacySlotWithoutIdCanBeDecidedAndCannotActOnReinvitation()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        var stored = (await _relationships.FindAsync(Assert.Single(_relationships.Documents).Id, CancellationToken.None))!;
+        var document = stored.Relationship;
+        var legacy = document.FirstToSecond is not null
+            ? document with { FirstToSecond = document.FirstToSecond with { InvitationId = null } }
+            : document with { SecondToFirst = document.SecondToFirst! with { InvitationId = null } };
+        Assert.True(await _relationships.TryReplaceAsync(legacy, stored.ETag, CancellationToken.None));
+        var id = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        Assert.Equal(id, Assert.Single(await Items(alex)).GetProperty("invitationId").GetString());
+        var request = new { fromEmail = "marie@example.com", invitationId = id };
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PostAsJsonAsync("/v1/invitations/decline", request)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsJsonAsync("/v1/invitations/accept", request)).StatusCode);
+        Assert.Single(await Items(alex));
+    }
+
+    [Fact]
+    public async Task ConcurrentConflictingDecisionsHaveExactlyOneWinner()
+    {
+        Seed("marie", "marie@example.com");
+        Seed("alex", "alex@example.com");
+        using var marie = Client("marie", "marie@example.com");
+        using var alex = Client("alex", "alex@example.com");
+        await marie.PostAsJsonAsync("/v1/invitations", new { email = "alex@example.com" });
+        var id = Assert.Single(await Items(alex)).GetProperty("invitationId").GetString();
+        using var start = new ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 30).Select(i => Task.Run(async () =>
+        {
+            start.Wait();
+            return await alex.PostAsJsonAsync(i % 2 == 0 ? "/v1/invitations/accept" : "/v1/invitations/decline",
+                new { fromEmail = "marie@example.com", invitationId = id });
+        })).ToArray();
+        start.Set();
+        var responses = await Task.WhenAll(tasks);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        Assert.Equal(29, responses.Count(response => response.StatusCode == HttpStatusCode.NotFound));
+        var winner = Array.FindIndex(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        Assert.Equal(winner % 2 == 0 ? "connected" : "pending", Assert.Single(_relationships.Documents).Status);
+        Assert.Empty(await Items(alex));
     }
 
     private void Seed(string uid, string? email) => _users.Seed(new UserDocument(
@@ -322,7 +475,7 @@ public sealed class InvitationEndpointTests : IDisposable
         return json.RootElement.GetProperty("code").GetString();
     }
 
-    private sealed class InvitationFactory(InMemoryUserStore users, InMemoryRelationshipStore relationships)
+    private sealed class InvitationFactory(InMemoryUserStore users, InMemoryRelationshipStore relationships, InMemoryListStore lists)
         : WebApplicationFactory<Program>
     {
         protected override IHost CreateHost(IHostBuilder builder)
@@ -343,6 +496,7 @@ public sealed class InvitationEndpointTests : IDisposable
             {
                 services.Replace(ServiceDescriptor.Singleton<IUserStore>(users));
                 services.Replace(ServiceDescriptor.Singleton<IRelationshipStore>(relationships));
+                services.Replace(ServiceDescriptor.Singleton<IListStore>(lists));
             });
     }
 }

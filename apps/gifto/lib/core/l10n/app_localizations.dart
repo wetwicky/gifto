@@ -164,6 +164,36 @@ abstract class AppLocalizations {
   /// **'No invitations yet.'**
   String get invitationsEmpty;
 
+  /// Accept a received invitation
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get inviteAccept;
+
+  /// Decline a received invitation
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get inviteDecline;
+
+  /// Invitation acceptance confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation accepted.'**
+  String get inviteAccepted;
+
+  /// Invitation decline confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation declined.'**
+  String get inviteDeclined;
+
+  /// Invitation was already decided or is unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is no longer available.'**
+  String get inviteUnavailable;
+
   /// Verified email is needed for invitations
   ///
   /// In en, this message translates to:

@@ -13,6 +13,105 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('decision client sends invitation identity and treats stale responses as unavailable', () async {
+    final requests = <http.Request>[];
+    final client = ApiInvitationsClient(
+      'https://api.example.test',
+      MockClient((request) async {
+        requests.add(request);
+        return http.Response('', requests.length == 1 ? 204 : 404);
+      }),
+    );
+    const invitation = IncomingInvitation(
+      'marie@example.com',
+      'Marie',
+      'invitation-1',
+    );
+    expect(
+      (await client.decide('token-a', invitation, accept: true)).result,
+      InvitationResult.accepted,
+    );
+    expect(
+      (await client.decide('token-b', invitation, accept: false)).result,
+      InvitationResult.unavailable,
+    );
+    expect(requests.map((r) => r.url.path), [
+      '/v1/invitations/accept',
+      '/v1/invitations/decline',
+    ]);
+    expect(requests.map((r) => r.headers['authorization']), [
+      'Bearer token-a',
+      'Bearer token-b',
+    ]);
+    expect(jsonDecode(requests.first.body), {
+      'fromEmail': 'marie@example.com',
+      'invitationId': 'invitation-1',
+    });
+  });
+
+  for (final accept in [true, false]) {
+    testWidgets(
+      'recipient can ${accept ? "accept" : "decline"} and refresh inbox',
+      (tester) async {
+        final auth = _Auth(email: 'alex@example.com')..verified = true;
+        final client = _Invitations(auth);
+        await _pump(tester, auth, client);
+        final key = Key(
+          '${accept ? "accept" : "decline"}Invitation-id-marie@example.com',
+        );
+        await tester.ensureVisible(find.byKey(key));
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+        expect(client.decisions.single.$1.fromEmail, 'marie@example.com');
+        expect(client.decisions.single.$2, accept);
+        expect(client.tokens, ['token-1', 'token-2', 'token-3']);
+        expect(find.text('marie@example.com'), findsNothing);
+        expect(
+          find.text(accept ? 'Invitation accepted.' : 'Invitation declined.'),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
+  testWidgets('offline invitations remain visible but decisions are disabled', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final client = _Invitations(auth);
+    await _pump(tester, auth, client, offline: true);
+    expect(find.text('marie@example.com'), findsOneWidget);
+    final accept = tester.widget<FilledButton>(
+      find.byKey(const Key('acceptInvitation-id-marie@example.com')),
+    );
+    final decline = tester.widget<OutlinedButton>(
+      find.byKey(const Key('declineInvitation-id-marie@example.com')),
+    );
+    expect(accept.onPressed, isNull);
+    expect(decline.onPressed, isNull);
+    expect(client.decisions, isEmpty);
+  });
+
+  testWidgets('stale decision reloads inbox without claiming success', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final client = _Invitations(auth)
+      ..decisionResult = InvitationResult.unavailable;
+    await _pump(tester, auth, client);
+    final button = find.byKey(
+      const Key('acceptInvitation-id-marie@example.com'),
+    );
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This invitation is no longer available.'),
+      findsOneWidget,
+    );
+    expect(find.text('Invitation accepted.'), findsNothing);
+  });
+
   test('API client sends the current bearer token and interprets privacy-safe refusals', () async {
     final requests = <http.Request>[];
     final client = ApiInvitationsClient(
@@ -230,7 +329,9 @@ void main() {
     expect(find.text('new-sender@example.com'), findsOneWidget);
 
     oldRequest.complete(
-      const InvitationReply(InvitationResult.loaded, ['marie@example.com']),
+      const InvitationReply(InvitationResult.loaded, [
+        IncomingInvitation('marie@example.com', 'marie@example.com', 'old'),
+      ]),
     );
     await tester.pumpAndSettle();
     expect(find.text('marie@example.com'), findsNothing);
@@ -241,15 +342,18 @@ void main() {
 Future<void> _pump(
   WidgetTester tester,
   _Auth auth,
-  InvitationsClient invitations,
-) async {
+  InvitationsClient invitations, {
+  bool offline = false,
+}) async {
   addTearDown(auth.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authGatewayProvider.overrideWithValue(auth),
         invitationsClientProvider.overrideWithValue(invitations),
-        offlineStatusProvider.overrideWith(_Online.new),
+        offlineStatusProvider.overrideWith(
+          offline ? _Offline.new : _Online.new,
+        ),
       ],
       child: const MaterialApp(
         locale: Locale('en'),
@@ -265,6 +369,11 @@ Future<void> _pump(
 class _Online extends OfflineStatusController {
   @override
   OfflineStatus build() => OfflineStatus.online;
+}
+
+class _Offline extends OfflineStatusController {
+  @override
+  OfflineStatus build() => OfflineStatus.offline;
 }
 
 class _Auth implements AuthGateway {
@@ -325,7 +434,10 @@ class _Invitations implements InvitationsClient {
       return delayed.future;
     }
     return auth.verified
-        ? InvitationReply(InvitationResult.loaded, senders)
+        ? InvitationReply(
+            InvitationResult.loaded,
+            senders.map((s) => IncomingInvitation(s, s, 'id-$s')).toList(),
+          )
         : const InvitationReply(InvitationResult.verifyEmail);
   }
 
@@ -334,4 +446,26 @@ class _Invitations implements InvitationsClient {
     sentTo = email;
     return InvitationReply(sendResult);
   }
+
+  @override
+  Future<InvitationReply> decide(
+    String token,
+    IncomingInvitation invitation, {
+    required bool accept,
+  }) async {
+    tokens.add(token);
+    decisions.add((invitation, accept));
+    if (decisionResult == null ||
+        decisionResult == InvitationResult.accepted ||
+        decisionResult == InvitationResult.declined) {
+      senders.remove(invitation.displayName);
+    }
+    return InvitationReply(
+      decisionResult ??
+          (accept ? InvitationResult.accepted : InvitationResult.declined),
+    );
+  }
+
+  final decisions = <(IncomingInvitation, bool)>[];
+  InvitationResult? decisionResult;
 }

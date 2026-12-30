@@ -198,6 +198,54 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accept a received invitation
+      description: Accept a pending invitation to the signed-in person's verified email.
+      tags:
+        - invitations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationDecisionRequest"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /v1/invitations/decline:
+    post:
+      operationId: declineInvitation
+      summary: Decline a received invitation
+      description: Decline a pending invitation to the signed-in person's verified email.
+      tags:
+        - invitations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationDecisionRequest"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
   /v1/lists:
     get:
       operationId: listMyLists
@@ -493,6 +541,7 @@ components:
         - fromEmail
         - createdAt
         - fromDisplayName
+        - invitationId
       properties:
         fromEmail:
           type: string
@@ -503,6 +552,8 @@ components:
           type:
             - "null"
             - string
+        invitationId:
+          type: string
     InvitationCollection:
       type: object
       required:
@@ -512,6 +563,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/InboundInvitation"
+    InvitationDecisionRequest:
+      type: object
+      required:
+        - fromEmail
+        - invitationId
+      properties:
+        fromEmail:
+          type:
+            - "null"
+            - string
+        invitationId:
+          type:
+            - "null"
+            - string
     InvitationRequest:
       type: object
       required:

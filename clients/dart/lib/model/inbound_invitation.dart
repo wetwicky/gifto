@@ -16,6 +16,7 @@ class InboundInvitation {
     required this.fromEmail,
     required this.createdAt,
     required this.fromDisplayName,
+    required this.invitationId,
   });
 
   String fromEmail;
@@ -24,21 +25,25 @@ class InboundInvitation {
 
   String? fromDisplayName;
 
+  String invitationId;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is InboundInvitation &&
     other.fromEmail == fromEmail &&
     other.createdAt == createdAt &&
-    other.fromDisplayName == fromDisplayName;
+    other.fromDisplayName == fromDisplayName &&
+    other.invitationId == invitationId;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (fromEmail.hashCode) +
     (createdAt.hashCode) +
-    (fromDisplayName == null ? 0 : fromDisplayName!.hashCode);
+    (fromDisplayName == null ? 0 : fromDisplayName!.hashCode) +
+    (invitationId.hashCode);
 
   @override
-  String toString() => 'InboundInvitation[fromEmail=$fromEmail, createdAt=$createdAt, fromDisplayName=$fromDisplayName]';
+  String toString() => 'InboundInvitation[fromEmail=$fromEmail, createdAt=$createdAt, fromDisplayName=$fromDisplayName, invitationId=$invitationId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -49,6 +54,7 @@ class InboundInvitation {
     } else {
       json[r'fromDisplayName'] = null;
     }
+      json[r'invitationId'] = this.invitationId;
     return json;
   }
 
@@ -68,6 +74,8 @@ class InboundInvitation {
         assert(json.containsKey(r'createdAt'), 'Required key "InboundInvitation[createdAt]" is missing from JSON.');
         assert(json[r'createdAt'] != null, 'Required key "InboundInvitation[createdAt]" has a null value in JSON.');
         assert(json.containsKey(r'fromDisplayName'), 'Required key "InboundInvitation[fromDisplayName]" is missing from JSON.');
+        assert(json.containsKey(r'invitationId'), 'Required key "InboundInvitation[invitationId]" is missing from JSON.');
+        assert(json[r'invitationId'] != null, 'Required key "InboundInvitation[invitationId]" has a null value in JSON.');
         return true;
       }());
 
@@ -75,6 +83,7 @@ class InboundInvitation {
         fromEmail: mapValueOfType<String>(json, r'fromEmail')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         fromDisplayName: mapValueOfType<String>(json, r'fromDisplayName'),
+        invitationId: mapValueOfType<String>(json, r'invitationId')!,
       );
     }
     return null;
@@ -125,6 +134,7 @@ class InboundInvitation {
     'fromEmail',
     'createdAt',
     'fromDisplayName',
+    'invitationId',
   };
 }
 

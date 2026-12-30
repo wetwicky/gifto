@@ -25,11 +25,15 @@ independent directional invitation slots and one relationship status. Creates
 are conditional on absence; changes and state-dependent duplicate/connected
 results are conditional on the document ETag. Opposite-direction invitations,
 acceptance, and connected checks therefore contend on the same document. The
-internal acceptance transition binds both profile IDs and clears the pending
-slots in one conditional replacement. Issue #11 must authorize acceptance
-using the recipient's current verified claim and use this transition rather
-than writing separate connection records. No acceptance endpoint or UI is
-exposed by this change.
+acceptance transition binds both profile IDs and clears the pending slots in
+one conditional replacement. Decline clears only the incoming slot, preserving
+an opposite-direction invitation. Neither decision grants list access.
+The recipient submits the sender email and the invitation's opaque id; a fresh
+random id is assigned to each new slot so an old decision cannot act on a
+later reinvitation. Existing slots without an id use a stable derived token.
+Duplicate and conflicting decisions return the same not-found response as an
+unavailable invitation. State-dependent responses validate the relationship
+ETag, including when a point read is stale.
 
 Inbound reads query by the verified email and project only the incoming slot.
 For each authorized incoming slot, the API reads the sender's profile. It omits
@@ -44,7 +48,14 @@ Cosmos query visibility follows the account's consistency configuration: across
 API instances an invitation can take time to appear, and a recently accepted
 invitation can temporarily remain visible. A stale query cannot recreate a
 connected invitation: writes still use the conditional document transition.
-Profile and relationship deletion, abuse reporting, email-change migration,
+Both decision endpoints recheck the authenticated recipient's active profile
+and verified email, then check that the sender profile is active. The sender
+check is point-in-time and subject to Cosmos consistency. User profiles and
+relationships are in different containers: a sender can be deactivated or
+deleted after that check and before the relationship replacement. There is no
+cross-container atomicity. Account deletion (#7) must coordinate profile
+lifecycle and relationship cleanup before public release; this feature does
+not implement that lifecycle. Profile and relationship deletion, abuse reporting, email-change migration,
 notification delivery and lifecycle policies remain separate work. There is no
 new invitation rate limiter; public deployment needs an abuse-control policy.
 

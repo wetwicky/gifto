@@ -187,6 +187,8 @@ class ApiClient {
           return InboundInvitation.fromJson(value);
         case 'InvitationCollection':
           return InvitationCollection.fromJson(value);
+        case 'InvitationDecisionRequest':
+          return InvitationDecisionRequest.fromJson(value);
         case 'InvitationRequest':
           return InvitationRequest.fromJson(value);
         case 'ListCollection':

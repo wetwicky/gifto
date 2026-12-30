@@ -43,6 +43,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationsEmpty => 'No invitations yet.';
 
   @override
+  String get inviteAccept => 'Accept';
+
+  @override
+  String get inviteDecline => 'Decline';
+
+  @override
+  String get inviteAccepted => 'Invitation accepted.';
+
+  @override
+  String get inviteDeclined => 'Invitation declined.';
+
+  @override
+  String get inviteUnavailable => 'This invitation is no longer available.';
+
+  @override
   String get inviteVerifyRequired =>
       'Verify your email to send or see invitations.';
 

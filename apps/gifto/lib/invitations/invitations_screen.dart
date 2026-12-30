@@ -123,6 +123,49 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
     });
   }
 
+  Future<void> _decide(
+    IncomingInvitation invitation, {
+    required bool accept,
+  }) async {
+    if (_busy || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final sessionVersion = _sessionVersion;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    InvitationReply reply;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || sessionVersion != _sessionVersion) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _busy = false);
+        return;
+      }
+      reply = await ref
+          .read(invitationsClientProvider)
+          .decide(token, invitation, accept: accept);
+    } on Object {
+      reply = const InvitationReply(InvitationResult.failed);
+    }
+    if (!mounted || sessionVersion != _sessionVersion) return;
+    if (reply.result == InvitationResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _message = reply.result;
+      if (reply.result == InvitationResult.verifyEmail) _reply = reply;
+    });
+    if (reply.result == InvitationResult.accepted ||
+        reply.result == InvitationResult.declined ||
+        reply.result == InvitationResult.unavailable) {
+      await _load();
+    }
+  }
+
   Future<void> _resend() async {
     if (_verificationBusy || _resendCooldown != null) return;
     final sessionVersion = _sessionVersion;
@@ -191,6 +234,9 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       InvitationResult.pending => l10n.invitePending,
       InvitationResult.connected => l10n.inviteConnected,
       InvitationResult.invalid => l10n.inviteInvalid,
+      InvitationResult.accepted => l10n.inviteAccepted,
+      InvitationResult.declined => l10n.inviteDeclined,
+      InvitationResult.unavailable => l10n.inviteUnavailable,
       InvitationResult.failed => l10n.inviteFailed,
       _ => null,
     };
@@ -243,7 +289,43 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (_reply!.senders.isEmpty) Text(l10n.invitationsEmpty),
-            for (final sender in _reply!.senders) ListTile(title: Text(sender)),
+            for (final invitation in _reply!.invitations)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(title: Text(invitation.displayName)),
+                  if (invitation.invitationId?.isNotEmpty ?? false)
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        FilledButton(
+                          key: Key(
+                            'acceptInvitation-${invitation.invitationId}',
+                          ),
+                          onPressed:
+                              _busy ||
+                                  offline ||
+                                  invitation.invitationId == null
+                              ? null
+                              : () => _decide(invitation, accept: true),
+                          child: Text(l10n.inviteAccept),
+                        ),
+                        OutlinedButton(
+                          key: Key(
+                            'declineInvitation-${invitation.invitationId}',
+                          ),
+                          onPressed:
+                              _busy ||
+                                  offline ||
+                                  invitation.invitationId == null
+                              ? null
+                              : () => _decide(invitation, accept: false),
+                          child: Text(l10n.inviteDecline),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             TextButton(
               key: const Key('refreshInvitations'),
               onPressed: _busy || offline ? null : _load,

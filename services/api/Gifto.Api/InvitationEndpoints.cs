@@ -29,6 +29,28 @@ internal static class InvitationEndpoints
             .Produces<InvitationCollection>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        endpoints.MapPost("/v1/invitations/accept", AcceptAsync)
+            .WithName("acceptInvitation")
+            .WithTags("invitations")
+            .WithSummary("Accept a received invitation")
+            .WithDescription("Accept a pending invitation to the signed-in person's verified email.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
+
+        endpoints.MapPost("/v1/invitations/decline", DeclineAsync)
+            .WithName("declineInvitation")
+            .WithTags("invitations")
+            .WithSummary("Decline a received invitation")
+            .WithDescription("Decline a pending invitation to the signed-in person's verified email.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> SendAsync(
@@ -82,10 +104,42 @@ internal static class InvitationEndpoints
 
             var name = profile.User.DisplayName;
             items.Add(new InboundInvitation(invitation.FromEmail, invitation.CreatedAt,
-                string.IsNullOrWhiteSpace(name) ? null : name));
+                string.IsNullOrWhiteSpace(name) ? null : name, invitation.InvitationId));
         }
 
         return Results.Ok(new InvitationCollection(items));
+    }
+
+    private static Task<IResult> AcceptAsync(
+        InvitationDecisionRequest request, HttpContext context, ClaimsPrincipal user, IUserStore users,
+        RelationshipService relationships, CancellationToken cancellationToken) =>
+        DecideAsync(request, context, user, users, relationships, true, cancellationToken);
+
+    private static Task<IResult> DeclineAsync(
+        InvitationDecisionRequest request, HttpContext context, ClaimsPrincipal user, IUserStore users,
+        RelationshipService relationships, CancellationToken cancellationToken) =>
+        DecideAsync(request, context, user, users, relationships, false, cancellationToken);
+
+    private static async Task<IResult> DecideAsync(
+        InvitationDecisionRequest request, HttpContext context, ClaimsPrincipal user, IUserStore users,
+        RelationshipService relationships, bool accept, CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (id, email, refusal) = await CallerAsync(user, users, cancellationToken);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        var from = NormalizeEmail(request.FromEmail);
+        if (from is null || from == email || string.IsNullOrWhiteSpace(request.InvitationId) || request.InvitationId.Length > 64)
+        {
+            return Problem(StatusCodes.Status400BadRequest, "invalid_invitation", "Invalid invitation.");
+        }
+
+        return await relationships.DecideAsync(id!, email!, from, request.InvitationId, accept, users, cancellationToken)
+            ? Results.NoContent()
+            : Results.NotFound();
     }
 
     private static async Task<(string? Id, string? Email, IResult? Refusal)> CallerAsync(
@@ -133,5 +187,6 @@ internal static class InvitationEndpoints
 }
 
 internal sealed record InvitationRequest(string? Email);
+internal sealed record InvitationDecisionRequest(string? FromEmail, string? InvitationId);
 internal sealed record InvitationCollection(IReadOnlyList<InboundInvitation> Items);
-internal sealed record InboundInvitation(string FromEmail, DateTimeOffset CreatedAt, string? FromDisplayName);
+internal sealed record InboundInvitation(string FromEmail, DateTimeOffset CreatedAt, string? FromDisplayName, string InvitationId);
