@@ -68,6 +68,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**deleteWish**](doc//ListsApi.md#deletewish) | **DELETE** /v1/lists/{listId}/wishes/{wishId} | 
 *ListsApi* | [**getConnections**](doc//ListsApi.md#getconnections) | **GET** /v1/connections | 
 *ListsApi* | [**getList**](doc//ListsApi.md#getlist) | **GET** /v1/lists/{listId} | 
+*ListsApi* | [**getListReservations**](doc//ListsApi.md#getlistreservations) | **GET** /v1/lists/{listId}/reservations | 
 *ListsApi* | [**getListSharing**](doc//ListsApi.md#getlistsharing) | **GET** /v1/lists/{listId}/sharing | 
 *ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
@@ -98,6 +99,8 @@ Class | Method | HTTP request | Description
  - [MeResponse](doc//MeResponse.md)
  - [OnboardingRequest](doc//OnboardingRequest.md)
  - [OnboardingResponse](doc//OnboardingResponse.md)
+ - [ReservationStatus](doc//ReservationStatus.md)
+ - [ReservationStatusCollection](doc//ReservationStatusCollection.md)
  - [SharedListCollection](doc//SharedListCollection.md)
  - [SharedListSummary](doc//SharedListSummary.md)
  - [SharingConnection](doc//SharingConnection.md)

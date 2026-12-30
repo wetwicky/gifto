@@ -224,6 +224,24 @@ abstract class AppLocalizations {
   /// **'Reserved by you'**
   String get reservedByYou;
 
+  /// An unreserved wish
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get wishAvailable;
+
+  /// Reserved wish with no available reserver name
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get reservedUnnamed;
+
+  /// A wish reserved by a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved by {name}'**
+  String reservedBy(String name);
+
   /// A reservation has been created with hidden visibility
   ///
   /// In en, this message translates to:

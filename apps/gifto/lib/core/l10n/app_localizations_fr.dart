@@ -85,6 +85,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reservedByYou => 'Réservé par toi';
 
   @override
+  String get wishAvailable => 'Disponible';
+
+  @override
+  String get reservedUnnamed => 'Réservé';
+
+  @override
+  String reservedBy(String name) {
+    return 'Réservé par $name';
+  }
+
+  @override
   String get reserveWishSuccess =>
       'Souhait réservé. La personne propriétaire ne peut pas voir ta réservation.';
 

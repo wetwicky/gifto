@@ -171,6 +171,9 @@ public sealed class CosmosWishStoreTests : IDisposable
         var container = _cosmos.GetContainer(_options.Database, "lists");
         var stored = await container.ReadItemAsync<ReservationDocument>(first.Id, new PartitionKey(id));
         Assert.Equal(first.ReserverId, stored.Resource.ReserverId);
+        var listed = await reservations.ListAsync(id, CancellationToken.None);
+        Assert.Equal(first, Assert.Single(listed));
+        Assert.Empty(await reservations.ListAsync(Guid.NewGuid().ToString("D"), CancellationToken.None));
     }
 
     [Fact]
