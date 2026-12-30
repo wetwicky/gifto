@@ -1,0 +1,84 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gifto/events/event_client.dart';
+import 'package:gifto_api/api.dart' as generated;
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  final event = {
+    'id': 'event',
+    'organizerId': 'owner',
+    'kind': 'birthday',
+    'beneficiaryId': 'marie',
+    'participantIds': ['owner', 'marie'],
+    'date': '2027-03-15',
+    'targetTenThousandths': 300000,
+    'currency': 'EUR',
+    'createdAt': '2026-12-01T00:00:00Z',
+  };
+
+  test(
+    'uses authenticated generated routes and preserves event values',
+    () async {
+      final client = ApiEventClient(
+        'https://api.example.test/',
+        MockClient((request) async {
+          expect(request.url.path, '/v1/events');
+          expect(request.headers['authorization'], 'Bearer token');
+          if (request.method == 'POST') {
+            expect(jsonDecode(request.body), {
+              'kind': 'birthday',
+              'beneficiaryId': 'marie',
+              'participantIds': ['marie'],
+              'date': '2027-03-15',
+              'targetTenThousandths': 300000,
+              'currency': 'EUR',
+            });
+            return http.Response(jsonEncode(event), 201);
+          }
+          return http.Response(
+            jsonEncode({
+              'items': [event],
+            }),
+            200,
+          );
+        }),
+      );
+      final request = generated.CreateEventRequest(
+        kind: 'birthday',
+        beneficiaryId: 'marie',
+        participantIds: ['marie'],
+        date: DateTime(2027, 3, 15),
+        targetTenThousandths: 300000,
+        currency: 'EUR',
+      );
+      final created = await client.create('token', request);
+      expect(created.result, EventResult.created);
+      expect(created.events.single.currency, 'EUR');
+      final listed = await client.list('token');
+      expect(listed.result, EventResult.loaded);
+      expect(listed.events.single.date, DateTime(2027, 3, 15));
+      expect(listed.events.single.targetTenThousandths, 300000);
+    },
+  );
+
+  test('never claims success for refusals or malformed responses', () async {
+    var status = 409;
+    var body = '';
+    final client = ApiEventClient(
+      'https://api.example.test',
+      MockClient((_) async => http.Response(body, status)),
+    );
+    expect((await client.list('token')).result, EventResult.conflict);
+    status = 403;
+    body = '{"code":"email_unverified"}';
+    expect((await client.list('token')).result, EventResult.verifyEmail);
+    status = 401;
+    expect((await client.list('token')).result, EventResult.unauthorized);
+    status = 200;
+    body = '{"items":[{}]}';
+    expect((await client.list('token')).result, EventResult.failed);
+  });
+}
