@@ -75,6 +75,7 @@ Class | Method | HTTP request | Description
 *ListsApi* | [**getOwnerReservations**](doc//ListsApi.md#getownerreservations) | **GET** /v1/lists/{listId}/owner-reservations | 
 *ListsApi* | [**getSharedLists**](doc//ListsApi.md#getsharedlists) | **GET** /v1/shared-lists | 
 *ListsApi* | [**listMyLists**](doc//ListsApi.md#listmylists) | **GET** /v1/lists | 
+*ListsApi* | [**removeConnection**](doc//ListsApi.md#removeconnection) | **DELETE** /v1/connections/{connectionId} | 
 *ListsApi* | [**renameList**](doc//ListsApi.md#renamelist) | **PATCH** /v1/lists/{listId} | 
 *ListsApi* | [**reserveWish**](doc//ListsApi.md#reservewish) | **POST** /v1/lists/{listId}/wishes/{wishId}/reservation | 
 *ListsApi* | [**setReservationVisibility**](doc//ListsApi.md#setreservationvisibility) | **PUT** /v1/lists/{listId}/wishes/{wishId}/reservation/visibility | 

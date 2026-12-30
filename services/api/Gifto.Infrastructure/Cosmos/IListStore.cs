@@ -18,7 +18,9 @@ public sealed record ListDocument(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    DateTimeOffset? DeletingSince = null);
+    DateTimeOffset? DeletingSince = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyDictionary<string, string>? GrantVersions = null);
 
 /// <summary>A list as stored, with the Cosmos <c>_etag</c> of that version (quoted).</summary>
 public sealed record StoredList(ListDocument List, string ETag);

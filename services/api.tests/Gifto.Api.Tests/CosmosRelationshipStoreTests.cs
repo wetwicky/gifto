@@ -57,11 +57,13 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
             FirstToSecond = null,
             FirstUserId = "sender",
             SecondUserId = "recipient",
+            ConnectionVersion = "generation-1",
         };
         var replacements = await Task.WhenAll(Enumerable.Range(0, 10)
             .Select(_ => _store.TryReplaceAsync(connected, stored.ETag, CancellationToken.None)));
         Assert.Single(replacements, replaced => replaced);
         Assert.Equal("connected", (await _store.FindAsync(id, CancellationToken.None))?.Relationship.Status);
+        Assert.Equal("generation-1", (await _store.FindAsync(id, CancellationToken.None))?.Relationship.ConnectionVersion);
         Assert.DoesNotContain(await _store.FindPendingForEmailAsync(second, CancellationToken.None), item => item.Id == id);
         Assert.Equal(id, Assert.Single(await _store.FindConnectedForEmailAsync(first, CancellationToken.None)).Id);
         Assert.Equal(id, Assert.Single(await _store.FindConnectedForEmailAsync(second, CancellationToken.None)).Id);
@@ -108,5 +110,32 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
             .Select(_ => service.InviteAsync("marie", marie, alex, CancellationToken.None)));
         Assert.All(after, outcome => Assert.Equal(InvitationOutcome.AlreadyConnected, outcome));
         Assert.Empty(await service.InboundAsync(alex, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ConcurrentRemovalsAndReconnectionKeepDistinctVersions()
+    {
+        var suffix = Guid.NewGuid().ToString("N");
+        var marie = $"marie-{suffix}@example.com";
+        var alex = $"alex-{suffix}@example.com";
+        var users = new InMemoryUserStore();
+        users.Seed(new UserDocument("marie", "auth-marie", marie, null,
+            DateTimeOffset.UtcNow, "terms", "privacy", DateTimeOffset.UtcNow, "active"));
+        var service = new RelationshipService(_store, TimeProvider.System);
+        Assert.Equal(InvitationOutcome.Created, await service.InviteAsync("marie", marie, alex, CancellationToken.None));
+        var invitation = Assert.Single(await service.InboundAsync(alex, CancellationToken.None));
+        Assert.True(await service.DecideAsync("alex", alex, marie, invitation.InvitationId, true, users, CancellationToken.None));
+        var before = Assert.Single(await _store.FindConnectedForEmailAsync(alex, CancellationToken.None));
+        Assert.NotNull(before.ConnectionVersion);
+        var removals = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => service.RemoveAsync("alex", alex, "marie", before.ConnectionVersion!, CancellationToken.None)));
+        Assert.Single(removals, won => won);
+        Assert.Equal(InvitationOutcome.Created, await service.InviteAsync("marie", marie, alex, CancellationToken.None));
+        invitation = Assert.Single(await service.InboundAsync(alex, CancellationToken.None));
+        Assert.True(await service.DecideAsync("alex", alex, marie, invitation.InvitationId, true, users, CancellationToken.None));
+        var after = Assert.Single(await _store.FindConnectedForEmailAsync(alex, CancellationToken.None));
+        Assert.NotEqual(before.ConnectionVersion, after.ConnectionVersion);
+        Assert.False(await service.RemoveAsync("alex", alex, "marie", before.ConnectionVersion!, CancellationToken.None));
+        Assert.Single(await _store.FindConnectedForEmailAsync(alex, CancellationToken.None));
     }
 }

@@ -73,6 +73,94 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task RemovingConnectionRevokesBothDirectionsWithoutRestoringOldGrantsOnReconnect()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var first = List();
+        var second = List(owner: "marie");
+        await Change(owner, first, "marie", true, ETag(first));
+        await Change(marie, second, "owner", true, ETag(second));
+        var wish = _wishes.Items[first.Id][0];
+        var reservePath = $"/v1/lists/{first.Id}/wishes/{wish.Id}/reservation";
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsync(reservePath, null)).StatusCode);
+        var connection = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        var version = connection.GetProperty("version").GetString();
+        var removal = $"/v1/connections/{Id("marie")}?version={version}";
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(removal)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{first.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/v1/lists/{second.Id}")).StatusCode);
+        Assert.Single(_reservations.Items);
+        var reservationToken = Assert.Single(_reservations.Items.Values).Token;
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsync($"{reservePath}/visibility?token={reservationToken}&visibility=anonymous", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.DeleteAsync($"{reservePath}?token={reservationToken}")).StatusCode);
+        await Connect(owner, marie, "marie");
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{first.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/v1/lists/{second.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(removal)).StatusCode);
+        var refreshed = _lists.Document(first.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, refreshed, "marie", true, ETag(refreshed))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/lists/{first.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task RemovingConnectionsRequiresTheBoundParticipantAndCurrentVersion()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var outsider = Client("outsider");
+        using var unverified = Client("owner", false);
+        await Connect(owner, marie, "marie");
+        var connection = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        var version = connection.GetProperty("version").GetString();
+        var path = $"/v1/connections/{Id("marie")}?version={version}";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unverified.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.DeleteAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync($"{path}wrong")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.DeleteAsync($"/v1/connections/{Id("marie")}")).StatusCode);
+        Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ShareRacingReconnectionCannotReviveAnOldGrant()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        _lists.BeforeReplace = () =>
+        {
+            var relationship = Assert.Single(_relationships.Documents);
+            var stored = _relationships.FindAsync(relationship.Id, default).GetAwaiter().GetResult()!;
+            Assert.True(_relationships.TryReplaceAsync(
+                stored.Relationship with { ConnectionVersion = Guid.NewGuid().ToString("N") },
+                stored.ETag, default).GetAwaiter().GetResult());
+        };
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, "marie", true, ETag(list))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        var settings = await Json(owner, $"/v1/lists/{list.Id}/sharing");
+        Assert.False(Assert.Single(settings.GetProperty("items").EnumerateArray()).GetProperty("shared").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ExistingLegacyGrantsContinueToWorkUntilConnectionChanges()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var current = Assert.Single(_relationships.Documents);
+        var stored = (await _relationships.FindAsync(current.Id, default))!;
+        Assert.True(await _relationships.TryReplaceAsync(current with { ConnectionVersion = null }, stored.ETag, default));
+        var list = List();
+        _lists.Seed(list with { Grants = [Id("marie")] });
+        Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/lists/{list.Id}")).StatusCode);
+        var connection = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        Assert.Equal("legacy", connection.GetProperty("version").GetString());
+    }
+
+    [Fact]
     public async Task ReportsRecordOnlyVisibleTargetsAndAcknowledgeAfterWrite()
     {
         using var owner = Client("owner");
@@ -366,7 +454,8 @@ public sealed class SharingEndpointTests : IDisposable
         var item = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
         Assert.Equal(Id("marie"), item.GetProperty("id").GetString());
         Assert.Equal("marie", item.GetProperty("displayName").GetString());
-        Assert.Equal(2, item.EnumerateObject().Count());
+        Assert.False(string.IsNullOrEmpty(item.GetProperty("version").GetString()));
+        Assert.Equal(3, item.EnumerateObject().Count());
         using var impostor = Client("impostor", email: "owner@example.com");
         Assert.Empty((await Json(impostor, "/v1/connections")).GetProperty("items").EnumerateArray());
         using var changed = Client("owner", email: "new@example.com");

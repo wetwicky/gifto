@@ -188,6 +188,7 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
                     SecondUserId = recipientIsFirst ? incoming.SenderId : recipientId,
                     FirstToSecond = null,
                     SecondToFirst = null,
+                    ConnectionVersion = Guid.NewGuid().ToString("N"),
                 }
                 : recipientIsFirst
                     ? relationship with { SecondToFirst = null }
@@ -197,6 +198,33 @@ internal sealed class RelationshipService(IRelationshipStore store, TimeProvider
                 return true;
             }
         }
+    }
+
+    public async Task<bool> RemoveAsync(string callerId, string email, string targetId, string version, CancellationToken ct)
+    {
+        var candidates = await store.FindConnectedForEmailAsync(email, ct);
+        var matching = new List<StoredRelationship>();
+        foreach (var candidate in candidates)
+        {
+            var stored = await store.FindAsync(candidate.Id, ct);
+            if (stored is null) continue;
+            var r = stored.Relationship;
+            var target = r.Status != "connected" ? null
+                : r.FirstEmail == email && r.FirstUserId == callerId ? r.SecondUserId
+                : r.SecondEmail == email && r.SecondUserId == callerId ? r.FirstUserId : null;
+            if (target == targetId) matching.Add(stored);
+        }
+        if (matching.Count != 1 || (matching[0].Relationship.ConnectionVersion ?? "legacy") != version) return false;
+        var current = matching[0];
+        return await store.TryReplaceAsync(current.Relationship with
+        {
+            Status = "pending",
+            FirstUserId = null,
+            SecondUserId = null,
+            FirstToSecond = null,
+            SecondToFirst = null,
+            ConnectionVersion = null,
+        }, current.ETag, ct);
     }
 
     private static (string Id, string First, string Second) Pair(string left, string right)

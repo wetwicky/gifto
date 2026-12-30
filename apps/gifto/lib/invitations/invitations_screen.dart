@@ -5,6 +5,7 @@ import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/invitations/connections_screen.dart';
 import 'package:gifto/invitations/invitations_client.dart';
 import 'package:gifto/reports/report_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -271,6 +272,15 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
             if (_verificationNotReady) Text(l10n.inviteVerificationNotReady),
             if (_verificationFailed) Text(l10n.inviteVerificationFailed),
           ] else if (_reply?.result == InvitationResult.loaded) ...[
+            OutlinedButton(
+              key: const Key('manageConnections'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ConnectionsScreen(),
+                ),
+              ),
+              child: Text(l10n.connectionsTitle),
+            ),
             TextField(
               key: const Key('inviteEmail'),
               controller: _email,
