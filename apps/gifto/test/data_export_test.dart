@@ -10,6 +10,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/data_export.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/profile/me_profile.dart';
+import 'package:gifto/profile/profile_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,40 @@ void main() {
       findsOneWidget,
     );
     expect(client.tokens, isEmpty);
+  });
+
+  testWidgets('profile remains usable on a small screen with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authGatewayProvider.overrideWithValue(_Auth()),
+          signedInUserProvider.overrideWith(
+            (ref) => Stream.value(const SignedInUser(email: 'a@example.com')),
+          ),
+          meProfileProvider.overrideWith(_Ready.new),
+          offlineStatusProvider.overrideWith(() => _Status(false)),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: ProfileScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('exportData')));
+    expect(find.byKey(const Key('exportData')), findsOneWidget);
   });
 }
 
