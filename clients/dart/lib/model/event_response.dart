@@ -17,6 +17,7 @@ class EventResponse {
     required this.organizerId,
     required this.kind,
     required this.beneficiaryId,
+    required this.beneficiaryDisplayName,
     this.participantIds = const [],
     required this.date,
     required this.targetTenThousandths,
@@ -31,6 +32,8 @@ class EventResponse {
   String kind;
 
   String? beneficiaryId;
+
+  String? beneficiaryDisplayName;
 
   List<String> participantIds;
 
@@ -49,6 +52,7 @@ class EventResponse {
     other.organizerId == organizerId &&
     other.kind == kind &&
     other.beneficiaryId == beneficiaryId &&
+    other.beneficiaryDisplayName == beneficiaryDisplayName &&
     _deepEquality.equals(other.participantIds, participantIds) &&
     other.date == date &&
     other.targetTenThousandths == targetTenThousandths &&
@@ -62,6 +66,7 @@ class EventResponse {
     (organizerId.hashCode) +
     (kind.hashCode) +
     (beneficiaryId == null ? 0 : beneficiaryId!.hashCode) +
+    (beneficiaryDisplayName == null ? 0 : beneficiaryDisplayName!.hashCode) +
     (participantIds.hashCode) +
     (date.hashCode) +
     (targetTenThousandths.hashCode) +
@@ -69,7 +74,7 @@ class EventResponse {
     (createdAt.hashCode);
 
   @override
-  String toString() => 'EventResponse[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt]';
+  String toString() => 'EventResponse[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, beneficiaryDisplayName=$beneficiaryDisplayName, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -80,6 +85,11 @@ class EventResponse {
       json[r'beneficiaryId'] = this.beneficiaryId;
     } else {
       json[r'beneficiaryId'] = null;
+    }
+    if (this.beneficiaryDisplayName != null) {
+      json[r'beneficiaryDisplayName'] = this.beneficiaryDisplayName;
+    } else {
+      json[r'beneficiaryDisplayName'] = null;
     }
       json[r'participantIds'] = this.participantIds;
       json[r'date'] = _dateFormatter.format(this.date);
@@ -107,6 +117,7 @@ class EventResponse {
         assert(json.containsKey(r'kind'), 'Required key "EventResponse[kind]" is missing from JSON.');
         assert(json[r'kind'] != null, 'Required key "EventResponse[kind]" has a null value in JSON.');
         assert(json.containsKey(r'beneficiaryId'), 'Required key "EventResponse[beneficiaryId]" is missing from JSON.');
+        assert(json.containsKey(r'beneficiaryDisplayName'), 'Required key "EventResponse[beneficiaryDisplayName]" is missing from JSON.');
         assert(json.containsKey(r'participantIds'), 'Required key "EventResponse[participantIds]" is missing from JSON.');
         assert(json[r'participantIds'] != null, 'Required key "EventResponse[participantIds]" has a null value in JSON.');
         assert(json.containsKey(r'date'), 'Required key "EventResponse[date]" is missing from JSON.');
@@ -125,6 +136,7 @@ class EventResponse {
         organizerId: mapValueOfType<String>(json, r'organizerId')!,
         kind: mapValueOfType<String>(json, r'kind')!,
         beneficiaryId: mapValueOfType<String>(json, r'beneficiaryId'),
+        beneficiaryDisplayName: mapValueOfType<String>(json, r'beneficiaryDisplayName'),
         participantIds: json[r'participantIds'] is Iterable
             ? (json[r'participantIds'] as Iterable).cast<String>().toList(growable: false)
             : const [],
@@ -183,6 +195,7 @@ class EventResponse {
     'organizerId',
     'kind',
     'beneficiaryId',
+    'beneficiaryDisplayName',
     'participantIds',
     'date',
     'targetTenThousandths',

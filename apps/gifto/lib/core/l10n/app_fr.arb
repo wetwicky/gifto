@@ -250,6 +250,7 @@
   "eventsTitle": "Événements",
   "eventCreate": "Créer un événement",
   "eventBirthday": "Anniversaire",
+  "eventUnnamedPerson": "Personne sans nom",
   "eventExchange": "Échange de cadeaux",
   "eventBeneficiary": "Personne fêtée",
   "eventParticipants": "Participants",

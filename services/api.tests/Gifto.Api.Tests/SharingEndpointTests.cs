@@ -103,10 +103,17 @@ public sealed class SharingEndpointTests : IDisposable
         using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
         var id = json.RootElement.GetProperty("id").GetString();
         Assert.Equal("CAD", json.RootElement.GetProperty("currency").GetString());
+        Assert.Equal("marie", json.RootElement.GetProperty("beneficiaryDisplayName").GetString());
         Assert.Equal(300000, json.RootElement.GetProperty("targetTenThousandths").GetInt64());
         Assert.Equal(3, json.RootElement.GetProperty("participantIds").GetArrayLength());
         Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await alex.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.DoesNotContain((await Json(alex, "/v1/connections")).GetProperty("items").EnumerateArray(),
+            connection => connection.GetProperty("id").GetString() == Id("marie"));
+        Assert.Equal("marie", (await Json(alex, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").GetString());
+        await Profile("marie", "Marie updated");
+        Assert.Equal("Marie updated", Assert.Single((await Json(alex, "/v1/events")).GetProperty("items").EnumerateArray())
+            .GetProperty("beneficiaryDisplayName").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/v1/events/{id}")).StatusCode);
         Assert.Single((await Json(marie, "/v1/events")).GetProperty("items").EnumerateArray());
         Assert.Empty((await Json(outsider, "/v1/events")).GetProperty("items").EnumerateArray());
@@ -115,6 +122,8 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.Equal(Id("marie"), Assert.Single(exportedEvent.GetProperty("participantIds").EnumerateArray()).GetString());
         Assert.Equal(3, Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("events").EnumerateArray())
             .GetProperty("participantIds").GetArrayLength());
+        await Profile("marie", "Marie updated", "deleting");
+        Assert.Equal(JsonValueKind.Null, (await Json(alex, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
     }
 
     [Fact]
@@ -150,9 +159,11 @@ public sealed class SharingEndpointTests : IDisposable
         var version = Uri.EscapeDataString(connection.GetProperty("version").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/v1/connections/{Id("marie")}?version={version}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(owner, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
         await Connect(owner, marie, "marie");
         Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(owner, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
         _events.RejectFence = true;
         Assert.Equal(HttpStatusCode.Conflict, (await owner.GetAsync($"/v1/events/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await owner.GetAsync("/v1/me/export")).StatusCode);

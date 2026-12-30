@@ -838,6 +838,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get eventBirthday => 'Anniversaire';
 
   @override
+  String get eventUnnamedPerson => 'Personne sans nom';
+
+  @override
   String get eventExchange => 'Échange de cadeaux';
 
   @override

@@ -26,7 +26,7 @@ internal static class EventEndpoints
 
     private static async Task<IResult> CreateAsync(
         CreateEventRequest request, HttpContext context, ClaimsPrincipal principal,
-        IUserStore users, ListSharingService sharing, IEventStore events, TimeProvider time, CancellationToken ct)
+        IUserStore users, ListSharingService sharing, IRelationshipStore relationships, IEventStore events, TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
@@ -57,12 +57,12 @@ internal static class EventEndpoints
             model.Participants.Select(p => p.Value).Order(StringComparer.Ordinal).ToArray(),
             model.Date, model.Target.TenThousandths, model.Target.Currency, time.GetUtcNow(), versions);
         var created = await events.CreateAsync(document, ct);
-        return Results.Created($"/v1/events/{id}", Response(created.Event));
+        return Results.Created($"/v1/events/{id}", await ResponseAsync(created.Event, users, relationships, ct));
     }
 
     private static async Task<IResult> GetAsync(
         string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
-        ListSharingService sharing, IEventStore events, CancellationToken ct)
+        ListSharingService sharing, IRelationshipStore relationships, IEventStore events, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
@@ -71,27 +71,29 @@ internal static class EventEndpoints
         var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
         var current = await events.FindAsync(parsed.ToString("D"), ct);
         if (current is null || !CanRead(current.Event, caller!, connections)) return Results.NotFound();
-        return await events.TryFenceAsync(current, ct) ? Results.Ok(Response(current.Event)) : Results.Conflict();
+        var response = await ResponseAsync(current.Event, users, relationships, ct);
+        return await events.TryFenceAsync(current, ct) ? Results.Ok(response) : Results.Conflict();
     }
 
     private static async Task<IResult> ListAsync(
         HttpContext context, ClaimsPrincipal principal, IUserStore users,
-        ListSharingService sharing, IEventStore events, CancellationToken ct)
+        ListSharingService sharing, IRelationshipStore relationships, IEventStore events, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
         if (refusal is not null) return refusal;
         var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
-        var items = new List<EventDocument>();
+        var items = new List<EventResponse>();
         foreach (var id in await events.FindIdsByParticipantAsync(caller!, ct))
         {
             var current = await events.FindAsync(id, ct);
             if (current is null || !CanRead(current.Event, caller!, connections)) continue;
+            var response = await ResponseAsync(current.Event, users, relationships, ct);
             if (!await events.TryFenceAsync(current, ct)) return Results.Conflict();
-            items.Add(current.Event);
+            items.Add(response);
         }
         return Results.Ok(new EventCollection(items.OrderBy(item => item.Date)
-            .ThenBy(item => item.Id, StringComparer.Ordinal).Select(Response).ToArray()));
+            .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray()));
     }
 
     private static bool CanRead(EventDocument item, string caller, IReadOnlyList<Connection> connections)
@@ -102,9 +104,44 @@ internal static class EventEndpoints
             connections.Any(connection => connection.Id == item.OrganizerId && connection.Version == version);
     }
 
-    private static EventResponse Response(EventDocument item) =>
-        new(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId, item.ParticipantIds,
-            item.Date, item.TargetTenThousandths, item.Currency, item.CreatedAt);
+    private static async Task<EventResponse> ResponseAsync(
+        EventDocument item, IUserStore users, IRelationshipStore relationships, CancellationToken ct)
+    {
+        string? beneficiaryName = null;
+        if (item.Kind == "birthday" && item.BeneficiaryId is { } beneficiaryId &&
+            item.ParticipantIds.Contains(beneficiaryId))
+        {
+            var beneficiary = await users.FindAsync(beneficiaryId, ct);
+            if (beneficiary?.User.Status == "active" &&
+                (beneficiaryId == item.OrganizerId || await HasOriginalConnectionAsync(item, beneficiaryId, relationships, ct)))
+                beneficiaryName = beneficiary.User.DisplayName;
+        }
+        return new EventResponse(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId,
+            item.ParticipantIds, item.Date, item.TargetTenThousandths, item.Currency, item.CreatedAt, beneficiaryName);
+    }
+
+    private static async Task<bool> HasOriginalConnectionAsync(
+        EventDocument item, string beneficiaryId, IRelationshipStore relationships, CancellationToken ct)
+    {
+        if (item.ParticipantVersions?.TryGetValue(beneficiaryId, out var version) != true) return false;
+        foreach (var candidate in await relationships.FindForExportAsync(beneficiaryId, null, ct))
+        {
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                var stored = await relationships.FindAsync(candidate.Id, ct);
+                if (stored is null) break;
+                var relationship = stored.Relationship;
+                var matches = relationship.Status == "connected" &&
+                    (relationship.ConnectionVersion ?? "legacy") == version &&
+                    (relationship.FirstUserId == beneficiaryId && relationship.SecondUserId == item.OrganizerId ||
+                     relationship.SecondUserId == beneficiaryId && relationship.FirstUserId == item.OrganizerId);
+                if (!matches) break;
+                if (await relationships.TryReplaceAsync(relationship, stored.ETag, ct)) return true;
+            }
+        }
+        return false;
+    }
 }
 
 internal sealed record CreateEventRequest(
@@ -114,5 +151,6 @@ internal sealed record CreateEventRequest(
     string? Currency);
 internal sealed record EventResponse(string Id, string OrganizerId, string Kind, string? BeneficiaryId,
     IReadOnlyList<string> ParticipantIds, DateOnly Date,
-    [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths, string Currency, DateTimeOffset CreatedAt);
+    [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths, string Currency, DateTimeOffset CreatedAt,
+    string? BeneficiaryDisplayName);
 internal sealed record EventCollection(IReadOnlyList<EventResponse> Items);

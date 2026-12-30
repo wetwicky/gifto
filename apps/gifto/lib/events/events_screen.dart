@@ -93,15 +93,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _user != null &&
       ref.read(offlineStatusProvider) == OfflineStatus.online;
 
-  String _personName(String? id, AppLocalizations l10n) {
-    if (id == _profile?.id) return l10n.eventYou;
-    for (final connection in _connections) {
-      if (connection.id == id &&
-          connection.displayName?.trim().isNotEmpty == true) {
-        return connection.displayName!;
-      }
+  String _personName(generated.EventResponse event, AppLocalizations l10n) {
+    if (event.beneficiaryId != null && event.beneficiaryId == _profile?.id) {
+      return l10n.eventYou;
     }
-    return l10n.connectionUnnamed;
+    if (event.beneficiaryDisplayName?.trim().isNotEmpty == true) {
+      return event.beneficiaryDisplayName!;
+    }
+    return l10n.eventUnnamedPerson;
   }
 
   Future<void> _load() async {
@@ -249,7 +248,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               ListTile(
                 title: Text(
                   event.kind == 'birthday'
-                      ? '${l10n.eventBirthday} — ${_personName(event.beneficiaryId, l10n)}'
+                      ? '${l10n.eventBirthday} — ${_personName(event, l10n)}'
                       : l10n.eventExchange,
                 ),
                 subtitle: Text(

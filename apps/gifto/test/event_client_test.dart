@@ -12,6 +12,7 @@ void main() {
     'organizerId': 'owner',
     'kind': 'birthday',
     'beneficiaryId': 'marie',
+    'beneficiaryDisplayName': 'Marie',
     'participantIds': ['owner', 'marie'],
     'date': '2027-03-15',
     'targetTenThousandths': 300000,
@@ -57,9 +58,11 @@ void main() {
       final created = await client.create('token', request);
       expect(created.result, EventResult.created);
       expect(created.events.single.currency, 'EUR');
+      expect(created.events.single.beneficiaryDisplayName, 'Marie');
       final listed = await client.list('token');
       expect(listed.result, EventResult.loaded);
       expect(listed.events.single.date, DateTime(2027, 3, 15));
+      expect(listed.events.single.beneficiaryDisplayName, 'Marie');
       expect(listed.events.single.targetTenThousandths, 300000);
     },
   );
