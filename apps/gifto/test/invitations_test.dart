@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/invitations/connections_client.dart';
+import 'package:gifto/invitations/connections_screen.dart';
 import 'package:gifto/invitations/invitations_client.dart';
 import 'package:gifto/invitations/invitations_screen.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +15,98 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test(
+    'connection client sends the version and handles stale removal',
+    () async {
+      final requests = <http.Request>[];
+      final client = ApiConnectionsClient(
+        'https://api.example.test',
+        MockClient((request) async {
+          requests.add(request);
+          return request.method == 'GET'
+              ? http.Response(
+                  '{"items":[{"id":"marie","displayName":"Marie","version":"v1"}]}',
+                  200,
+                )
+              : http.Response('', 404);
+        }),
+      );
+      final item = (await client.get('token-a')).items.single;
+      expect(item.version, 'v1');
+      expect(
+        (await client.remove('token-b', item)).result,
+        ConnectionsResult.unavailable,
+      );
+      expect(requests.last.url.path, '/v1/connections/marie');
+      expect(requests.last.url.queryParameters['version'], 'v1');
+      expect(requests.last.headers['authorization'], 'Bearer token-b');
+    },
+  );
+
+  testWidgets('connection removal confirms and reloads with fresh tokens', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com');
+    final connections = _Connections();
+    await _pumpConnections(tester, auth, connections);
+    await tester.tap(find.byKey(const Key('removeConnection-marie')));
+    await tester.pumpAndSettle();
+    expect(connections.removed, isEmpty);
+    expect(find.textContaining('Reservations will remain'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirmRemoveConnection')));
+    await tester.pumpAndSettle();
+    expect(connections.removed.single.version, 'v1');
+    expect(connections.tokens, ['token-1', 'token-2', 'token-3']);
+    expect(find.text('Connection removed.'), findsOneWidget);
+    expect(find.text('You have no connections.'), findsOneWidget);
+  });
+
+  testWidgets('offline connection removal is disabled', (tester) async {
+    final auth = _Auth(email: 'alex@example.com');
+    await _pumpConnections(tester, auth, _Connections(), offline: true);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('removeConnection-marie')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('a late response from the previous account is ignored', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com');
+    final connections = _Connections()
+      ..firstGet = Completer<ConnectionsReply>();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authGatewayProvider.overrideWithValue(auth),
+          connectionsClientProvider.overrideWithValue(connections),
+          offlineStatusProvider.overrideWith(_Online.new),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectionsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    auth.switchUser('other@example.com');
+    await tester.pump();
+    await tester.pump();
+    connections.firstGet!.complete(
+      const ConnectionsReply(ConnectionsResult.loaded, [
+        ConnectionItem('old', 'Old account', 'v1'),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Old account'), findsNothing);
+    expect(find.text('Marie'), findsOneWidget);
+  });
+
   test('decision client sends invitation identity and treats stale responses as unavailable', () async {
     final requests = <http.Request>[];
     final client = ApiInvitationsClient(
@@ -337,6 +431,65 @@ void main() {
     expect(find.text('marie@example.com'), findsNothing);
     expect(find.text('new-sender@example.com'), findsOneWidget);
   });
+}
+
+Future<void> _pumpConnections(
+  WidgetTester tester,
+  _Auth auth,
+  ConnectionsClient client, {
+  bool offline = false,
+}) async {
+  addTearDown(auth.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        connectionsClientProvider.overrideWithValue(client),
+        offlineStatusProvider.overrideWith(
+          offline ? _Offline.new : _Online.new,
+        ),
+      ],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ConnectionsScreen(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _Connections implements ConnectionsClient {
+  final tokens = <String>[];
+  final removed = <ConnectionItem>[];
+  Completer<ConnectionsReply>? firstGet;
+  bool _requested = false;
+
+  @override
+  Future<ConnectionsReply> get(String token) {
+    tokens.add(token);
+    if (!_requested && firstGet != null) {
+      _requested = true;
+      return firstGet!.future;
+    }
+    return Future.value(
+      ConnectionsReply(
+        ConnectionsResult.loaded,
+        removed.isEmpty ? [const ConnectionItem('marie', 'Marie', 'v1')] : [],
+      ),
+    );
+  }
+
+  @override
+  Future<ConnectionsReply> remove(
+    String token,
+    ConnectionItem connection,
+  ) async {
+    tokens.add(token);
+    removed.add(connection);
+    return const ConnectionsReply(ConnectionsResult.removed);
+  }
 }
 
 Future<void> _pump(

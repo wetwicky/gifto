@@ -201,6 +201,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationsTitle => 'Connections';
 
   @override
+  String get connectionsTitle => 'Manage connections';
+
+  @override
+  String get connectionsEmpty => 'You have no connections.';
+
+  @override
+  String get connectionUnnamed => 'Unnamed connection';
+
+  @override
+  String get connectionRemove => 'Remove';
+
+  @override
+  String get connectionRemoveTitle => 'Remove connection?';
+
+  @override
+  String get connectionRemoveExplanation =>
+      'You will both lose access to lists shared with each other. Reservations will remain and can still be managed. Reconnecting will not restore old shares.';
+
+  @override
+  String get connectionRemoved => 'Connection removed.';
+
+  @override
+  String get connectionUnavailable =>
+      'This connection is no longer available. The list has been refreshed.';
+
+  @override
+  String get connectionFailed =>
+      'Could not load or remove the connection. Please retry.';
+
+  @override
   String get invitationsTooltip => 'Connections and invitations';
 
   @override

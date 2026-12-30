@@ -10,8 +10,12 @@ internal static class SharingEndpoints
     {
         endpoints.MapGet("/v1/connections", GetConnectionsAsync)
             .WithName("getConnections").WithTags("lists")
-            .WithDescription("My active connections, with stable ids and display names only.")
+            .WithDescription("My active connections with stable ids, display names and versions.")
             .Produces<ConnectionCollection>(200).Produces(401).Produces(403);
+        endpoints.MapDelete("/v1/connections/{connectionId}", RemoveConnectionAsync)
+            .WithName("removeConnection").WithTags("lists")
+            .WithDescription("Remove my connection without cancelling reservations.")
+            .Produces(204).Produces(401).Produces(403).Produces(404);
         endpoints.MapGet("/v1/shared-lists", GetSharedAsync)
             .WithName("getSharedLists").WithTags("lists")
             .WithDescription("Active wishlists explicitly shared with me by my connections.")
@@ -28,6 +32,20 @@ internal static class SharingEndpoints
             .WithName("unshareList").WithTags("lists")
             .WithDescription("Revoke a grant on a wishlist I own, even if the connection is no longer active. Send the list etag in If-Match.")
             .Produces(204).Produces(401).Produces(403).Produces(404).Produces(412).Produces(428);
+    }
+
+    private static async Task<IResult> RemoveConnectionAsync(
+        string connectionId, string version, HttpContext context, ClaimsPrincipal user, IUserStore users,
+        RelationshipService relationships, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (id, email, refusal) = await InvitationEndpoints.CallerAsync(user, users, ct);
+        if (refusal is not null) return refusal;
+        if (string.IsNullOrWhiteSpace(connectionId) || string.IsNullOrWhiteSpace(version) || version.Length > 64)
+            return Results.NotFound();
+        return await relationships.RemoveAsync(id!, email!, connectionId, version, ct)
+            ? Results.NoContent()
+            : Results.NotFound();
     }
 
     private static async Task<IResult> GetConnectionsAsync(
@@ -88,7 +106,7 @@ internal static class SharingEndpoints
         var connections = await sharing.ConnectionsAsync(id!, email!, ct);
         // Preserve a revocation path for grants whose profiles/connections disappeared.
         // Do not look up those profiles or reveal any new identity information.
-        var items = connections.Select(c => new SharingConnection(c.Id, c.DisplayName, stored.List.Grants.Contains(c.Id))).ToList();
+        var items = connections.Select(c => new SharingConnection(c.Id, c.DisplayName, ListSharingService.HasGrant(stored.List, c.Id, c.Version))).ToList();
         items.AddRange(stored.List.Grants.Except(connections.Select(c => c.Id), StringComparer.Ordinal)
             .Select(grant => new SharingConnection(grant, null, true)));
         if (!await sharing.FenceAsync(stored, ct))
@@ -139,11 +157,13 @@ internal static class SharingEndpoints
             return Results.StatusCode(412);
         }
 
+        Connection? connection = null;
         if (share)
         {
             var connections = await sharing.ConnectionsAsync(id!, email!, ct);
+            connection = connections.FirstOrDefault(c => c.Id == connectionId);
             if (ListAccessPolicy.Share(ListSharingService.Snapshot(stored.List), new UserId(id!),
-                connections.Any(c => c.Id == connectionId)) != ShareDecision.Allowed)
+                connection is not null) != ShareDecision.Allowed)
             {
                 return Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?> { ["code"] = "not_a_connection" });
             }
@@ -154,10 +174,17 @@ internal static class SharingEndpoints
         }
 
         var grants = stored.List.Grants.ToHashSet(StringComparer.Ordinal);
-        var changed = share ? grants.Add(connectionId) : grants.Remove(connectionId);
+        var versions = stored.List.GrantVersions?.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal)
+            ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        var changed = share
+            ? grants.Add(connectionId) | !ListSharingService.HasGrant(stored.List, connectionId, connection!.Version)
+            : grants.Remove(connectionId);
+        if (share) versions[connectionId] = connection!.Version;
+        else versions.Remove(connectionId);
         var updated = changed ? stored.List with
         {
             Grants = grants.Order(StringComparer.Ordinal).ToList(),
+            GrantVersions = versions,
             UpdatedAt = time.GetUtcNow() > stored.List.UpdatedAt ? time.GetUtcNow() : stored.List.UpdatedAt.AddTicks(1),
         } : stored.List;
         // Even duplicate operations validate the Cosmos ETag; never return stale success.

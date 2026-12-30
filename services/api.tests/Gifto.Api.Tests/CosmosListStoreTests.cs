@@ -59,7 +59,12 @@ public sealed class CosmosListStoreTests : IDisposable
         var owner = NewOwner();
         var marie = NewOwner();
         var alex = NewOwner();
-        var list = await _store.CreateAsync(NewList(owner, "Anniversaire") with { Grants = [marie] }, CancellationToken.None);
+        var list = await _store.CreateAsync(NewList(owner, "Anniversaire") with
+        {
+            Grants = [marie],
+            GrantVersions = new Dictionary<string, string> { [marie] = "generation-1" },
+        }, CancellationToken.None);
+        Assert.Equal("generation-1", (await _store.FindAsync(list.List.Id, CancellationToken.None))!.List.GrantVersions![marie]);
         await _store.CreateAsync(NewList(owner, "Private"), CancellationToken.None);
         await _store.CreateAsync(NewList(owner, "Deleting") with { Grants = [marie], Status = "deleting" }, CancellationToken.None);
         Assert.Equal([list.List.Id], (await _store.ListActiveGrantedToAsync(marie, CancellationToken.None)).Select(s => s.List.Id));

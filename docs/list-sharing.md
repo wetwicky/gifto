@@ -20,12 +20,14 @@ the lists remain independently addressable by their stable list IDs.
 
 This recipient journey covers #16: a connected recipient can open the shared
 Noël list and see names, notes and links, without discovering unshared lists.
-Connection removal (#13) and reservations (#19) remain separate features.
+Connection removal and reservation lifecycle details are described in
+[connection invitations](connection-invitations.md) and
+[wish reservations](wish-reservations.md).
 
 ## API and storage
 
 - `GET /v1/connections`: the caller's active, verified-email-bound connections;
-  only stable profile IDs and display names, never email addresses.
+  stable profile IDs, display names and connection versions, never email addresses.
 - `GET /v1/lists/{listId}/sharing`: owner-only eligible connections and current
   grants, with the list `etag`. A vanished connection's existing grant is returned
   without a name, permitting revocation without looking up that profile.
@@ -50,6 +52,11 @@ Connection removal (#13) and reservations (#19) remain separate features.
 
 No new container, dependency or data migration is needed. Existing `Grants`
 holds stable profile IDs on the list document in its `/listId` partition.
+`GrantVersions` binds each grant to the current connection incarnation.
+An absent version represents a legacy connection and grant; after removal and
+reconnection a fresh version means old grants no longer authorize access.
+Re-sharing explicitly records the new version. A share racing removal can still
+write the old version, but cannot authorize a later connection.
 `ListAccessPolicy` decides read/share/unshare access. Grants are deduplicated,
 sorted, and updated by a conditional single-document replacement, atomic in
 that partition. Changes advance `UpdatedAt` monotonically, including under a
@@ -102,13 +109,7 @@ until its next recheck.
 
 Profiles, relationships and lists are in different containers. Active-profile
 and connection checks are point-in-time, not atomic with a list grant/read.
-Account deletion (#7), identity reassignment/provider linking and future
-connection removal (#13) must coordinate lifecycle and cleanup before public
-release. Removal followed by reconnect must define whether
-old grants are cleared; this feature does not promise automatic cleanup.
-
-Reservations (#19) have no creation API yet. Revocation therefore does not
-implement reservation cancellation. Future reservation writes must use the
-list's current access snapshot and an atomic list-partition operation/fence
-against revocation and deletion; a pre-read connection/grant check alone is
-insufficient. This change neither reads nor discloses reservation documents.
+Account deletion (#7) and identity reassignment/provider linking must coordinate
+lifecycle and cleanup before public release. Connection checks and list
+reads are not atomic across containers: a response already authorized before
+removal can arrive afterward, and previously delivered data cannot be recalled.

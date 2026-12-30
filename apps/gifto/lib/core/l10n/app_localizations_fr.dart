@@ -205,6 +205,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get invitationsTitle => 'Relations';
 
   @override
+  String get connectionsTitle => 'Gérer les relations';
+
+  @override
+  String get connectionsEmpty => 'Vous n\'avez aucune relation.';
+
+  @override
+  String get connectionUnnamed => 'Relation sans nom';
+
+  @override
+  String get connectionRemove => 'Supprimer';
+
+  @override
+  String get connectionRemoveTitle => 'Supprimer la relation ?';
+
+  @override
+  String get connectionRemoveExplanation =>
+      'Vous perdrez tous les deux l\'accès aux listes partagées entre vous. Les réservations resteront et pourront être gérées. Une nouvelle relation ne rétablira pas les anciens partages.';
+
+  @override
+  String get connectionRemoved => 'Relation supprimée.';
+
+  @override
+  String get connectionUnavailable =>
+      'Cette relation n\'est plus disponible. La liste a été actualisée.';
+
+  @override
+  String get connectionFailed =>
+      'Impossible de charger ou de supprimer la relation. Veuillez réessayer.';
+
+  @override
   String get invitationsTooltip => 'Relations et invitations';
 
   @override

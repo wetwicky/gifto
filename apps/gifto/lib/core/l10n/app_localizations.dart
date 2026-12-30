@@ -434,6 +434,60 @@ abstract class AppLocalizations {
   /// **'Connections'**
   String get invitationsTitle;
 
+  /// Connection management screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Manage connections'**
+  String get connectionsTitle;
+
+  /// Empty connection list
+  ///
+  /// In en, this message translates to:
+  /// **'You have no connections.'**
+  String get connectionsEmpty;
+
+  /// Fallback name for a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed connection'**
+  String get connectionUnnamed;
+
+  /// Remove a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get connectionRemove;
+
+  /// Connection removal confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove connection?'**
+  String get connectionRemoveTitle;
+
+  /// Consequences of removing a connection
+  ///
+  /// In en, this message translates to:
+  /// **'You will both lose access to lists shared with each other. Reservations will remain and can still be managed. Reconnecting will not restore old shares.'**
+  String get connectionRemoveExplanation;
+
+  /// Connection removal success
+  ///
+  /// In en, this message translates to:
+  /// **'Connection removed.'**
+  String get connectionRemoved;
+
+  /// Stale connection removal
+  ///
+  /// In en, this message translates to:
+  /// **'This connection is no longer available. The list has been refreshed.'**
+  String get connectionUnavailable;
+
+  /// Connection operation failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or remove the connection. Please retry.'**
+  String get connectionFailed;
+
   /// Open connection invitations
   ///
   /// In en, this message translates to:

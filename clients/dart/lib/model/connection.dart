@@ -15,25 +15,30 @@ class Connection {
   Connection({
     required this.id,
     required this.displayName,
+    required this.version,
   });
 
   String id;
 
   String? displayName;
 
+  String version;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is Connection &&
     other.id == id &&
-    other.displayName == displayName;
+    other.displayName == displayName &&
+    other.version == version;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (id.hashCode) +
-    (displayName == null ? 0 : displayName!.hashCode);
+    (displayName == null ? 0 : displayName!.hashCode) +
+    (version.hashCode);
 
   @override
-  String toString() => 'Connection[id=$id, displayName=$displayName]';
+  String toString() => 'Connection[id=$id, displayName=$displayName, version=$version]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -43,6 +48,7 @@ class Connection {
     } else {
       json[r'displayName'] = null;
     }
+      json[r'version'] = this.version;
     return json;
   }
 
@@ -60,12 +66,15 @@ class Connection {
         assert(json.containsKey(r'id'), 'Required key "Connection[id]" is missing from JSON.');
         assert(json[r'id'] != null, 'Required key "Connection[id]" has a null value in JSON.');
         assert(json.containsKey(r'displayName'), 'Required key "Connection[displayName]" is missing from JSON.');
+        assert(json.containsKey(r'version'), 'Required key "Connection[version]" is missing from JSON.');
+        assert(json[r'version'] != null, 'Required key "Connection[version]" has a null value in JSON.');
         return true;
       }());
 
       return Connection(
         id: mapValueOfType<String>(json, r'id')!,
         displayName: mapValueOfType<String>(json, r'displayName'),
+        version: mapValueOfType<String>(json, r'version')!,
       );
     }
     return null;
@@ -115,6 +124,7 @@ class Connection {
   static const requiredKeys = <String>{
     'id',
     'displayName',
+    'version',
   };
 }
 

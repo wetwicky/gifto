@@ -301,7 +301,7 @@ class ListsApi {
     }
   }
 
-  /// My active connections, with stable ids and display names only.
+  /// My active connections with stable ids, display names and versions.
   ///
   /// Note: This method returns the HTTP [Response].
   Future<Response> getConnectionsWithHttpInfo({ Future<void>? abortTrigger, }) async {
@@ -330,7 +330,7 @@ class ListsApi {
     );
   }
 
-  /// My active connections, with stable ids and display names only.
+  /// My active connections with stable ids, display names and versions.
   Future<ConnectionCollection?> getConnections({ Future<void>? abortTrigger, }) async {
     final response = await getConnectionsWithHttpInfo(abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
@@ -695,6 +695,58 @@ class ListsApi {
     
     }
     return null;
+  }
+
+  /// Remove my connection without cancelling reservations.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] version (required):
+  Future<Response> removeConnectionWithHttpInfo(String connectionId, String version, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/connections/{connectionId}'
+      .replaceAll('{connectionId}', connectionId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+      queryParams.addAll(_queryParams('', 'version', version));
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Remove my connection without cancelling reservations.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] connectionId (required):
+  ///
+  /// * [String] version (required):
+  Future<void> removeConnection(String connectionId, String version, { Future<void>? abortTrigger, }) async {
+    final response = await removeConnectionWithHttpInfo(connectionId, version, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 
   /// Rename a wishlist I own.

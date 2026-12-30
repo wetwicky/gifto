@@ -15,7 +15,8 @@ public sealed record RelationshipDocument(
     InvitationSlot? FirstToSecond,
     InvitationSlot? SecondToFirst,
     string? FirstUserId,
-    string? SecondUserId);
+    string? SecondUserId,
+    string? ConnectionVersion = null);
 
 public sealed record StoredRelationship(RelationshipDocument Relationship, string ETag);
 

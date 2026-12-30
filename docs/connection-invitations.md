@@ -35,6 +35,23 @@ Duplicate and conflicting decisions return the same not-found response as an
 unavailable invitation. State-dependent responses validate the relationship
 ETag, including when a point read is stale.
 
+## Removing a connection
+
+From **Manage connections**, either participant can confirm removal. The API
+requires the connection profile ID and the version returned by
+`GET /v1/connections`; `DELETE /v1/connections/{connectionId}?version=...`
+conditionally resets the relationship and its invitation slots. Stale versions,
+concurrent replacements and unavailable connections return 404; refresh before
+retrying. A later invitation and acceptance create a fresh connection version.
+Previous shares do not revive; see [list-sharing.md](list-sharing.md).
+Existing reservations are not cancelled and remain manageable by their
+reservers; see [wish-reservations.md](wish-reservations.md).
+
+Relationship queries can temporarily miss candidates under Cosmos consistency,
+and concurrent updates can produce a transient 404. Removing a relationship
+does not physically delete old grant IDs. Access checks are point-in-time across
+containers and cannot retract responses already authorized or delivered.
+
 Inbound reads query by the verified email and project only the incoming slot.
 For each authorized incoming slot, the API reads the sender's profile. It omits
 the invitation if that profile is missing or not active; for an active profile
