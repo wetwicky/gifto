@@ -76,7 +76,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reserveWishConfirm =>
-      'Reserve this wish? You cannot cancel a reservation in this version. The list owner will not see it.';
+      'Reserve this wish? The list owner will not see it.';
+
+  @override
+  String get myReservations => 'My reservations';
+
+  @override
+  String get reservationNoAccess => 'List no longer available';
+
+  @override
+  String reservationReference(String reference) {
+    return 'Reference: $reference';
+  }
+
+  @override
+  String get cancelReservation => 'Cancel reservation';
+
+  @override
+  String get reservationNeedsRefresh => 'Refresh to manage this reservation.';
+
+  @override
+  String get cancelReservationConfirm =>
+      'Cancel this reservation? Someone else can reserve the wish.';
+
+  @override
+  String get cancelReservationSuccess => 'Reservation cancelled.';
+
+  @override
+  String get cancelReservationFailed =>
+      'Could not cancel this reservation. Refresh and try again.';
+
+  @override
+  String get myReservationsFailed =>
+      'Could not load your reservations. Refresh to try again.';
 
   @override
   String get reservedByYou => 'Reserved by you';

@@ -212,11 +212,65 @@ abstract class AppLocalizations {
   /// **'Reserve'**
   String get reserveWish;
 
-  /// Warn that reservation cancellation is not yet available
+  /// Confirm reservation visibility
   ///
   /// In en, this message translates to:
-  /// **'Reserve this wish? You cannot cancel a reservation in this version. The list owner will not see it.'**
+  /// **'Reserve this wish? The list owner will not see it.'**
   String get reserveWishConfirm;
+
+  /// Heading for the current user's reservations
+  ///
+  /// In en, this message translates to:
+  /// **'My reservations'**
+  String get myReservations;
+
+  /// A reservation on a list no longer accessible
+  ///
+  /// In en, this message translates to:
+  /// **'List no longer available'**
+  String get reservationNoAccess;
+
+  /// No description provided for @reservationReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference: {reference}'**
+  String reservationReference(String reference);
+
+  /// Cancel a reservation
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel reservation'**
+  String get cancelReservation;
+
+  /// Refresh for the current reservation version
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh to manage this reservation.'**
+  String get reservationNeedsRefresh;
+
+  /// Confirm cancelling a reservation
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this reservation? Someone else can reserve the wish.'**
+  String get cancelReservationConfirm;
+
+  /// Reservation cancellation succeeded
+  ///
+  /// In en, this message translates to:
+  /// **'Reservation cancelled.'**
+  String get cancelReservationSuccess;
+
+  /// Reservation cancellation failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel this reservation. Refresh and try again.'**
+  String get cancelReservationFailed;
+
+  /// Reservation discovery failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your reservations. Refresh to try again.'**
+  String get myReservationsFailed;
 
   /// A wish reserved in the current screen
   ///

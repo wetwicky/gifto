@@ -48,6 +48,8 @@ part 'model/list_summary.dart';
 part 'model/me_response.dart';
 part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
+part 'model/own_reservation.dart';
+part 'model/own_reservation_collection.dart';
 part 'model/reservation_status.dart';
 part 'model/reservation_status_collection.dart';
 part 'model/shared_list_collection.dart';

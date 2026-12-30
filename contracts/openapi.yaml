@@ -677,6 +677,23 @@ paths:
           description: Not Found
         "412":
           description: Precondition Failed
+  /v1/my-reservations:
+    get:
+      operationId: getMyReservations
+      description: List my reservation identifiers, including when list access has been revoked.
+      tags:
+        - lists
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnReservationCollection"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /v1/lists/{listId}/reservations:
     get:
       operationId: getListReservations
@@ -703,6 +720,36 @@ paths:
         "404":
           description: Not Found
   /v1/lists/{listId}/wishes/{wishId}/reservation:
+    delete:
+      operationId: cancelReservation
+      description: Cancel only my own reservation, even when list access has been revoked.
+      tags:
+        - lists
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: wishId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
     post:
       operationId: reserveWish
       description: Reserve a wish on a list shared with me. Initially hidden from the list owner.
@@ -732,8 +779,29 @@ paths:
           description: Conflict
 components:
   schemas:
+    OwnReservation:
+      required: [listId, wishId, createdAt, token]
+      type: object
+      properties:
+        listId:
+          type: string
+        wishId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        token:
+          type: string
+    OwnReservationCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnReservation"
     ReservationStatus:
-      required: [wishId, displayName, isMine]
+      required: [wishId, displayName, isMine, token]
       type: object
       properties:
         wishId:
@@ -742,6 +810,8 @@ components:
           type: ["null", string]
         isMine:
           type: boolean
+        token:
+          type: ["null", string]
     ReservationStatusCollection:
       required: [items]
       type: object

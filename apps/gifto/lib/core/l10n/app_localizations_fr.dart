@@ -79,7 +79,40 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reserveWishConfirm =>
-      'Réserver ce souhait? Tu ne peux pas annuler une réservation dans cette version. La personne propriétaire ne la verra pas.';
+      'Réserver ce souhait? La personne propriétaire ne le verra pas.';
+
+  @override
+  String get myReservations => 'Mes réservations';
+
+  @override
+  String get reservationNoAccess => 'Liste non disponible';
+
+  @override
+  String reservationReference(String reference) {
+    return 'Référence : $reference';
+  }
+
+  @override
+  String get cancelReservation => 'Annuler la réservation';
+
+  @override
+  String get reservationNeedsRefresh =>
+      'Actualise pour gérer cette réservation.';
+
+  @override
+  String get cancelReservationConfirm =>
+      'Annuler cette réservation? Une autre personne pourra réserver le souhait.';
+
+  @override
+  String get cancelReservationSuccess => 'Réservation annulée.';
+
+  @override
+  String get cancelReservationFailed =>
+      'Impossible d’annuler cette réservation. Actualise et réessaie.';
+
+  @override
+  String get myReservationsFailed =>
+      'Impossible de charger tes réservations. Actualise pour réessayer.';
 
   @override
   String get reservedByYou => 'Réservé par toi';

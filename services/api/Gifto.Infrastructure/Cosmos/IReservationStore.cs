@@ -7,7 +7,8 @@ public sealed record ReservationDocument(
     string WishId,
     string ReserverId,
     string Visibility,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string Token);
 
 public enum ReservationCreateOutcome
 {
@@ -19,6 +20,10 @@ public enum ReservationCreateOutcome
 public interface IReservationStore
 {
     Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken);
+
+    Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, string token, CancellationToken cancellationToken);
 
     Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,

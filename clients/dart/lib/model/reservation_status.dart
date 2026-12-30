@@ -16,6 +16,7 @@ class ReservationStatus {
     required this.wishId,
     required this.displayName,
     required this.isMine,
+    required this.token,
   });
 
   String wishId;
@@ -24,21 +25,25 @@ class ReservationStatus {
 
   bool isMine;
 
+  String? token;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ReservationStatus &&
     other.wishId == wishId &&
     other.displayName == displayName &&
-    other.isMine == isMine;
+    other.isMine == isMine &&
+    other.token == token;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (wishId.hashCode) +
     (displayName == null ? 0 : displayName!.hashCode) +
-    (isMine.hashCode);
+    (isMine.hashCode) +
+    (token == null ? 0 : token!.hashCode);
 
   @override
-  String toString() => 'ReservationStatus[wishId=$wishId, displayName=$displayName, isMine=$isMine]';
+  String toString() => 'ReservationStatus[wishId=$wishId, displayName=$displayName, isMine=$isMine, token=$token]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -49,6 +54,11 @@ class ReservationStatus {
       json[r'displayName'] = null;
     }
       json[r'isMine'] = this.isMine;
+    if (this.token != null) {
+      json[r'token'] = this.token;
+    } else {
+      json[r'token'] = null;
+    }
     return json;
   }
 
@@ -68,6 +78,7 @@ class ReservationStatus {
         assert(json.containsKey(r'displayName'), 'Required key "ReservationStatus[displayName]" is missing from JSON.');
         assert(json.containsKey(r'isMine'), 'Required key "ReservationStatus[isMine]" is missing from JSON.');
         assert(json[r'isMine'] != null, 'Required key "ReservationStatus[isMine]" has a null value in JSON.');
+        assert(json.containsKey(r'token'), 'Required key "ReservationStatus[token]" is missing from JSON.');
         return true;
       }());
 
@@ -75,6 +86,7 @@ class ReservationStatus {
         wishId: mapValueOfType<String>(json, r'wishId')!,
         displayName: mapValueOfType<String>(json, r'displayName'),
         isMine: mapValueOfType<bool>(json, r'isMine')!,
+        token: mapValueOfType<String>(json, r'token'),
       );
     }
     return null;
@@ -125,6 +137,7 @@ class ReservationStatus {
     'wishId',
     'displayName',
     'isMine',
+    'token',
   };
 }
 

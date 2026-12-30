@@ -28,6 +28,10 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
   WishlistDetail? _lastLoadedDetail;
   Map<String, SharedReservation> _statuses = {};
   Map<String, SharedReservation> _lastLoadedStatuses = {};
+  OwnReservationReply? _own;
+  OwnReservationReply? _lastLoadedOwn;
+  bool _sharingNeedsVerification = false;
+  bool _lastSharingNeedsVerification = false;
   bool _busy = false;
   bool _reserving = false;
   int _generation = 0;
@@ -76,6 +80,10 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       _reserving = false;
       _statuses = {};
       _lastLoadedStatuses = {};
+      _own = null;
+      _lastLoadedOwn = null;
+      _sharingNeedsVerification = false;
+      _lastSharingNeedsVerification = false;
     });
   }
 
@@ -96,11 +104,23 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     SharingReply reply;
     WishlistDetail? detail;
     Map<String, SharedReservation> statuses = {};
+    OwnReservationReply? own;
+    var sharingNeedsVerification = false;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
       if (!mounted || generation != _generation) return;
       if (widget.listId == null) {
         reply = await ref.read(sharingClientProvider).sharedLists(token);
+        if (!mounted || generation != _generation) return;
+        if (ref.read(offlineStatusProvider) == OfflineStatus.offline) return;
+        own = await ref.read(reservationClientProvider).mine(token);
+        if (own.result == ReservationResult.unauthorized) {
+          reply = const SharingReply(SharingResult.unauthorized);
+        } else if (reply.result == SharingResult.verifyEmail &&
+            own.result == ReservationResult.loaded) {
+          sharingNeedsVerification = true;
+          reply = const SharingReply(SharingResult.loaded);
+        }
       } else {
         final outcome = await ref
             .read(wishesClientProvider)
@@ -141,15 +161,21 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
       _reply = reply;
       _detail = detail;
       _statuses = statuses;
+      _own = own;
+      _sharingNeedsVerification = sharingNeedsVerification;
       if (reply.result == SharingResult.loaded) {
         _lastLoadedReply = reply;
         _lastLoadedDetail = detail;
         _lastLoadedStatuses = Map.of(statuses);
+        _lastLoadedOwn = own;
+        _lastSharingNeedsVerification = sharingNeedsVerification;
       } else if (reply.result != SharingResult.failed) {
         // A definite online refusal invalidates the offline snapshot too.
         _lastLoadedReply = null;
         _lastLoadedDetail = null;
         _lastLoadedStatuses = {};
+        _lastLoadedOwn = null;
+        _lastSharingNeedsVerification = false;
       }
     });
     if (reply.result == SharingResult.unauthorized) {
@@ -249,6 +275,89 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
     if (result == ReservationResult.unavailable && mounted) await _load();
   }
 
+  Future<void> _cancel(
+    String listId,
+    String wishId,
+    String reservationToken,
+  ) async {
+    if (_reserving ||
+        _busy ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final generation = _generation;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.cancelReservation),
+        content: Text(l10n.cancelReservationConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancelAction),
+          ),
+          TextButton(
+            key: const Key('confirmCancelReservation'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.cancelReservation),
+          ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        confirmed != true ||
+        generation != _generation ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    setState(() => _reserving = true);
+    ReservationResult result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted || generation != _generation) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _reserving = false);
+        return;
+      }
+      result = await ref
+          .read(reservationClientProvider)
+          .cancel(token, listId, wishId, reservationToken);
+    } on Object {
+      result = ReservationResult.failed;
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _reserving = false;
+      if (result == ReservationResult.cancelled) {
+        _statuses.remove(wishId);
+        _lastLoadedStatuses = Map.of(_statuses);
+        if (_own != null) {
+          _own = OwnReservationReply(
+            _own!.result,
+            _own!.items
+                .where((r) => r.listId != listId || r.wishId != wishId)
+                .toList(),
+          );
+          _lastLoadedOwn = _own;
+        }
+      }
+    });
+    if (result == ReservationResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result == ReservationResult.cancelled
+              ? l10n.cancelReservationSuccess
+              : l10n.cancelReservationFailed,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -263,6 +372,8 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
           _reply = _lastLoadedReply;
           _detail = _lastLoadedDetail;
           _statuses = Map.of(_lastLoadedStatuses);
+          _own = _lastLoadedOwn;
+          _sharingNeedsVerification = _lastSharingNeedsVerification;
         });
       } else if (next == OfflineStatus.online) {
         unawaited(_load());
@@ -323,6 +434,11 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: detail == null
                           ? [
+                              if (_sharingNeedsVerification)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(l10n.sharingVerify),
+                                ),
                               if (_reply!.lists.isEmpty)
                                 Padding(
                                   padding: const EdgeInsets.all(16),
@@ -350,6 +466,62 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                           if (mounted) await _load();
                                         },
                                 ),
+                              if (_own?.result == ReservationResult.loaded &&
+                                  _own!.items.isNotEmpty) ...[
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(
+                                    l10n.myReservations,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                for (final reservation in _own!.items)
+                                  Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _reply!.lists
+                                                  .where(
+                                                    (l) =>
+                                                        l.id ==
+                                                        reservation.listId,
+                                                  )
+                                                  .map((l) => l.name)
+                                                  .firstOrNull ??
+                                              l10n.reservationNoAccess,
+                                        ),
+                                        Text(
+                                          '${MaterialLocalizations.of(context).formatFullDate(reservation.createdAt.toLocal())} '
+                                          '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reservation.createdAt.toLocal()))}\n'
+                                          '${l10n.reservationReference(reservation.wishId)}',
+                                        ),
+                                        TextButton(
+                                          key: Key(
+                                            'cancel:${reservation.wishId}',
+                                          ),
+                                          onPressed: offline || _reserving
+                                              ? null
+                                              : () => _cancel(
+                                                  reservation.listId,
+                                                  reservation.wishId,
+                                                  reservation.token,
+                                                ),
+                                          child: Text(l10n.cancelReservation),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ] else if (_own != null &&
+                                  _own!.result != ReservationResult.loaded)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(l10n.myReservationsFailed),
+                                ),
                             ]
                           : [
                               if (detail.wishes.isEmpty)
@@ -376,17 +548,43 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                       ),
                                       if (wish.notes != null) Text(wish.notes!),
                                       if (_statuses[wish.id] case final status?)
-                                        Text(
-                                          status.isMine
-                                              ? l10n.reservedByYou
-                                              : status.displayName
-                                                        ?.trim()
-                                                        .isNotEmpty ==
-                                                    true
-                                              ? l10n.reservedBy(
-                                                  status.displayName!,
-                                                )
-                                              : l10n.reservedUnnamed,
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              status.isMine
+                                                  ? l10n.reservedByYou
+                                                  : status.displayName
+                                                            ?.trim()
+                                                            .isNotEmpty ==
+                                                        true
+                                                  ? l10n.reservedBy(
+                                                      status.displayName!,
+                                                    )
+                                                  : l10n.reservedUnnamed,
+                                            ),
+                                            if (status.isMine &&
+                                                status.token == null)
+                                              Text(
+                                                l10n.reservationNeedsRefresh,
+                                              ),
+                                            if (status.isMine &&
+                                                status.token != null)
+                                              TextButton(
+                                                key: Key('cancel:${wish.id}'),
+                                                onPressed: offline || _reserving
+                                                    ? null
+                                                    : () => _cancel(
+                                                        widget.listId!,
+                                                        wish.id,
+                                                        status.token!,
+                                                      ),
+                                                child: Text(
+                                                  l10n.cancelReservation,
+                                                ),
+                                              ),
+                                          ],
                                         )
                                       else ...[
                                         Text(l10n.wishAvailable),

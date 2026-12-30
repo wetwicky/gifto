@@ -48,6 +48,34 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReserverDiscoveryInitializesMissingContainer()
+    {
+        var name = "gifto-reservations-" + Guid.NewGuid().ToString("N");
+        var options = new CosmosOptions
+        {
+            Endpoint = _options.Endpoint,
+            Key = _options.Key,
+            Database = name,
+            CreateIfMissing = true,
+        };
+        try
+        {
+            using var store = new CosmosReservationStore(options);
+            Assert.Empty(await store.ListForReserverAsync(NewOwner(), CancellationToken.None));
+        }
+        finally
+        {
+            try
+            {
+                await _cosmos.GetDatabase(name).DeleteAsync();
+            }
+            catch (CosmosException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+            }
+        }
+    }
+
+    [Fact]
     public async Task ListAndCount_FilterToWishDocumentsInThePartition()
     {
         var listId = Guid.NewGuid().ToString("D");
@@ -149,7 +177,7 @@ public sealed class CosmosWishStoreTests : IDisposable
             new ListDocument(id, id, "list", NewOwner(), "Noel", [], "active", now, now), CancellationToken.None);
         var wish = await _wishes.CreateAsync(NewWish(id, "Livre", null), CancellationToken.None);
         var first = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
-            wish.Wish.Id, NewOwner(), "nothing", now);
+            wish.Wish.Id, NewOwner(), "nothing", now, Guid.NewGuid().ToString("D"));
         var updatedList = await _lists.TryReplaceAsync(list.List with { Name = "Updated" }, list.ETag, CancellationToken.None);
 
         Assert.Equal(ReservationCreateOutcome.Changed,
@@ -174,6 +202,30 @@ public sealed class CosmosWishStoreTests : IDisposable
         var listed = await reservations.ListAsync(id, CancellationToken.None);
         Assert.Equal(first, Assert.Single(listed));
         Assert.Empty(await reservations.ListAsync(Guid.NewGuid().ToString("D"), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ReserverDiscoveryAndCancellationAreScopedToTheReserver()
+    {
+        using var reservations = new CosmosReservationStore(_options);
+        var id = Guid.NewGuid().ToString("D");
+        var now = DateTimeOffset.UtcNow;
+        var list = await _lists.CreateAsync(
+            new ListDocument(id, id, "list", NewOwner(), "Noel", [], "active", now, now), CancellationToken.None);
+        var wish = await _wishes.CreateAsync(NewWish(id, "Livre", null), CancellationToken.None);
+        var reserver = NewOwner();
+        var other = NewOwner();
+        var reservation = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
+            wish.Wish.Id, reserver, "nothing", now, Guid.NewGuid().ToString("D"));
+        Assert.Equal(ReservationCreateOutcome.Created,
+            await reservations.TryCreateAsync(list, wish, reservation, CancellationToken.None));
+        Assert.Equal(reservation, Assert.Single(await reservations.ListForReserverAsync(reserver, CancellationToken.None)));
+        Assert.Empty(await reservations.ListForReserverAsync(other, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, other, reservation.Token, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, "wrong", CancellationToken.None));
+        Assert.True(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, reservation.Token, CancellationToken.None));
+        Assert.False(await reservations.TryCancelAsync(id, wish.Wish.Id, reserver, reservation.Token, CancellationToken.None));
+        Assert.Empty(await reservations.ListForReserverAsync(reserver, CancellationToken.None));
     }
 
     [Fact]

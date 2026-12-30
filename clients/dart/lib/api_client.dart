@@ -211,6 +211,10 @@ class ApiClient {
           return OnboardingRequest.fromJson(value);
         case 'OnboardingResponse':
           return OnboardingResponse.fromJson(value);
+        case 'OwnReservation':
+          return OwnReservation.fromJson(value);
+        case 'OwnReservationCollection':
+          return OwnReservationCollection.fromJson(value);
         case 'ReservationStatus':
           return ReservationStatus.fromJson(value);
         case 'ReservationStatusCollection':
