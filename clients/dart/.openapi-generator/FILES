@@ -5,6 +5,7 @@ README.md
 analysis_options.yaml
 git_push.sh
 lib/api.dart
+lib/api/events_api.dart
 lib/api/health_api.dart
 lib/api/invitations_api.dart
 lib/api/lists_api.dart
@@ -21,7 +22,11 @@ lib/auth/http_bearer_auth.dart
 lib/auth/oauth.dart
 lib/model/connection.dart
 lib/model/connection_collection.dart
+lib/model/create_event_request.dart
+lib/model/event_collection.dart
+lib/model/event_response.dart
 lib/model/export_connection.dart
+lib/model/export_event.dart
 lib/model/export_invitation.dart
 lib/model/export_list.dart
 lib/model/export_profile.dart
