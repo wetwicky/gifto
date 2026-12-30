@@ -98,6 +98,11 @@ class _ListNameScreenState extends ConsumerState<ListNameScreen> {
     ListWriteOutcome outcome;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _saving = false);
+        return;
+      }
       outcome = current == null
           ? await client.create(token, name: check.value)
           : await client.rename(

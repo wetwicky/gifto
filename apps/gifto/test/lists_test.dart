@@ -544,6 +544,22 @@ void main() {
       expect(fieldText(tester), 'Anniversaire');
     });
 
+    testWidgets('going offline while fetching a token aborts list creation', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openCreate(tester);
+      await type(tester, 'Anniversaire');
+      auth.tokenGate = Completer<String>();
+      await tester.tap(find.byKey(const Key('submitListName')));
+      await tester.pump();
+      status.set(OfflineStatus.offline);
+      auth.tokenGate!.complete('fresh-token');
+      await tester.pump();
+      expect(lists.created, isEmpty);
+      expect(fieldText(tester), 'Anniversaire');
+    });
+
     testWidgets('cancel goes back to the lists without creating', (
       tester,
     ) async {
@@ -716,6 +732,7 @@ class _FakeAuth implements AuthGateway {
   SignedInUser? _user;
   final _changes = StreamController<SignedInUser?>.broadcast();
   var signOuts = 0;
+  Completer<String>? tokenGate;
 
   void signInAs(String email) {
     _user = SignedInUser(email: email);
@@ -736,7 +753,10 @@ class _FakeAuth implements AuthGateway {
   }
 
   @override
-  Future<String> freshIdToken() async => 'fresh-token';
+  Future<String> freshIdToken() async {
+    final gate = tokenGate;
+    return gate == null ? 'fresh-token' : await gate.future;
+  }
 
   @override
   Future<SessionAccount?> currentAccount() async => _user == null

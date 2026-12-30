@@ -148,6 +148,31 @@ void main() {
   }
 
   group('list detail and wish CRUD', () {
+    testWidgets('going offline while fetching a token aborts wish creation', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [ListDetailLoaded(_detail(_noel, []))];
+      var calls = 0;
+      wishes.onCreate = (_, _, _) async {
+        calls++;
+        return const WishWriteFailed();
+      };
+      await pumpApp(tester);
+      await openNoel(tester);
+      await tester.tap(find.byKey(const Key('addWishEmpty')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wishNameField')), 'Livre');
+      await tester.ensureVisible(find.byKey(const Key('wishSubmitButton')));
+      auth.tokenGate = Completer<String>();
+      await tester.tap(find.byKey(const Key('wishSubmitButton')));
+      await tester.pump();
+      status.set(OfflineStatus.offline);
+      auth.tokenGate!.complete('fresh-token');
+      await tester.pump();
+      expect(calls, 0);
+      expect(find.text('Livre'), findsOneWidget);
+    });
+
     testWidgets('owner sees only statuses supplied by the privacy projection', (
       tester,
     ) async {
@@ -955,6 +980,7 @@ class _FakeAuth implements AuthGateway {
   SignedInUser? _user;
   final _changes = StreamController<SignedInUser?>.broadcast();
   var signOuts = 0;
+  Completer<String>? tokenGate;
 
   @override
   Stream<SignedInUser?> signedInUser() async* {
@@ -970,7 +996,10 @@ class _FakeAuth implements AuthGateway {
   }
 
   @override
-  Future<String> freshIdToken() async => 'fresh-token';
+  Future<String> freshIdToken() async {
+    final gate = tokenGate;
+    return gate == null ? 'fresh-token' : await gate.future;
+  }
 
   @override
   Future<SessionAccount?> currentAccount() async => _user == null

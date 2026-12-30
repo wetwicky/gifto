@@ -493,13 +493,18 @@ class _DeleteWishDialogState extends ConsumerState<_DeleteWishDialog> {
   bool _deleting = false;
 
   Future<void> _delete() async {
-    if (_deleting) {
+    if (_deleting || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
     setState(() => _deleting = true);
     WishDeleteOutcome outcome;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _deleting = false);
+        return;
+      }
       outcome = await ref
           .read(wishesClientProvider)
           .delete(
@@ -518,6 +523,7 @@ class _DeleteWishDialogState extends ConsumerState<_DeleteWishDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
     return AlertDialog(
       title: Text(widget.l10n.deleteWishTitle),
       content: Text(widget.l10n.deleteWishText(widget.wish.name)),
@@ -527,7 +533,7 @@ class _DeleteWishDialogState extends ConsumerState<_DeleteWishDialog> {
           child: Text(widget.l10n.cancelAction),
         ),
         FilledButton(
-          onPressed: _deleting ? null : _delete,
+          onPressed: _deleting || offline ? null : _delete,
           child: _deleting
               ? const SizedBox(
                   width: 16,
@@ -560,13 +566,18 @@ class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
   bool _deleting = false;
 
   Future<void> _delete() async {
-    if (_deleting) {
+    if (_deleting || ref.read(offlineStatusProvider) == OfflineStatus.offline) {
       return;
     }
     setState(() => _deleting = true);
     ListDeleteOutcome outcome;
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!mounted) return;
+      if (ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+        setState(() => _deleting = false);
+        return;
+      }
       outcome = await ref
           .read(listsClientProvider)
           .deleteList(token, widget.listId, ifMatch: widget.detail.etag);
@@ -584,6 +595,7 @@ class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
     return PopScope(
       canPop: !_deleting,
       child: AlertDialog(
@@ -596,7 +608,7 @@ class _DeleteListDialogState extends ConsumerState<_DeleteListDialog> {
             child: Text(widget.l10n.cancelAction),
           ),
           FilledButton(
-            onPressed: _deleting ? null : _delete,
+            onPressed: _deleting || offline ? null : _delete,
             child: _deleting
                 ? const SizedBox(
                     width: 16,

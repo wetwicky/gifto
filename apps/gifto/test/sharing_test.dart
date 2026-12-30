@@ -931,6 +931,27 @@ void main() {
     expect(sharing.changes, isEmpty);
   });
 
+  testWidgets('going offline while fetching a token aborts sharing', (
+    tester,
+  ) async {
+    final sharing = _Sharing();
+    final auth = _Auth();
+    await _pump(tester, const SharingScreen(listId: 'list'), sharing, auth);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharingScreen)),
+    );
+    auth.tokenGate = Completer<String>();
+    await tester.tap(find.byKey(const Key('share:marie')));
+    await tester.pump();
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    auth.tokenGate!.complete('token');
+    await tester.pump();
+    expect(sharing.changes, isEmpty);
+    expect(find.text('List shared.'), findsNothing);
+  });
+
   testWidgets('conflict reloads settings without claiming success', (
     tester,
   ) async {
@@ -1584,6 +1605,7 @@ class _Auth implements AuthGateway {
   final tokens = <String>[];
   final _changes = StreamController<SignedInUser?>.broadcast();
   Completer<SignedInUser?>? nextInitial;
+  Completer<String>? tokenGate;
   @override
   Stream<SignedInUser?> signedInUser() async* {
     yield nextInitial == null
@@ -1600,7 +1622,8 @@ class _Auth implements AuthGateway {
   Future<String> freshIdToken() async {
     final token = 'token-${tokens.length + 1}';
     tokens.add(token);
-    return token;
+    final gate = tokenGate;
+    return gate == null ? token : await gate.future;
   }
 
   @override

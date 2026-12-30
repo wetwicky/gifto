@@ -106,6 +106,68 @@ void main() {
   }
 
   group('delete a list I own', () {
+    for (final isWish in [false, true]) {
+      testWidgets(
+        'an open ${isWish ? "wish" : "list"} confirmation becomes read-only offline',
+        (tester) async {
+          wishes.details[_noel.id] = [
+            ListDetailLoaded(_detail(_noel, [_wish('w1', 'Livre')])),
+          ];
+          await pumpApp(tester);
+          await openNoel(tester);
+          await tester.tap(
+            isWish
+                ? find.byTooltip('Supprimer « Livre »')
+                : find.byKey(const Key('deleteListFromDetail')),
+          );
+          await tester.pumpAndSettle();
+          status.set(OfflineStatus.offline);
+          await tester.pump();
+          final confirm = find.widgetWithText(FilledButton, 'Supprimer');
+          expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+          expect(lists.deleted, isEmpty);
+          expect(wishes.deleted, isEmpty);
+          expect(find.widgetWithText(TextButton, 'Annuler'), findsOneWidget);
+          status.set(OfflineStatus.online);
+          await tester.pump();
+          expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+        },
+      );
+      testWidgets(
+        'going offline while fetching a token aborts ${isWish ? "wish" : "list"} deletion',
+        (tester) async {
+          wishes.details[_noel.id] = [
+            ListDetailLoaded(_detail(_noel, [_wish('w1', 'Livre')])),
+          ];
+          await pumpApp(tester);
+          await openNoel(tester);
+          await tester.tap(
+            isWish
+                ? find.byTooltip('Supprimer « Livre »')
+                : find.byKey(const Key('deleteListFromDetail')),
+          );
+          await tester.pumpAndSettle();
+          auth.tokenGate = Completer<String>();
+          await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+          await tester.pump();
+          status.set(OfflineStatus.offline);
+          auth.tokenGate!.complete('fresh-token');
+          await tester.pump();
+          expect(lists.deleted, isEmpty);
+          expect(wishes.deleted, isEmpty);
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Supprimer'),
+                )
+                .onPressed,
+            isNull,
+          );
+          expect(find.widgetWithText(TextButton, 'Annuler'), findsOneWidget);
+        },
+      );
+    }
+
     testWidgets(
       'delete icon lives on the list detail app bar and not on Mes listes rows',
       (tester) async {
@@ -473,6 +535,7 @@ class _FakeAuth implements AuthGateway {
   SignedInUser? _user;
   final _changes = StreamController<SignedInUser?>.broadcast();
   var signOuts = 0;
+  Completer<String>? tokenGate;
 
   @override
   Stream<SignedInUser?> signedInUser() async* {
@@ -488,7 +551,10 @@ class _FakeAuth implements AuthGateway {
   }
 
   @override
-  Future<String> freshIdToken() async => 'fresh-token';
+  Future<String> freshIdToken() async {
+    final gate = tokenGate;
+    return gate == null ? 'fresh-token' : await gate.future;
+  }
 
   @override
   Future<SessionAccount?> currentAccount() async => _user == null
@@ -562,6 +628,7 @@ class _FakeLists implements ListsClient {
 
 class _FakeWishes implements WishesClient {
   final Map<String, List<ListDetailLoadOutcome>> details = {};
+  final deleted = <String>[];
 
   @override
   Future<ListDetailLoadOutcome> getDetail(String idToken, String listId) async {
@@ -600,5 +667,8 @@ class _FakeWishes implements WishesClient {
     String listId,
     String wishId, {
     String? ifMatch,
-  }) async => const WishDeleteFailed();
+  }) async {
+    deleted.add(wishId);
+    return const WishDeleteFailed();
+  }
 }
