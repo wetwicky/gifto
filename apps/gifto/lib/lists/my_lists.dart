@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/lists/lists_client.dart';
 
 /// What the lists view (listsTitle) knows about the signed-in person's lists.
@@ -33,8 +34,25 @@ final myListsProvider = AsyncNotifierProvider<MyListsController, ListsState>(
 );
 
 class MyListsController extends AsyncNotifier<ListsState> {
+  ListsReady? _lastReady;
+
   @override
-  Future<ListsState> build() => _load();
+  Future<ListsState> build() {
+    ref.listen(offlineStatusProvider, (_, next) {
+      if (next == OfflineStatus.offline &&
+          state.value is ListsUnavailable &&
+          _lastReady != null) {
+        state = AsyncData(_lastReady!);
+      }
+    });
+    return _load();
+  }
+
+  ListsState _unavailable() =>
+      ref.read(offlineStatusProvider) == OfflineStatus.offline &&
+          _lastReady != null
+      ? _lastReady!
+      : const ListsUnavailable();
 
   Future<ListsState> _load() async {
     final auth = ref.read(authGatewayProvider);
@@ -44,14 +62,21 @@ class MyListsController extends AsyncNotifier<ListsState> {
           .read(listsClientProvider)
           .list(await auth.freshIdToken());
     } on Object {
-      return const ListsUnavailable();
+      return _unavailable();
     }
     return switch (outcome) {
-      ListsLoaded(:final lists) => ListsReady(List.unmodifiable(lists)),
-      ListsLoadOnboardingRequired() => const ListsOnboardingRequired(),
-      ListsLoadUnauthorized() => const ListsSignedOut(),
-      ListsLoadFailed() => const ListsUnavailable(),
+      ListsLoaded(:final lists) => _lastReady = ListsReady(
+        List.unmodifiable(lists),
+      ),
+      ListsLoadOnboardingRequired() => _clear(const ListsOnboardingRequired()),
+      ListsLoadUnauthorized() => _clear(const ListsSignedOut()),
+      ListsLoadFailed() => _unavailable(),
     };
+  }
+
+  ListsState _clear(ListsState value) {
+    _lastReady = null;
+    return value;
   }
 
   Future<void> reload() async {
@@ -84,7 +109,8 @@ class MyListsController extends AsyncNotifier<ListsState> {
   void _update(List<Wishlist> Function(List<Wishlist> lists) change) {
     final current = state.value;
     if (current is ListsReady) {
-      state = AsyncData(ListsReady(List.unmodifiable(change(current.lists))));
+      _lastReady = ListsReady(List.unmodifiable(change(current.lists)));
+      state = AsyncData(_lastReady!);
     } else {
       ref.invalidateSelf();
     }

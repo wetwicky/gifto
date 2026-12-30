@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_client.dart';
 
 /// What home knows about the signed-in person's profile.
@@ -37,9 +38,25 @@ final meProfileProvider = AsyncNotifierProvider<MeProfileController, MeState>(
 
 class MeProfileController extends AsyncNotifier<MeState> {
   bool _sentToFinishSignUp = false;
+  MeReady? _lastReady;
 
   @override
-  Future<MeState> build() => _load();
+  Future<MeState> build() {
+    ref.listen(offlineStatusProvider, (_, next) {
+      if (next == OfflineStatus.offline &&
+          state.value is MeUnavailable &&
+          _lastReady != null) {
+        state = AsyncData(_lastReady!);
+      }
+    });
+    return _load();
+  }
+
+  MeState _unavailable() =>
+      ref.read(offlineStatusProvider) == OfflineStatus.offline &&
+          _lastReady != null
+      ? _lastReady!
+      : const MeUnavailable();
 
   Future<MeState> _load() async {
     final auth = ref.read(authGatewayProvider);
@@ -47,20 +64,22 @@ class MeProfileController extends AsyncNotifier<MeState> {
     try {
       outcome = await ref.read(meClientProvider).get(await auth.freshIdToken());
     } on Object {
-      return const MeUnavailable();
+      return _unavailable();
     }
     switch (outcome) {
       case MeLoaded(:final profile):
         _sentToFinishSignUp = false;
-        return MeReady(profile);
+        return _lastReady = MeReady(profile);
       case MeLoadOnboardingRequired():
+        _lastReady = null;
         final redirect = !_sentToFinishSignUp;
         _sentToFinishSignUp = true;
         return MeOnboardingRequired(redirect: redirect);
       case MeLoadUnauthorized():
+        _lastReady = null;
         return const MeSignedOut();
       case MeLoadFailed():
-        return const MeUnavailable();
+        return _unavailable();
     }
   }
 
@@ -72,11 +91,13 @@ class MeProfileController extends AsyncNotifier<MeState> {
   /// Keeps the profile returned by a successful save.
   void saved(MeProfile profile) {
     _sentToFinishSignUp = false;
-    state = AsyncData(MeReady(profile));
+    _lastReady = MeReady(profile);
+    state = AsyncData(_lastReady!);
   }
 
   /// Called when onboarding succeeds, so home reads the new profile.
   void profileCreated() {
+    _lastReady = null;
     ref.invalidateSelf();
   }
 }

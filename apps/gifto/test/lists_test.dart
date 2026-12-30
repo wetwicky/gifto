@@ -12,6 +12,7 @@ import 'package:gifto/core/offline/health_probe.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/lists/lists_client.dart';
+import 'package:gifto/lists/my_lists.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
@@ -293,6 +294,24 @@ void main() {
         isNull,
       );
     });
+
+    testWidgets(
+      'a failed refresh cannot erase lists when offline is detected',
+      (tester) async {
+        lists.loads.add(ListsLoaded([_noel]));
+        await pumpApp(tester);
+        lists.loads.add(const ListsLoadFailed());
+        await container(tester).read(myListsProvider.notifier).refreshed();
+        await tester.pumpAndSettle();
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        expect(shownNames(tester), ['No\u00EBl']);
+        expect(
+          find.text('Hors ligne : tes listes ne peuvent pas être modifiées.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('resuming while offline keeps the cached lists read-only', (
       tester,

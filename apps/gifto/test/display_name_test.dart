@@ -14,6 +14,7 @@ import 'package:gifto/core/router/app_router.dart';
 import 'package:gifto/onboarding/legal_versions.dart';
 import 'package:gifto/onboarding/onboarding_client.dart';
 import 'package:gifto/profile/me_client.dart';
+import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/sign_up/age_block_store.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -175,6 +176,29 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'a failed refresh restores the profile when offline is detected',
+      (tester) async {
+        me.loads.add(MeLoaded(_profile('Marie')));
+        await pumpApp(tester);
+        me.loads.add(const MeLoadFailed());
+        await container(tester).read(meProfileProvider.notifier).reload();
+        await tester.pumpAndSettle();
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        await openProfile(tester);
+        expect(find.text('Nom affiché : Marie'), findsOneWidget);
+        expect(
+          tester
+              .widget<TextButton>(
+                find.widgetWithText(TextButton, 'Modifier le nom'),
+              )
+              .onPressed,
+          isNull,
+        );
+      },
+    );
 
     testWidgets('coming back online reloads the profile', (tester) async {
       me.loads.addAll([
