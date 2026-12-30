@@ -51,6 +51,8 @@ part 'model/onboarding_request.dart';
 part 'model/onboarding_response.dart';
 part 'model/own_reservation.dart';
 part 'model/own_reservation_collection.dart';
+part 'model/owner_reservation.dart';
+part 'model/owner_reservation_collection.dart';
 part 'model/report_request.dart';
 part 'model/reservation_status.dart';
 part 'model/reservation_status_collection.dart';

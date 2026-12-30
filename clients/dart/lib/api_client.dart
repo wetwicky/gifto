@@ -215,6 +215,10 @@ class ApiClient {
           return OwnReservation.fromJson(value);
         case 'OwnReservationCollection':
           return OwnReservationCollection.fromJson(value);
+        case 'OwnerReservation':
+          return OwnerReservation.fromJson(value);
+        case 'OwnerReservationCollection':
+          return OwnerReservationCollection.fromJson(value);
         case 'ReportRequest':
           return ReportRequest.fromJson(value);
         case 'ReservationStatus':

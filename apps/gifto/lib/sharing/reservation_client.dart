@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/config/api_config.dart';
+import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto_api/api.dart';
 import 'package:http/http.dart' as http;
 
@@ -9,6 +11,7 @@ enum ReservationResult {
   loaded,
   created,
   cancelled,
+  updated,
   conflict,
   unavailable,
   unauthorized,
@@ -16,11 +19,18 @@ enum ReservationResult {
 }
 
 class OwnReservation {
-  const OwnReservation(this.listId, this.wishId, this.createdAt, this.token);
+  const OwnReservation(
+    this.listId,
+    this.wishId,
+    this.createdAt,
+    this.token, [
+    this.visibility = 'nothing',
+  ]);
   final String listId;
   final String wishId;
   final DateTime createdAt;
   final String token;
+  final String visibility;
 }
 
 class OwnReservationReply {
@@ -35,11 +45,13 @@ class SharedReservation {
     this.displayName,
     this.isMine, [
     this.token,
+    this.visibility,
   ]);
   final String wishId;
   final String? displayName;
   final bool isMine;
   final String? token;
+  final String? visibility;
 }
 
 class ReservationListReply {
@@ -51,7 +63,20 @@ class ReservationListReply {
 abstract class ReservationClient {
   Future<ReservationListReply> list(String token, String listId);
   Future<OwnReservationReply> mine(String token);
-  Future<ReservationResult> reserve(String token, String listId, String wishId);
+  Future<ReservationResult> reserve(
+    String token,
+    String listId,
+    String wishId, {
+    String visibility = 'nothing',
+  });
+  Future<ReservationResult> setVisibility(
+    String token,
+    String listId,
+    String wishId,
+    String reservationToken,
+    String visibility,
+  );
+  Future<ReservationListReply> ownerList(String token, String listId);
   Future<ReservationResult> cancel(
     String token,
     String listId,
@@ -65,6 +90,23 @@ final reservationClientProvider = Provider<ReservationClient>((ref) {
   ref.onDispose(client.close);
   return ApiReservationClient(apiBaseUrl, client);
 });
+
+final ownerReservationsProvider = FutureProvider.autoDispose
+    .family<ReservationListReply, String>((ref, listId) async {
+      final session = ref.watch(signedInUserProvider).asData?.value;
+      final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
+      if (session == null || offline) {
+        return const ReservationListReply(ReservationResult.failed);
+      }
+      try {
+        final token = await ref.read(authGatewayProvider).freshIdToken();
+        return await ref
+            .read(reservationClientProvider)
+            .ownerList(token, listId);
+      } on Object {
+        return const ReservationListReply(ReservationResult.failed);
+      }
+    });
 
 class ApiReservationClient implements ReservationClient {
   ApiReservationClient(this.baseUrl, this.httpClient);
@@ -98,11 +140,64 @@ class ApiReservationClient implements ReservationClient {
             item['wishId'] as String,
             DateTime.parse(item['createdAt'] as String),
             item['token'] as String,
+            item['visibility'] as String? ?? 'nothing',
           );
         }).toList(),
       );
     } on Object {
       return const OwnReservationReply(ReservationResult.failed);
+    }
+  }
+
+  @override
+  Future<ReservationListReply> ownerList(String token, String listId) async {
+    try {
+      final response = await _api(token)
+          .getOwnerReservationsWithHttpInfo(listId)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        return ReservationListReply(_refusal(response.statusCode));
+      }
+      final body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      return ReservationListReply(
+        ReservationResult.loaded,
+        (body['items'] as List<dynamic>).map((value) {
+          final item = value as Map<String, dynamic>;
+          return SharedReservation(
+            item['wishId'] as String,
+            item['displayName'] as String?,
+            false,
+          );
+        }).toList(),
+      );
+    } on Object {
+      return const ReservationListReply(ReservationResult.failed);
+    }
+  }
+
+  @override
+  Future<ReservationResult> setVisibility(
+    String token,
+    String listId,
+    String wishId,
+    String reservationToken,
+    String visibility,
+  ) async {
+    try {
+      final response = await _api(token)
+          .setReservationVisibilityWithHttpInfo(
+            listId,
+            wishId,
+            reservationToken,
+            visibility,
+          )
+          .timeout(const Duration(seconds: 10));
+      return response.statusCode == 204
+          ? ReservationResult.updated
+          : _refusal(response.statusCode);
+    } on Object {
+      return ReservationResult.failed;
     }
   }
 
@@ -145,6 +240,7 @@ class ApiReservationClient implements ReservationClient {
             item['displayName'] as String?,
             item['isMine'] as bool,
             item['token'] as String?,
+            item['visibility'] as String?,
           );
         }).toList(),
       );
@@ -157,11 +253,12 @@ class ApiReservationClient implements ReservationClient {
   Future<ReservationResult> reserve(
     String token,
     String listId,
-    String wishId,
-  ) async {
+    String wishId, {
+    String visibility = 'nothing',
+  }) async {
     try {
       final response = await _api(token)
-          .reserveWishWithHttpInfo(listId, wishId)
+          .reserveWishWithHttpInfo(listId, wishId, visibility: visibility)
           .timeout(const Duration(seconds: 10));
       return switch (response.statusCode) {
         201 => ReservationResult.created,

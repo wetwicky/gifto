@@ -21,9 +21,13 @@ public interface IReservationStore
 {
     Task<IReadOnlyList<ReservationDocument>> ListAsync(string listId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ReservationDocument>> ListVisibleForOwnerAsync(string listId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ReservationDocument>> ListForReserverAsync(string reserverId, CancellationToken cancellationToken);
 
     Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, string token, CancellationToken cancellationToken);
+
+    Task<bool> TrySetVisibilityAsync(string listId, string wishId, string reserverId, string token, string visibility, CancellationToken cancellationToken);
 
     Task<ReservationCreateOutcome> TryCreateAsync(
         StoredList list,

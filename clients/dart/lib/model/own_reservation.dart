@@ -17,6 +17,7 @@ class OwnReservation {
     required this.wishId,
     required this.createdAt,
     required this.token,
+    required this.visibility,
   });
 
   String listId;
@@ -27,12 +28,15 @@ class OwnReservation {
 
   String token;
 
+  String visibility;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is OwnReservation &&
     other.listId == listId &&
     other.wishId == wishId &&
     other.createdAt == createdAt &&
-    other.token == token;
+    other.token == token &&
+    other.visibility == visibility;
 
   @override
   int get hashCode =>
@@ -40,10 +44,11 @@ class OwnReservation {
     (listId.hashCode) +
     (wishId.hashCode) +
     (createdAt.hashCode) +
-    (token.hashCode);
+    (token.hashCode) +
+    (visibility.hashCode);
 
   @override
-  String toString() => 'OwnReservation[listId=$listId, wishId=$wishId, createdAt=$createdAt, token=$token]';
+  String toString() => 'OwnReservation[listId=$listId, wishId=$wishId, createdAt=$createdAt, token=$token, visibility=$visibility]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -51,6 +56,7 @@ class OwnReservation {
       json[r'wishId'] = this.wishId;
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
       json[r'token'] = this.token;
+      json[r'visibility'] = this.visibility;
     return json;
   }
 
@@ -73,6 +79,8 @@ class OwnReservation {
         assert(json[r'createdAt'] != null, 'Required key "OwnReservation[createdAt]" has a null value in JSON.');
         assert(json.containsKey(r'token'), 'Required key "OwnReservation[token]" is missing from JSON.');
         assert(json[r'token'] != null, 'Required key "OwnReservation[token]" has a null value in JSON.');
+        assert(json.containsKey(r'visibility'), 'Required key "OwnReservation[visibility]" is missing from JSON.');
+        assert(json[r'visibility'] != null, 'Required key "OwnReservation[visibility]" has a null value in JSON.');
         return true;
       }());
 
@@ -81,6 +89,7 @@ class OwnReservation {
         wishId: mapValueOfType<String>(json, r'wishId')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         token: mapValueOfType<String>(json, r'token')!,
+        visibility: mapValueOfType<String>(json, r'visibility')!,
       );
     }
     return null;
@@ -132,6 +141,7 @@ class OwnReservation {
     'wishId',
     'createdAt',
     'token',
+    'visibility',
   };
 }
 

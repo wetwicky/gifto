@@ -218,6 +218,28 @@ public sealed class CosmosWishStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task OwnerVisibilityIsFencedAndOnlyReserverCanChangeIt()
+    {
+        using var reservations = new CosmosReservationStore(_options);
+        var id = Guid.NewGuid().ToString("D");
+        var now = DateTimeOffset.UtcNow;
+        var list = await _lists.CreateAsync(
+            new ListDocument(id, id, "list", NewOwner(), "Noel", [], "active", now, now), CancellationToken.None);
+        var wish = await _wishes.CreateAsync(NewWish(id, "Livre", null), CancellationToken.None);
+        var reservation = new ReservationDocument("res:" + wish.Wish.Id, id, "reservation",
+            wish.Wish.Id, NewOwner(), "nothing", now, Guid.NewGuid().ToString("D"));
+        Assert.Equal(ReservationCreateOutcome.Created,
+            await reservations.TryCreateAsync(list, wish, reservation, CancellationToken.None));
+        Assert.Empty(await reservations.ListVisibleForOwnerAsync(id, CancellationToken.None));
+        Assert.False(await reservations.TrySetVisibilityAsync(id, wish.Wish.Id, NewOwner(), reservation.Token, "full", CancellationToken.None));
+        Assert.False(await reservations.TrySetVisibilityAsync(id, wish.Wish.Id, reservation.ReserverId, "stale", "full", CancellationToken.None));
+        Assert.True(await reservations.TrySetVisibilityAsync(id, wish.Wish.Id, reservation.ReserverId, reservation.Token, "full", CancellationToken.None));
+        Assert.Equal("full", Assert.Single(await reservations.ListVisibleForOwnerAsync(id, CancellationToken.None)).Visibility);
+        Assert.True(await reservations.TrySetVisibilityAsync(id, wish.Wish.Id, reservation.ReserverId, reservation.Token, "nothing", CancellationToken.None));
+        Assert.Empty(await reservations.ListVisibleForOwnerAsync(id, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ReserverDiscoveryAndCancellationAreScopedToTheReserver()
     {
         using var reservations = new CosmosReservationStore(_options);

@@ -10,6 +10,35 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get reservationCreated => 'Souhait réservé.';
+
+  @override
+  String get visibilityTitle => 'Visibilité de la réservation';
+
+  @override
+  String get visibilityExplanation =>
+      'Choisis ce que la personne propriétaire de la liste peut voir de ta réservation.';
+
+  @override
+  String get visibilityNothing => 'Rien';
+
+  @override
+  String get visibilityAnonymous => 'Réservé, sans mon nom';
+
+  @override
+  String get visibilityFull => 'Réservé, avec mon nom';
+
+  @override
+  String get visibilitySave => 'Enregistrer';
+
+  @override
+  String get visibilityUpdated => 'Visibilité de la réservation mise à jour.';
+
+  @override
+  String get visibilityFailed =>
+      'Impossible de modifier la visibilité. Actualise et réessaie.';
+
+  @override
   String get reportList => 'Signaler la liste';
 
   @override

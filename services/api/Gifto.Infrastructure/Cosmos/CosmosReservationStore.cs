@@ -46,6 +46,54 @@ public sealed class CosmosReservationStore(CosmosOptions options) : IReservation
         return reservations;
     }
 
+    public async Task<IReadOnlyList<ReservationDocument>> ListVisibleForOwnerAsync(string listId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var key = new PartitionKey(listId);
+        var visible = new List<ReservationDocument>();
+        foreach (var candidate in await ListAsync(listId, cancellationToken))
+        {
+            try
+            {
+                var current = await container.ReadItemAsync<ReservationDocument>(candidate.Id, key, cancellationToken: cancellationToken);
+                if (current.Resource.Type != "reservation" || current.Resource.Visibility is not ("anonymous" or "full"))
+                {
+                    continue;
+                }
+                await container.ReplaceItemAsync(current.Resource, current.Resource.Id, key,
+                    new ItemRequestOptions { IfMatchEtag = current.ETag }, cancellationToken);
+                visible.Add(current.Resource);
+            }
+            catch (CosmosException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.PreconditionFailed)
+            {
+                // A concurrent cancellation or visibility change must not expose stale data.
+            }
+        }
+        return visible;
+    }
+
+    public async Task<bool> TrySetVisibilityAsync(string listId, string wishId, string reserverId, string token, string visibility, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var key = new PartitionKey(listId);
+        var id = "res:" + wishId;
+        try
+        {
+            var stored = await container.ReadItemAsync<ReservationDocument>(id, key, cancellationToken: cancellationToken);
+            if (stored.Resource.ReserverId != reserverId || stored.Resource.Type != "reservation" || stored.Resource.Token != token)
+            {
+                return false;
+            }
+            await container.ReplaceItemAsync(stored.Resource with { Visibility = visibility }, id, key,
+                new ItemRequestOptions { IfMatchEtag = stored.ETag }, cancellationToken);
+            return true;
+        }
+        catch (CosmosException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.PreconditionFailed)
+        {
+            return false;
+        }
+    }
+
     public async Task<bool> TryCancelAsync(string listId, string wishId, string reserverId, string token, CancellationToken cancellationToken)
     {
         var container = await ContainerAsync(cancellationToken);
