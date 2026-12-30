@@ -5,7 +5,7 @@ using Microsoft.Azure.Cosmos;
 namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>The relationships container is partitioned by /id.</summary>
-public sealed class CosmosRelationshipStore : IRelationshipStore, IDisposable
+public sealed class CosmosRelationshipStore : IRelationshipStore, IConditionalRelationshipDelete, IDisposable
 {
     private const string ContainerName = "relationships";
     private readonly CosmosOptions _options;
@@ -66,6 +66,21 @@ public sealed class CosmosRelationshipStore : IRelationshipStore, IDisposable
                 new PartitionKey(relationship.Id),
                 new ItemRequestOptions { IfMatchEtag = etag },
                 cancellationToken);
+            return true;
+        }
+        catch (CosmosException ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> TryDeleteAsync(string id, string etag, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        try
+        {
+            await container.DeleteItemAsync<RelationshipDocument>(
+                id, new PartitionKey(id), new ItemRequestOptions { IfMatchEtag = etag }, cancellationToken);
             return true;
         }
         catch (CosmosException ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound)

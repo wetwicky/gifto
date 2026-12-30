@@ -94,6 +94,26 @@ public sealed class CosmosRelationshipStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ConditionalDeleteRejectsStaleEtagsAndDoesNotDeleteAChangedRelationship()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var document = new RelationshipDocument(id, "first@example.test", "second@example.test",
+            "pending", null, null, null, null);
+        Assert.True(await _store.TryCreateAsync(document, CancellationToken.None));
+        var old = (await _store.FindAsync(id, CancellationToken.None))!;
+        Assert.True(await _store.TryReplaceAsync(document with
+        {
+            FirstToSecond = new InvitationSlot("sender", DateTimeOffset.UtcNow),
+        }, old.ETag, CancellationToken.None));
+
+        Assert.False(await _store.TryDeleteAsync(id, old.ETag, CancellationToken.None));
+        var current = (await _store.FindAsync(id, CancellationToken.None))!;
+        Assert.NotNull(current.Relationship.FirstToSecond);
+        Assert.True(await _store.TryDeleteAsync(id, current.ETag, CancellationToken.None));
+        Assert.False(await _store.TryDeleteAsync(id, current.ETag, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ConcurrentDecisionsUseCosmosETagsAndCannotResurrectTheSlot()
     {
         var suffix = Guid.NewGuid().ToString("N");
