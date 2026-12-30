@@ -72,6 +72,7 @@ void main() {
   late _Status status;
   late OpenLink openLink;
   late List<SharedReservation> ownerReservations;
+  late _FakeReservations reservations;
 
   setUp(() {
     auth = _FakeAuth(signedIn: true);
@@ -81,6 +82,7 @@ void main() {
     status = _Status(OfflineStatus.online);
     openLink = (_) async => true;
     ownerReservations = [];
+    reservations = _FakeReservations(() => ownerReservations);
   });
 
   Future<void> pumpApp(WidgetTester tester, {bool french = true}) async {
@@ -108,12 +110,7 @@ void main() {
           meClientProvider.overrideWithValue(me),
           listsClientProvider.overrideWithValue(lists),
           wishesClientProvider.overrideWithValue(wishes),
-          ownerReservationsProvider('l-noel').overrideWith(
-            (ref) async => ReservationListReply(
-              ReservationResult.loaded,
-              ownerReservations,
-            ),
-          ),
+          reservationClientProvider.overrideWithValue(reservations),
           openLinkProvider.overrideWithValue(openLink),
         ],
         child: const GiftoApp(),
@@ -203,6 +200,74 @@ void main() {
       expect(find.byKey(const Key('reserve:hidden')), findsNothing);
       expect(find.byKey(const Key('cancel:full')), findsNothing);
     });
+
+    testWidgets(
+      'owner retains loaded reservation visibility offline and refreshes on reconnect',
+      (tester) async {
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [_wish('full', 'Full')])),
+        ];
+        ownerReservations = [const SharedReservation('full', 'Alex', false)];
+        await pumpApp(tester, french: false);
+        await openNoel(tester);
+        expect(find.text('Reserved by Alex'), findsOneWidget);
+        final calls = reservations.calls;
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        expect(find.text('Reserved by Alex'), findsOneWidget);
+        expect(reservations.calls, calls);
+        ownerReservations = [];
+        status.set(OfflineStatus.online);
+        await tester.pumpAndSettle();
+        expect(find.text('Reserved by Alex'), findsNothing);
+        expect(reservations.calls, greaterThan(calls));
+      },
+    );
+
+    testWidgets('an unavailable owner projection is not restored offline', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(_detail(_noel, [_wish('full', 'Full')])),
+      ];
+      ownerReservations = [const SharedReservation('full', 'Alex', false)];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      expect(find.text('Reserved by Alex'), findsOneWidget);
+      reservations.result = ReservationResult.unavailable;
+      container(tester).invalidate(ownerReservationsProvider('l-noel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reserved by Alex'), findsNothing);
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      expect(find.text('Reserved by Alex'), findsNothing);
+    });
+
+    testWidgets(
+      'a late owner projection does not replace the offline snapshot',
+      (tester) async {
+        wishes.details['l-noel'] = [
+          ListDetailLoaded(_detail(_noel, [_wish('full', 'Full')])),
+        ];
+        ownerReservations = [const SharedReservation('full', 'Alex', false)];
+        await pumpApp(tester, french: false);
+        await openNoel(tester);
+        final pending = Completer<ReservationListReply>();
+        reservations.pending = pending;
+        container(tester).invalidate(ownerReservationsProvider('l-noel'));
+        await tester.pump();
+        status.set(OfflineStatus.offline);
+        await tester.pumpAndSettle();
+        pending.complete(
+          const ReservationListReply(ReservationResult.loaded, [
+            SharedReservation('full', 'Sam', false),
+          ]),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Reserved by Alex'), findsOneWidget);
+        expect(find.text('Reserved by Sam'), findsNothing);
+      },
+    );
     testWidgets(
       'amount defaults to profile, can change currency and be cleared',
       (tester) async {
@@ -267,6 +332,23 @@ void main() {
         expect(find.text('1,234 KWD'), findsNothing);
       },
     );
+
+    testWidgets('switching accounts offline clears the owner projection', (
+      tester,
+    ) async {
+      wishes.details['l-noel'] = [
+        ListDetailLoaded(_detail(_noel, [_wish('full', 'Full')])),
+      ];
+      ownerReservations = [const SharedReservation('full', 'Alex', false)];
+      await pumpApp(tester, french: false);
+      await openNoel(tester);
+      expect(find.text('Reserved by Alex'), findsOneWidget);
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      auth.switchUser('other@example.com');
+      await tester.pumpAndSettle();
+      expect(find.text('Reserved by Alex'), findsNothing);
+    });
 
     testWidgets('invalid amount and currency are rejected without a write', (
       tester,
@@ -937,6 +1019,27 @@ void main() {
   });
 }
 
+class _FakeReservations implements ReservationClient {
+  _FakeReservations(this.items);
+  final List<SharedReservation> Function() items;
+  ReservationResult result = ReservationResult.loaded;
+  Completer<ReservationListReply>? pending;
+  int calls = 0;
+
+  @override
+  Future<ReservationListReply> ownerList(String token, String listId) async {
+    calls++;
+    return pending?.future ??
+        ReservationListReply(
+          result,
+          result == ReservationResult.loaded ? items() : [],
+        );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Status extends OfflineStatusController {
   _Status(this.initial);
 
@@ -981,6 +1084,11 @@ class _FakeAuth implements AuthGateway {
   final _changes = StreamController<SignedInUser?>.broadcast();
   var signOuts = 0;
   Completer<String>? tokenGate;
+
+  void switchUser(String email) {
+    _user = SignedInUser(email: email);
+    _changes.add(_user);
+  }
 
   @override
   Stream<SignedInUser?> signedInUser() async* {
