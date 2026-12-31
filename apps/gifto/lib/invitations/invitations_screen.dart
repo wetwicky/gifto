@@ -8,6 +8,7 @@ import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/invitations/connections_screen.dart';
 import 'package:gifto/invitations/invitations_client.dart';
 import 'package:gifto/reports/report_button.dart';
+import 'package:gifto/sharing/purchase_invitations_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 class InvitationsScreen extends ConsumerStatefulWidget {
@@ -248,7 +249,27 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       _ => null,
     };
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.invitationsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.invitationsTitle),
+        actions: [
+          IconButton(
+            key: const Key('purchaseInvitationsButton'),
+            tooltip: l10n.purchaseInvitationsTitle,
+            icon: const Icon(Icons.card_giftcard),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text(l10n.purchaseInvitationsTitle)),
+                  body: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: const [PurchaseInvitationsView()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [

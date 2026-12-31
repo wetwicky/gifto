@@ -866,8 +866,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional three-letter currency. The wish currency takes precedence; otherwise your preference is used if blank.';
 
   @override
-  String get purchaseNoInvitation =>
-      'Adding a participant records their amount; it does not send an invitation.';
+  String get purchaseInvitationHint =>
+      'Added connections can see an invitation in the app. No email or push notification is sent.';
+
+  @override
+  String get purchaseInvitationsTitle => 'Shared purchase invitations';
+
+  @override
+  String get purchaseInvitationsEmpty => 'No shared purchase invitations.';
+
+  @override
+  String get purchaseInvitationsHint =>
+      'Ask the inviter for gift details. An invitation is not a recorded payment.';
+
+  @override
+  String get purchaseInvitationsOffline =>
+      'Connect to see shared purchase invitations.';
+
+  @override
+  String get purchaseInvitationsFailed =>
+      'Could not load shared purchase invitations. Try again.';
 
   @override
   String get purchaseSelf => 'You';

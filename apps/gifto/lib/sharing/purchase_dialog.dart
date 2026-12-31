@@ -306,7 +306,7 @@ class _PurchaseDialogState extends ConsumerState<PurchaseDialog> {
                     purchase.currency,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text(l10n.purchaseNoInvitation),
+                  Text(l10n.purchaseInvitationHint),
                   if (purchase.settled) Text(l10n.purchaseSettled),
                   for (final participant in purchase.participants)
                     ListTile(

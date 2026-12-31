@@ -25,7 +25,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(purchases.currency, 'CAD');
     expect(find.text('CAD'), findsOneWidget);
-    expect(find.textContaining('does not send an invitation'), findsOneWidget);
+    expect(
+      find.textContaining('No email or push notification'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('purchaseParticipant')));
     await tester.pumpAndSettle();

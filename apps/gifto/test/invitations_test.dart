@@ -10,11 +10,140 @@ import 'package:gifto/invitations/connections_client.dart';
 import 'package:gifto/invitations/connections_screen.dart';
 import 'package:gifto/invitations/invitations_client.dart';
 import 'package:gifto/invitations/invitations_screen.dart';
+import 'package:gifto/sharing/purchase_invitations_client.dart';
+import 'package:gifto/sharing/purchase_invitations_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('purchase inbox uses the authenticated endpoint and rejects failures', () async {
+    var status = 200;
+    var body =
+        '{"items":[{"id":"p1","inviterDisplayName":"Marie","amountTenThousandths":200001,"currency":"CAD","createdAt":"2026-01-02T00:00:00Z"}]}';
+    final client = ApiPurchaseInvitationsClient(
+      'https://api.example.test/',
+      MockClient((request) async {
+        expect(request.url.path, '/v1/me/shared-purchase-invitations');
+        expect(request.headers['authorization'], 'Bearer fresh');
+        return http.Response(body, status);
+      }),
+    );
+    final reply = await client.get('fresh');
+    expect(reply.result, PurchaseInvitationsResult.loaded);
+    expect(reply.items.single.amount, 200001);
+    for (final entry in {
+      401: PurchaseInvitationsResult.unauthorized,
+      500: PurchaseInvitationsResult.failed,
+      200: PurchaseInvitationsResult.failed,
+    }.entries) {
+      status = entry.key;
+      body = '{}';
+      expect((await client.get('fresh')).result, entry.value);
+    }
+  });
+
+  testWidgets('purchase inbox opens on demand and displays exact amount', (
+    tester,
+  ) async {
+    final auth = _Auth(email: 'alex@example.com')..verified = true;
+    final purchases = _Purchases();
+    await _pump(tester, auth, _Invitations(auth), purchases: purchases);
+    expect(purchases.tokens, isEmpty);
+    await tester.tap(find.byKey(const Key('purchaseInvitationsButton')));
+    await tester.pumpAndSettle();
+    expect(purchases.tokens, hasLength(1));
+    expect(find.text('Marie'), findsOneWidget);
+    expect(find.textContaining('20.0001 CAD'), findsOneWidget);
+  });
+
+  testWidgets(
+    'purchase inbox clears stale account responses and offline data',
+    (tester) async {
+      final auth = _Auth(email: 'alex@example.com');
+      final status = _MutableStatus();
+      final purchases = _Purchases()
+        ..firstGet = Completer<PurchaseInvitationsReply>();
+      addTearDown(auth.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authGatewayProvider.overrideWithValue(auth),
+            purchaseInvitationsClientProvider.overrideWithValue(purchases),
+            offlineStatusProvider.overrideWith(() => status),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: PurchaseInvitationsView()),
+          ),
+        ),
+      );
+      await tester.pump();
+      auth.switchUser('other@example.com');
+      await tester.pumpAndSettle();
+      expect(find.text('Marie'), findsOneWidget);
+      purchases.firstGet!.complete(
+        PurchaseInvitationsReply(PurchaseInvitationsResult.loaded, [
+          PurchaseInvitation(
+            id: 'old',
+            inviter: 'Old account',
+            amount: 1,
+            currency: 'CAD',
+            createdAt: _date,
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Old account'), findsNothing);
+      status.set(OfflineStatus.offline);
+      await tester.pumpAndSettle();
+      expect(find.text('Marie'), findsNothing);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.byKey(const Key('refreshPurchaseInvitations')),
+            )
+            .onPressed,
+        isNull,
+      );
+      status.set(OfflineStatus.online);
+      await tester.pumpAndSettle();
+      expect(find.text('Marie'), findsOneWidget);
+    },
+  );
+
+  testWidgets('French purchase inbox fits a narrow screen', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final auth = _Auth(email: 'alex@example.com');
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authGatewayProvider.overrideWithValue(auth),
+          purchaseInvitationsClientProvider.overrideWithValue(_Purchases()),
+          offlineStatusProvider.overrideWith(_Online.new),
+        ],
+        child: const MaterialApp(
+          locale: Locale('fr'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(child: PurchaseInvitationsView()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Marie'), findsOneWidget);
+    expect(find.textContaining('20,0001 CAD'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'connection client sends the version and handles stale removal',
     () async {
@@ -550,6 +679,7 @@ Future<void> _pump(
   InvitationsClient invitations, {
   bool offline = false,
   _MutableStatus? status,
+  PurchaseInvitationsClient? purchases,
 }) async {
   addTearDown(auth.dispose);
   await tester.pumpWidget(
@@ -557,6 +687,9 @@ Future<void> _pump(
       overrides: [
         authGatewayProvider.overrideWithValue(auth),
         invitationsClientProvider.overrideWithValue(invitations),
+        purchaseInvitationsClientProvider.overrideWithValue(
+          purchases ?? _Purchases(),
+        ),
         offlineStatusProvider.overrideWith(
           status == null
               ? (offline ? _Offline.new : _Online.new)
@@ -572,6 +705,30 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+final _date = DateTime.utc(2026, 1, 2);
+
+class _Purchases implements PurchaseInvitationsClient {
+  final tokens = <String>[];
+  Completer<PurchaseInvitationsReply>? firstGet;
+
+  @override
+  Future<PurchaseInvitationsReply> get(String token) {
+    tokens.add(token);
+    if (tokens.length == 1 && firstGet != null) return firstGet!.future;
+    return Future.value(
+      PurchaseInvitationsReply(PurchaseInvitationsResult.loaded, [
+        PurchaseInvitation(
+          id: 'p1',
+          inviter: 'Marie',
+          amount: 200001,
+          currency: 'CAD',
+          createdAt: _date,
+        ),
+      ]),
+    );
+  }
 }
 
 class _Online extends OfflineStatusController {

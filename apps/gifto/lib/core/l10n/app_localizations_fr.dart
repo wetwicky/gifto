@@ -886,8 +886,27 @@ class AppLocalizationsFr extends AppLocalizations {
       'Code de devise facultatif à trois lettres. La devise du souhait prévaut; sinon, votre préférence est utilisée si le champ est vide.';
 
   @override
-  String get purchaseNoInvitation =>
-      'Ajouter une personne enregistre son montant, mais ne lui envoie pas d\'invitation.';
+  String get purchaseInvitationHint =>
+      'Les contacts ajoutés peuvent voir une invitation dans l\'application. Aucun courriel ni notification poussée n\'est envoyé.';
+
+  @override
+  String get purchaseInvitationsTitle => 'Invitations aux achats partagés';
+
+  @override
+  String get purchaseInvitationsEmpty =>
+      'Aucune invitation à un achat partagé.';
+
+  @override
+  String get purchaseInvitationsHint =>
+      'Demandez les détails du cadeau à la personne qui vous invite. Une invitation n\'est pas un paiement enregistré.';
+
+  @override
+  String get purchaseInvitationsOffline =>
+      'Connectez-vous pour voir les invitations aux achats partagés.';
+
+  @override
+  String get purchaseInvitationsFailed =>
+      'Impossible de charger les invitations aux achats partagés. Réessayez.';
 
   @override
   String get purchaseSelf => 'Vous';

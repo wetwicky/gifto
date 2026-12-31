@@ -1628,11 +1628,41 @@ abstract class AppLocalizations {
   /// **'Optional three-letter currency. The wish currency takes precedence; otherwise your preference is used if blank.'**
   String get purchaseCurrencyHint;
 
-  /// Explains that participants are not notified.
+  /// Explains how purchase invitations are delivered.
   ///
   /// In en, this message translates to:
-  /// **'Adding a participant records their amount; it does not send an invitation.'**
-  String get purchaseNoInvitation;
+  /// **'Added connections can see an invitation in the app. No email or push notification is sent.'**
+  String get purchaseInvitationHint;
+
+  /// Heading for received shared purchase invitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared purchase invitations'**
+  String get purchaseInvitationsTitle;
+
+  /// Empty purchase invitation inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared purchase invitations.'**
+  String get purchaseInvitationsEmpty;
+
+  /// Explains the limited details in a purchase invitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the inviter for gift details. An invitation is not a recorded payment.'**
+  String get purchaseInvitationsHint;
+
+  /// Purchase invitation inbox is unavailable offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see shared purchase invitations.'**
+  String get purchaseInvitationsOffline;
+
+  /// Purchase invitation inbox failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load shared purchase invitations. Try again.'**
+  String get purchaseInvitationsFailed;
 
   /// The reserver as a participant.
   ///
