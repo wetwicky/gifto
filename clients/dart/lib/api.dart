@@ -28,6 +28,7 @@ part 'auth/oauth.dart';
 part 'auth/http_basic_auth.dart';
 part 'auth/http_bearer_auth.dart';
 
+part 'api/events_api.dart';
 part 'api/health_api.dart';
 part 'api/invitations_api.dart';
 part 'api/lists_api.dart';
@@ -38,8 +39,12 @@ part 'api/reports_api.dart';
 
 part 'model/connection.dart';
 part 'model/connection_collection.dart';
+part 'model/create_event_request.dart';
 part 'model/create_shared_purchase_request.dart';
+part 'model/event_collection.dart';
+part 'model/event_response.dart';
 part 'model/export_connection.dart';
+part 'model/export_event.dart';
 part 'model/export_invitation.dart';
 part 'model/export_list.dart';
 part 'model/export_profile.dart';

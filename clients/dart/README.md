@@ -40,13 +40,21 @@ Please follow the [installation procedure](#installation--usage) and then run th
 ```dart
 import 'package:gifto_api/api.dart';
 
+// TODO Configure HTTP Bearer authorization: bearerAuth
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
 
-final api_instance = HealthApi();
+final api_instance = EventsApi();
+final createEventRequest = CreateEventRequest(); // CreateEventRequest | 
 
 try {
-    api_instance.getHealth();
+    final result = api_instance.createEvent(createEventRequest);
+    print(result);
 } catch (e) {
-    print('Exception when calling HealthApi->getHealth: $e\n');
+    print('Exception when calling EventsApi->createEvent: $e\n');
 }
 
 ```
@@ -57,6 +65,9 @@ All URIs are relative to *http://localhost*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+*EventsApi* | [**createEvent**](doc//EventsApi.md#createevent) | **POST** /v1/events | 
+*EventsApi* | [**getEvent**](doc//EventsApi.md#getevent) | **GET** /v1/events/{eventId} | 
+*EventsApi* | [**listEvents**](doc//EventsApi.md#listevents) | **GET** /v1/events | 
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /v1/invitations/accept | Accept a received invitation
 *InvitationsApi* | [**declineInvitation**](doc//InvitationsApi.md#declineinvitation) | **POST** /v1/invitations/decline | Decline a received invitation
@@ -99,8 +110,12 @@ Class | Method | HTTP request | Description
 
  - [Connection](doc//Connection.md)
  - [ConnectionCollection](doc//ConnectionCollection.md)
+ - [CreateEventRequest](doc//CreateEventRequest.md)
  - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
+ - [EventCollection](doc//EventCollection.md)
+ - [EventResponse](doc//EventResponse.md)
  - [ExportConnection](doc//ExportConnection.md)
+ - [ExportEvent](doc//ExportEvent.md)
  - [ExportInvitation](doc//ExportInvitation.md)
  - [ExportList](doc//ExportList.md)
  - [ExportProfile](doc//ExportProfile.md)

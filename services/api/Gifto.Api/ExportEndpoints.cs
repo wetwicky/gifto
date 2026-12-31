@@ -22,7 +22,8 @@ internal static class ExportEndpoints
 
     private static async Task<IResult> GetAsync(
         HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists, IWishStore wishes,
-        IReservationStore reservations, IRelationshipStore relationships, IReportStore reports, ISharedPurchaseStore purchases,
+        IReservationStore reservations, IRelationshipStore relationships, IReportStore reports, IEventStore events,
+        ISharedPurchaseStore purchases,
         TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -86,6 +87,17 @@ internal static class ExportEndpoints
             .Where(r => r.Type == "report" && r.ReporterId == id)
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id, StringComparer.Ordinal)
             .Select(r => new ExportReport(r.Id, r.SubjectType, r.SubjectId, r.Reason, r.CreatedAt)).ToArray();
+        var eventItems = new List<ExportEvent>();
+        foreach (var eventId in await events.FindIdsByParticipantAsync(id, ct))
+        {
+            var current = await events.FindAsync(eventId, ct);
+            if (current?.Event.ParticipantIds is null || !current.Event.ParticipantIds.Contains(id)) continue;
+            if (!await events.TryFenceAsync(current, ct)) return Results.Conflict();
+            var item = current.Event;
+            eventItems.Add(new ExportEvent(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId,
+                item.OrganizerId == id ? item.ParticipantIds : [id], item.Date,
+                item.TargetTenThousandths, item.Currency, item.CreatedAt));
+        }
         var sharedPurchases = new List<ExportSharedPurchase>();
         foreach (var candidate in await purchases.FindForUserAsync(id, ct))
         {
@@ -115,7 +127,8 @@ internal static class ExportEndpoints
             connections.OrderBy(c => c.Id, StringComparer.Ordinal).ToArray(),
             invitations.OrderBy(i => i.CreatedAt).ThenBy(i => i.FromEmail, StringComparer.Ordinal).ToArray(),
             mine, submitted,
-            sharedPurchases.OrderBy(p => p.CreatedAt).ThenBy(p => p.Id, StringComparer.Ordinal).ToArray()));
+            sharedPurchases.OrderBy(p => p.CreatedAt).ThenBy(p => p.Id, StringComparer.Ordinal).ToArray(),
+            eventItems.OrderBy(e => e.Date).ThenBy(e => e.Id, StringComparer.Ordinal).ToArray()));
     }
 
     private static IResult OnboardingRequired() => Results.Problem(statusCode: 403,
@@ -125,7 +138,7 @@ internal static class ExportEndpoints
 internal sealed record PersonalDataExport([property: JsonNumberHandling(JsonNumberHandling.Strict)] int FormatVersion, DateTimeOffset ExportedAt, ExportProfile Profile,
     IReadOnlyList<ExportList> Lists, IReadOnlyList<ExportConnection> Connections,
     IReadOnlyList<ExportInvitation> Invitations, IReadOnlyList<ExportReservation> Reservations,
-    IReadOnlyList<ExportReport> Reports, IReadOnlyList<ExportSharedPurchase> SharedPurchases);
+    IReadOnlyList<ExportReport> Reports, IReadOnlyList<ExportSharedPurchase> SharedPurchases, IReadOnlyList<ExportEvent> Events);
 internal sealed record ExportProfile(string Id, string? Email, string? DisplayName, string? DefaultCurrency,
     DateTimeOffset AgeAttestedAt, string TermsVersion, string PrivacyVersion, DateTimeOffset CreatedAt);
 internal sealed record ExportList(string Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
@@ -136,6 +149,10 @@ internal sealed record ExportConnection(string Id, string Email);
 internal sealed record ExportInvitation(string Direction, string FromEmail, string ToEmail, DateTimeOffset CreatedAt);
 internal sealed record ExportReservation(string ListId, string WishId, string Visibility, DateTimeOffset CreatedAt);
 internal sealed record ExportReport(string Id, string SubjectType, string SubjectId, string Reason, DateTimeOffset CreatedAt);
+internal sealed record ExportEvent(string Id, string OrganizerId, string Kind, string? BeneficiaryId,
+    IReadOnlyList<string> ParticipantIds, DateOnly Date,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths,
+    string Currency, DateTimeOffset CreatedAt);
 internal sealed record ExportSharedPurchase(string Id, string ListId, string WishId, string ReserverId, string Currency,
     bool Settled, DateTimeOffset CreatedAt, IReadOnlyList<ExportPurchaseParticipant> Participants);
 internal sealed record ExportPurchaseParticipant(string UserId,

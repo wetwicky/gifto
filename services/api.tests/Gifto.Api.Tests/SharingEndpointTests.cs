@@ -23,13 +23,14 @@ public sealed class SharingEndpointTests : IDisposable
     private readonly SharingReservationStore _reservations = new();
     private readonly SharingPurchaseStore _purchases;
     private readonly SharingReportStore _reports = new();
+    private readonly MemoryEventStore _events = new();
     private readonly Factory _factory;
     private readonly TestClock _clock = new();
 
     public SharingEndpointTests()
     {
         _purchases = new SharingPurchaseStore(_lists, _reservations);
-        _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _reports, _purchases, _clock);
+        _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _reports, _purchases, _events, _clock);
     }
     public void Dispose() => _factory.Dispose();
     private static string Id(string uid) => UserIds.ForAuthUid(uid);
@@ -78,6 +79,97 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task EventCreationCapturesCurrencyAndIsVisibleOnlyToConnectedParticipants()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var stored = await _users.FindAsync(Id("owner"), default);
+        _users.Seed(stored!.User with { DefaultCurrency = "CAD" });
+
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "birthday",
+            beneficiaryId = Id("marie"),
+            participantIds = new[] { Id("marie"), Id("alex") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = (string?)null,
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetString();
+        Assert.Equal("CAD", json.RootElement.GetProperty("currency").GetString());
+        Assert.Equal("marie", json.RootElement.GetProperty("beneficiaryDisplayName").GetString());
+        Assert.Equal(300000, json.RootElement.GetProperty("targetTenThousandths").GetInt64());
+        Assert.Equal(3, json.RootElement.GetProperty("participantIds").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await alex.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.DoesNotContain((await Json(alex, "/v1/connections")).GetProperty("items").EnumerateArray(),
+            connection => connection.GetProperty("id").GetString() == Id("marie"));
+        Assert.Equal("marie", (await Json(alex, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").GetString());
+        await Profile("marie", "Marie updated");
+        Assert.Equal("Marie updated", Assert.Single((await Json(alex, "/v1/events")).GetProperty("items").EnumerateArray())
+            .GetProperty("beneficiaryDisplayName").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Single((await Json(marie, "/v1/events")).GetProperty("items").EnumerateArray());
+        Assert.Empty((await Json(outsider, "/v1/events")).GetProperty("items").EnumerateArray());
+        var export = await Json(marie, "/v1/me/export");
+        var exportedEvent = Assert.Single(export.GetProperty("events").EnumerateArray());
+        Assert.Equal(Id("marie"), Assert.Single(exportedEvent.GetProperty("participantIds").EnumerateArray()).GetString());
+        Assert.Equal(3, Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("events").EnumerateArray())
+            .GetProperty("participantIds").GetArrayLength());
+        await Profile("marie", "Marie updated", "deleting");
+        Assert.Equal(JsonValueKind.Null, (await Json(alex, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
+    }
+
+    [Fact]
+    public async Task EventRejectsInvalidInputAndDisconnectDoesNotRestoreAccessOnReconnect()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var invalid = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "birthday",
+            beneficiaryId = Id("marie"),
+            participantIds = new[] { Id("outsider") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.NotFound, invalid.StatusCode);
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "birthday",
+            beneficiaryId = Id("marie"),
+            participantIds = new[] { Id("marie") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "EUR",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var document = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = document.RootElement.GetProperty("id").GetString();
+        Assert.Equal("EUR", document.RootElement.GetProperty("currency").GetString());
+        var connection = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        var version = Uri.EscapeDataString(connection.GetProperty("version").GetString()!);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/v1/connections/{Id("marie")}?version={version}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(owner, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
+        await Connect(owner, marie, "marie");
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(owner, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
+        _events.RejectFence = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.GetAsync($"/v1/events/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.GetAsync("/v1/me/export")).StatusCode);
+    }
+
+    [Fact]
     public async Task ReserverRecordsParticipantsInWishCurrencyAndExportRespectsTheirPrivacy()
     {
         using var owner = Client("owner");
@@ -110,16 +202,28 @@ public sealed class SharingEndpointTests : IDisposable
             Assert.Equal(HttpStatusCode.OK, (await marie.PutAsJsonAsync(
                 $"{path}/participants/{Id(uid)}?token={token}", new { amountTenThousandths = amount })).StatusCode);
 
+        Assert.Equal(HttpStatusCode.Created, (await marie.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "birthday",
+            beneficiaryId = Id("alex"),
+            participantIds = new[] { Id("alex") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "CAD",
+        })).StatusCode);
         var purchase = await Json(marie, $"{path}?token={token}");
         Assert.Equal("CAD", purchase.GetProperty("currency").GetString());
         Assert.Equal(3, purchase.GetProperty("participants").GetArrayLength());
         var alexExport = await Json(alex, "/v1/me/export");
         var exported = Assert.Single(alexExport.GetProperty("sharedPurchases").EnumerateArray());
         Assert.Equal(Id("alex"), Assert.Single(exported.GetProperty("participants").EnumerateArray()).GetProperty("userId").GetString());
+        var alexEvent = Assert.Single(alexExport.GetProperty("events").EnumerateArray());
+        Assert.Equal(Id("alex"), Assert.Single(alexEvent.GetProperty("participantIds").EnumerateArray()).GetString());
         Assert.DoesNotContain(Id("sam"), alexExport.GetRawText());
         Assert.DoesNotContain(token, alexExport.GetRawText());
         var marieExport = await Json(marie, "/v1/me/export");
         Assert.Equal(3, Assert.Single(marieExport.GetProperty("sharedPurchases").EnumerateArray()).GetProperty("participants").GetArrayLength());
+        Assert.Equal(2, Assert.Single(marieExport.GetProperty("events").EnumerateArray()).GetProperty("participantIds").GetArrayLength());
         Assert.Empty((await Json(owner, "/v1/me/export")).GetProperty("sharedPurchases").EnumerateArray());
         Assert.Equal(HttpStatusCode.OK, (await marie.DeleteAsync($"{path}/participants/{Id("alex")}?token={token}")).StatusCode);
         Assert.Empty((await Json(alex, "/v1/me/export")).GetProperty("sharedPurchases").EnumerateArray());
@@ -973,7 +1077,7 @@ public sealed class SharingEndpointTests : IDisposable
 
     private sealed class Factory(InMemoryUserStore users, InMemoryRelationshipStore relationships,
         SharingListStore lists, SharingWishStore wishes, SharingReservationStore reservations,
-        SharingReportStore reports, SharingPurchaseStore purchases, TimeProvider clock) : WebApplicationFactory<Program>
+        SharingReportStore reports, SharingPurchaseStore purchases, MemoryEventStore events, TimeProvider clock) : WebApplicationFactory<Program>
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
@@ -996,8 +1100,34 @@ public sealed class SharingEndpointTests : IDisposable
             services.Replace(ServiceDescriptor.Singleton<IReservationStore>(reservations));
             services.Replace(ServiceDescriptor.Singleton<ISharedPurchaseStore>(purchases));
             services.Replace(ServiceDescriptor.Singleton<IReportStore>(reports));
+            services.Replace(ServiceDescriptor.Singleton<IEventStore>(events));
             services.Replace(ServiceDescriptor.Singleton(clock));
         });
+    }
+
+    private sealed class MemoryEventStore : IEventStore
+    {
+        private readonly Dictionary<string, StoredEvent> _items = new();
+        private int _version;
+        public bool RejectFence { get; set; }
+        public Task<StoredEvent> CreateAsync(EventDocument item, CancellationToken ct)
+        {
+            var stored = new StoredEvent(item, (++_version).ToString());
+            _items.Add(item.Id, stored);
+            return Task.FromResult(stored);
+        }
+        public Task<StoredEvent?> FindAsync(string id, CancellationToken ct) =>
+            Task.FromResult(_items.GetValueOrDefault(id));
+        public Task<IReadOnlyList<string>> FindIdsByParticipantAsync(string userId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>(_items.Values.Where(e => e.Event.ParticipantIds.Contains(userId))
+                .Select(e => e.Event.Id).ToArray());
+        public Task<bool> TryFenceAsync(StoredEvent item, CancellationToken ct)
+        {
+            if (RejectFence || !_items.TryGetValue(item.Event.Id, out var current) || current.ETag != item.ETag)
+                return Task.FromResult(false);
+            _items[item.Event.Id] = item with { ETag = (++_version).ToString() };
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class SharingReportStore : IReportStore

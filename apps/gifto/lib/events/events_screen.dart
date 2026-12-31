@@ -1,0 +1,387 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gifto/account/sign_out.dart';
+import 'package:gifto/auth/auth_gateway.dart';
+import 'package:gifto/core/l10n/app_localizations.dart';
+import 'package:gifto/core/offline/offline_status.dart';
+import 'package:gifto/events/event_client.dart';
+import 'package:gifto/invitations/connections_client.dart';
+import 'package:gifto/profile/me_client.dart';
+import 'package:gifto/wishes/wish_amount.dart';
+import 'package:gifto_api/api.dart' as generated;
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+class EventsScreen extends ConsumerStatefulWidget {
+  const EventsScreen({super.key});
+
+  @override
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  late final ProviderSubscription<AsyncValue<SignedInUser?>> _session;
+  late final ProviderSubscription<OfflineStatus> _offline;
+  final _amount = TextEditingController();
+  final _currency = TextEditingController();
+  SignedInUser? _user;
+  MeProfile? _profile;
+  List<ConnectionItem> _connections = [];
+  List<generated.EventResponse>? _events;
+  final Set<String> _selected = {};
+  DateTime? _date;
+  String _kind = 'birthday';
+  String? _beneficiary;
+  String? _error;
+  bool _busy = false;
+  bool _editing = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = ref.listenManual(signedInUserProvider, (_, next) {
+      final user = !next.isLoading && next is AsyncData<SignedInUser?>
+          ? next.value
+          : null;
+      if (!identical(user, _user) || user == null) {
+        _user = user;
+        _clear();
+        if (user != null) unawaited(_load());
+      }
+    }, fireImmediately: true);
+    _offline = ref.listenManual(offlineStatusProvider, (previous, next) {
+      if (next == OfflineStatus.offline) {
+        _clear();
+      } else if (previous == OfflineStatus.offline) {
+        unawaited(_load());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _session.close();
+    _offline.close();
+    _amount.dispose();
+    _currency.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    _generation++;
+    setState(() {
+      _profile = null;
+      _connections = [];
+      _events = null;
+      _selected.clear();
+      _amount.clear();
+      _currency.clear();
+      _date = null;
+      _beneficiary = null;
+      _error = null;
+      _busy = false;
+      _editing = false;
+      _kind = 'birthday';
+    });
+  }
+
+  bool _current(int generation) =>
+      mounted &&
+      generation == _generation &&
+      _user != null &&
+      ref.read(offlineStatusProvider) == OfflineStatus.online;
+
+  String _personName(generated.EventResponse event, AppLocalizations l10n) {
+    if (event.beneficiaryId != null && event.beneficiaryId == _profile?.id) {
+      return l10n.eventYou;
+    }
+    if (event.beneficiaryDisplayName?.trim().isNotEmpty == true) {
+      return event.beneficiaryDisplayName!;
+    }
+    return l10n.eventUnnamedPerson;
+  }
+
+  Future<void> _load() async {
+    if (_user == null ||
+        ref.read(offlineStatusProvider) == OfflineStatus.offline) {
+      return;
+    }
+    final generation = ++_generation;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _events = null;
+    });
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!_current(generation)) return;
+      final profile = await ref.read(meClientProvider).get(token);
+      if (!_current(generation)) return;
+      final connections = await ref.read(connectionsClientProvider).get(token);
+      if (!_current(generation)) return;
+      final events = await ref.read(eventClientProvider).list(token);
+      if (!_current(generation)) return;
+      if (profile is MeLoadUnauthorized ||
+          connections.result == ConnectionsResult.unauthorized ||
+          events.result == EventResult.unauthorized) {
+        await signOut(ref);
+        return;
+      }
+      if (profile is! MeLoaded ||
+          connections.result != ConnectionsResult.loaded ||
+          events.result != EventResult.loaded) {
+        throw StateError('Event data unavailable');
+      }
+      setState(() {
+        _profile = profile.profile;
+        _connections = connections.items;
+        _events = events.events;
+        _currency.text = profile.profile.defaultCurrency ?? '';
+        _busy = false;
+      });
+    } on Object {
+      if (!_current(generation)) return;
+      setState(() {
+        _busy = false;
+        _error = AppLocalizations.of(context).eventFailed;
+      });
+    }
+  }
+
+  Future<void> _chooseDate() async {
+    final generation = _generation;
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (!_current(generation) || date == null) return;
+    setState(() => _date = date);
+  }
+
+  Future<void> _create() async {
+    if (_busy || _profile == null || !_current(_generation)) return;
+    final l10n = AppLocalizations.of(context);
+    final amount = parseWishAmount(_amount.text);
+    final currency = _currency.text.trim().toUpperCase();
+    if (_date == null ||
+        amount == null ||
+        !RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
+        (_kind == 'birthday' && _beneficiary == null)) {
+      setState(() => _error = l10n.eventInvalid);
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    EventReply result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!_current(generation)) return;
+      result = await ref
+          .read(eventClientProvider)
+          .create(
+            token,
+            generated.CreateEventRequest(
+              kind: _kind,
+              beneficiaryId: _kind == 'birthday' ? _beneficiary : null,
+              participantIds: _selected.toList(),
+              date: _date!,
+              targetTenThousandths: amount,
+              currency: currency,
+            ),
+          );
+    } on Object {
+      result = const EventReply(EventResult.failed);
+    }
+    if (!mounted || !_current(generation)) return;
+    if (result.result == EventResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    if (result.result != EventResult.created) {
+      setState(() {
+        _busy = false;
+        _error = result.result == EventResult.invalid
+            ? l10n.eventInvalid
+            : l10n.eventFailed;
+      });
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _editing = false;
+      _selected.clear();
+      _amount.clear();
+      _date = null;
+      _beneficiary = null;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.eventCreated)));
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offline = ref.watch(offlineStatusProvider) == OfflineStatus.offline;
+    final locale = Localizations.localeOf(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.eventsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          if (offline) Text(l10n.eventOffline),
+          if (_busy) const LinearProgressIndicator(),
+          if (_error != null) Text(_error!),
+          if (!offline && _events == null && !_busy)
+            TextButton(onPressed: _load, child: Text(l10n.retryAction)),
+          if (_events != null && !_editing) ...[
+            if (_events!.isEmpty) Text(l10n.eventEmpty),
+            for (final event in _events!)
+              ListTile(
+                title: Text(
+                  event.kind == 'birthday'
+                      ? '${l10n.eventBirthday} — ${_personName(event, l10n)}'
+                      : l10n.eventExchange,
+                ),
+                subtitle: Text(
+                  '${DateFormat.yMMMd(locale.toString()).format(event.date)} · '
+                  '${formatWishAmount(event.targetTenThousandths, french: locale.languageCode == 'fr')} ${event.currency}',
+                ),
+              ),
+            FilledButton(
+              key: const Key('createEvent'),
+              onPressed: offline || _busy
+                  ? null
+                  : () => setState(() => _editing = true),
+              child: Text(l10n.eventCreate),
+            ),
+          ],
+          if (_editing && _profile != null) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _kind,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l10n.eventsTitle),
+              items: [
+                DropdownMenuItem(
+                  value: 'birthday',
+                  child: Text(l10n.eventBirthday),
+                ),
+                DropdownMenuItem(
+                  value: 'exchange',
+                  child: Text(l10n.eventExchange),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() {
+                      _kind = value!;
+                      _beneficiary = null;
+                    }),
+            ),
+            Text(l10n.eventParticipants),
+            CheckboxListTile(
+              value: true,
+              onChanged: null,
+              title: Text(l10n.eventYou),
+            ),
+            for (final connection in _connections)
+              CheckboxListTile(
+                key: Key('eventParticipant-${connection.id}'),
+                value: _selected.contains(connection.id),
+                title: Text(
+                  connection.displayName?.trim().isNotEmpty == true
+                      ? connection.displayName!
+                      : l10n.connectionUnnamed,
+                ),
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() {
+                        if (value == true) {
+                          _selected.add(connection.id);
+                        } else {
+                          _selected.remove(connection.id);
+                          if (_beneficiary == connection.id) {
+                            _beneficiary = null;
+                          }
+                        }
+                      }),
+              ),
+            if (_kind == 'birthday')
+              DropdownButtonFormField<String>(
+                key: ValueKey('beneficiary-${_selected.join(',')}'),
+                initialValue: _beneficiary,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.eventBeneficiary),
+                items: [
+                  DropdownMenuItem(
+                    value: _profile!.id,
+                    child: Text(l10n.eventYou),
+                  ),
+                  for (final connection in _connections.where(
+                    (item) => _selected.contains(item.id),
+                  ))
+                    DropdownMenuItem(
+                      value: connection.id,
+                      child: Text(
+                        connection.displayName?.trim().isNotEmpty == true
+                            ? connection.displayName!
+                            : l10n.connectionUnnamed,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _beneficiary = value),
+              ),
+            TextButton(
+              key: const Key('eventDate'),
+              onPressed: _busy || offline ? null : _chooseDate,
+              child: Text(
+                _date == null
+                    ? l10n.eventDate
+                    : DateFormat.yMMMd(locale.toString()).format(_date!),
+              ),
+            ),
+            TextField(
+              key: const Key('eventAmount'),
+              controller: _amount,
+              enabled: !_busy && !offline,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(labelText: l10n.eventTarget),
+            ),
+            TextField(
+              key: const Key('eventCurrency'),
+              controller: _currency,
+              enabled: !_busy && !offline,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: l10n.currencyTitle,
+                helperText: l10n.currencyHint,
+              ),
+            ),
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _editing = false),
+              child: Text(l10n.cancelAction),
+            ),
+            FilledButton(
+              key: const Key('saveEvent'),
+              onPressed: _busy || offline ? null : _create,
+              child: Text(l10n.eventCreate),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

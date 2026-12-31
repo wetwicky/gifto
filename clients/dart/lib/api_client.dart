@@ -187,10 +187,18 @@ class ApiClient {
           return Connection.fromJson(value);
         case 'ConnectionCollection':
           return ConnectionCollection.fromJson(value);
+        case 'CreateEventRequest':
+          return CreateEventRequest.fromJson(value);
         case 'CreateSharedPurchaseRequest':
           return CreateSharedPurchaseRequest.fromJson(value);
+        case 'EventCollection':
+          return EventCollection.fromJson(value);
+        case 'EventResponse':
+          return EventResponse.fromJson(value);
         case 'ExportConnection':
           return ExportConnection.fromJson(value);
+        case 'ExportEvent':
+          return ExportEvent.fromJson(value);
         case 'ExportInvitation':
           return ExportInvitation.fromJson(value);
         case 'ExportList':

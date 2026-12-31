@@ -1520,6 +1520,96 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{This action is permanent.} =1{Its wish will also be deleted. This action is permanent.} other{Its {count} wishes will also be deleted. This action is permanent.}}'**
   String deleteListConfirmationText(int count);
 
+  /// Title of events screen
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get eventsTitle;
+
+  /// Action to create an event
+  ///
+  /// In en, this message translates to:
+  /// **'Create event'**
+  String get eventCreate;
+
+  /// Birthday event type
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get eventBirthday;
+
+  /// Fallback when an event beneficiary has no available display name
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed person'**
+  String get eventUnnamedPerson;
+
+  /// Exchange event type
+  ///
+  /// In en, this message translates to:
+  /// **'Gift exchange'**
+  String get eventExchange;
+
+  /// Birthday beneficiary selector
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday person'**
+  String get eventBeneficiary;
+
+  /// Event participant selection
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get eventParticipants;
+
+  /// Current person in event participant list
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get eventYou;
+
+  /// Event date selector
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get eventDate;
+
+  /// Event target amount input
+  ///
+  /// In en, this message translates to:
+  /// **'Target amount'**
+  String get eventTarget;
+
+  /// Empty event list
+  ///
+  /// In en, this message translates to:
+  /// **'No events yet.'**
+  String get eventEmpty;
+
+  /// Event loading or saving failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or save events. Please try again.'**
+  String get eventFailed;
+
+  /// Events require a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to view or create events.'**
+  String get eventOffline;
+
+  /// Event validation error
+  ///
+  /// In en, this message translates to:
+  /// **'Check the date, person, amount and currency.'**
+  String get eventInvalid;
+
+  /// Event creation confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Event created.'**
+  String get eventCreated;
+
   /// Title and action for managing a shared purchase.
   ///
   /// In en, this message translates to:
