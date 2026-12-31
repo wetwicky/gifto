@@ -37,8 +37,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: tools/ci/pr-title-guard-test.sh
-      - run: tools/ci/pr-title-guard.sh
+      - run: bash tools/ci/pr-title-guard-test.sh
+      - run: bash tools/ci/pr-title-guard.sh
         env:
           TITLE: ${{ github.event.pull_request.title }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
