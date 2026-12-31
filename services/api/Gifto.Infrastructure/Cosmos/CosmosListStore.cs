@@ -5,7 +5,7 @@ using Microsoft.Azure.Cosmos;
 namespace Gifto.Infrastructure.Cosmos;
 
 /// <summary>The <c>lists</c> container, partitioned by <c>/listId</c> (ADR 0002).</summary>
-public sealed class CosmosListStore : IListStore, IAccountOwnedListStore, IDisposable
+public sealed class CosmosListStore : IListStore, IAccountOwnedListStore, IAccountGrantedListStore, IDisposable
 {
     private const string ContainerName = "lists";
     private const string ActiveListsOfOwner =
@@ -57,6 +57,24 @@ public sealed class CosmosListStore : IListStore, IAccountOwnedListStore, IDispo
         var container = await ContainerAsync(cancellationToken);
         var query = new QueryDefinition("SELECT * FROM c WHERE c.type = \"list\" AND c.ownerId = @ownerId")
             .WithParameter("@ownerId", ownerId);
+        var lists = new List<ListDocument>();
+        using var iterator = container.GetItemQueryIterator<ListDocument>(query);
+        while (iterator.HasMoreResults)
+        {
+            lists.AddRange(await iterator.ReadNextAsync(cancellationToken));
+        }
+
+        return lists;
+    }
+
+    public async Task<IReadOnlyList<ListDocument>> ListForAccountGrantCleanupAsync(
+        string userId, CancellationToken cancellationToken)
+    {
+        var container = await ContainerAsync(cancellationToken);
+        var query = new QueryDefinition(
+            "SELECT * FROM c WHERE c.type = \"list\" AND " +
+            "(ARRAY_CONTAINS(c.grants, @userId) OR IS_DEFINED(c.grantVersions[@userId]))")
+            .WithParameter("@userId", userId);
         var lists = new List<ListDocument>();
         using var iterator = container.GetItemQueryIterator<ListDocument>(query);
         while (iterator.HasMoreResults)
