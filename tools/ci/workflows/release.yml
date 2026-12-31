@@ -128,7 +128,7 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL }}
-        run: bash tools/release/check-prerequisites.sh
+        run: bash tools/release/check-release-config.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -163,6 +163,9 @@ jobs:
         env:
           VERSION: ${{ steps.target.outputs.version }}
           BUILD_NUMBER: ${{ steps.target.outputs.build_number }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL }}
         run: |
           set -euo pipefail
           APK=apps/gifto/build/app/outputs/apk/release/app-release-unsigned.apk
@@ -170,6 +173,7 @@ jobs:
           echo "$BADGING"
           grep -q "^package: name='io.github.wetwicky.gifto' versionCode='$BUILD_NUMBER' versionName='$VERSION'" <<<"$BADGING" \
             || { echo "::error::the APK package, versionCode or versionName is not the expected one"; exit 1; }
+          bash tools/release/check-release-config.sh --apk "$APK"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
