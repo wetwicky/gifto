@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/events/event_client.dart';
+import 'package:gifto/events/event_poll_client.dart';
 import 'package:gifto/events/events_screen.dart';
 import 'package:gifto/invitations/connections_client.dart';
 import 'package:gifto/profile/me_client.dart';
@@ -13,6 +14,69 @@ import 'package:gifto_api/api.dart' as generated;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('creates an exchange with a proposed date', (tester) async {
+    final auth = _Auth();
+    final polls = _Polls();
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, _Events(), polls: polls);
+    await tester.tap(find.byKey(const Key('createEvent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gift exchange').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('eventParticipant-marie')));
+    await tester.ensureVisible(find.byKey(const Key('pollMode')));
+    await tester.tap(find.byKey(const Key('pollMode')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('addPollDate')));
+    await tester.tap(find.byKey(const Key('addPollDate')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('eventAmount')), '30');
+    await tester.ensureVisible(find.byKey(const Key('saveEvent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('saveEvent')));
+    await tester.pumpAndSettle();
+    expect(polls.participants, ['marie']);
+    expect(polls.proposed, hasLength(1));
+    expect(polls.target, 300000);
+  });
+
+  testWidgets(
+    'shows poll totals and lets the organizer vote and choose a date',
+    (tester) async {
+      final auth = _Auth();
+      final polls = _Polls()
+        ..items = [
+          generated.EventPollResponse(
+            id: 'poll',
+            organizerId: 'owner',
+            targetTenThousandths: 300000,
+            currency: 'CAD',
+            createdAt: DateTime.utc(2027),
+            options: [
+              generated.EventPollOption(date: DateTime(2027, 12, 6), count: 1),
+              generated.EventPollOption(date: DateTime(2027, 12, 7), count: 2),
+            ],
+          ),
+        ];
+      addTearDown(auth.dispose);
+      await _pump(tester, auth, _Events(), polls: polls);
+      expect(find.text('2 votes · Most available'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('pollVote-poll-2027-12-07')));
+      await tester.tap(find.byKey(const Key('savePollVotes-poll')));
+      await tester.pumpAndSettle();
+      expect(polls.votes?.single, DateTime(2027, 12, 7));
+      await tester.tap(find.text('Choose this date').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose this date').last);
+      await tester.pumpAndSettle();
+      expect(polls.chosen, DateTime(2027, 12, 7));
+    },
+  );
+
   testWidgets('creates a birthday with participants and selected currency', (
     tester,
   ) async {
@@ -272,12 +336,14 @@ Future<void> _pump(
   bool settle = true,
   String locale = 'en',
   double textScale = 1,
+  _Polls? polls,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authGatewayProvider.overrideWithValue(auth),
         eventClientProvider.overrideWithValue(events),
+        eventPollClientProvider.overrideWithValue(polls ?? _Polls()),
         connectionsClientProvider.overrideWithValue(_Connections()),
         meClientProvider.overrideWithValue(_Me()),
         offlineStatusProvider.overrideWith(
@@ -301,6 +367,51 @@ Future<void> _pump(
     ),
   );
   if (settle) await tester.pumpAndSettle();
+}
+
+class _Polls implements EventPollClient {
+  List<generated.EventPollResponse> items = [];
+  List<DateTime>? votes;
+  DateTime? chosen;
+  List<String>? participants;
+  List<DateTime>? proposed;
+  int? target;
+  @override
+  Future<EventPollReply> list(String token) async =>
+      EventPollReply(EventResult.loaded, polls: items);
+  @override
+  Future<EventPollReply> create(
+    String token,
+    List<String> participants,
+    List<DateTime> options,
+    int target,
+    String currency,
+  ) async {
+    this.participants = participants;
+    proposed = options;
+    this.target = target;
+    return const EventPollReply(EventResult.created);
+  }
+
+  @override
+  Future<EventPollReply> vote(
+    String token,
+    String id,
+    List<DateTime> dates,
+  ) async {
+    votes = dates;
+    return const EventPollReply(EventResult.created);
+  }
+
+  @override
+  Future<EventPollReply> finalize(
+    String token,
+    String id,
+    DateTime date,
+  ) async {
+    chosen = date;
+    return const EventPollReply(EventResult.created);
+  }
 }
 
 class _Online extends OfflineStatusController {

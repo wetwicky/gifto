@@ -24,6 +24,7 @@ class ExportEvent {
     required this.createdAt,
     required this.yearly,
     this.drawAssignments = const [],
+    this.myPollVotes = const [],
   });
 
   String id;
@@ -49,6 +50,8 @@ class ExportEvent {
 
   List<ExportDrawAssignment> drawAssignments;
 
+  List<String> myPollVotes;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ExportEvent &&
     other.id == id &&
@@ -61,7 +64,8 @@ class ExportEvent {
     other.currency == currency &&
     other.createdAt == createdAt &&
     other.yearly == yearly &&
-    _deepEquality.equals(other.drawAssignments, drawAssignments);
+    _deepEquality.equals(other.drawAssignments, drawAssignments) &&
+    _deepEquality.equals(other.myPollVotes, myPollVotes);
 
   @override
   int get hashCode =>
@@ -76,10 +80,11 @@ class ExportEvent {
     (currency.hashCode) +
     (createdAt.hashCode) +
     (yearly.hashCode) +
-    (drawAssignments.hashCode);
+    (drawAssignments.hashCode) +
+    (myPollVotes.hashCode);
 
   @override
-  String toString() => 'ExportEvent[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt, yearly=$yearly, drawAssignments=$drawAssignments]';
+  String toString() => 'ExportEvent[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt, yearly=$yearly, drawAssignments=$drawAssignments, myPollVotes=$myPollVotes]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -98,6 +103,7 @@ class ExportEvent {
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
       json[r'yearly'] = this.yearly;
       json[r'drawAssignments'] = this.drawAssignments;
+      json[r'myPollVotes'] = this.myPollVotes;
     return json;
   }
 
@@ -133,6 +139,8 @@ class ExportEvent {
         assert(json[r'yearly'] != null, 'Required key "ExportEvent[yearly]" has a null value in JSON.');
         assert(json.containsKey(r'drawAssignments'), 'Required key "ExportEvent[drawAssignments]" is missing from JSON.');
         assert(json[r'drawAssignments'] != null, 'Required key "ExportEvent[drawAssignments]" has a null value in JSON.');
+        assert(json.containsKey(r'myPollVotes'), 'Required key "ExportEvent[myPollVotes]" is missing from JSON.');
+        assert(json[r'myPollVotes'] != null, 'Required key "ExportEvent[myPollVotes]" has a null value in JSON.');
         return true;
       }());
 
@@ -150,6 +158,9 @@ class ExportEvent {
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         yearly: mapValueOfType<bool>(json, r'yearly')!,
         drawAssignments: ExportDrawAssignment.listFromJson(json[r'drawAssignments']),
+        myPollVotes: json[r'myPollVotes'] is Iterable
+            ? (json[r'myPollVotes'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
       );
     }
     return null;
@@ -208,6 +219,7 @@ class ExportEvent {
     'createdAt',
     'yearly',
     'drawAssignments',
+    'myPollVotes',
   };
 }
 

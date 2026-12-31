@@ -187,6 +187,8 @@ class ApiClient {
           return Connection.fromJson(value);
         case 'ConnectionCollection':
           return ConnectionCollection.fromJson(value);
+        case 'CreateEventPollRequest':
+          return CreateEventPollRequest.fromJson(value);
         case 'CreateEventRequest':
           return CreateEventRequest.fromJson(value);
         case 'CreateSharedPurchaseRequest':
@@ -195,6 +197,14 @@ class ApiClient {
           return EventCollection.fromJson(value);
         case 'EventDrawResponse':
           return EventDrawResponse.fromJson(value);
+        case 'EventPollCollection':
+          return EventPollCollection.fromJson(value);
+        case 'EventPollOption':
+          return EventPollOption.fromJson(value);
+        case 'EventPollResponse':
+          return EventPollResponse.fromJson(value);
+        case 'EventPollVoteRequest':
+          return EventPollVoteRequest.fromJson(value);
         case 'EventResponse':
           return EventResponse.fromJson(value);
         case 'ExportConnection':
@@ -203,6 +213,8 @@ class ApiClient {
           return ExportDrawAssignment.fromJson(value);
         case 'ExportEvent':
           return ExportEvent.fromJson(value);
+        case 'ExportEventPoll':
+          return ExportEventPoll.fromJson(value);
         case 'ExportInvitation':
           return ExportInvitation.fromJson(value);
         case 'ExportList':
@@ -219,6 +231,8 @@ class ApiClient {
           return ExportSharedPurchase.fromJson(value);
         case 'ExportWish':
           return ExportWish.fromJson(value);
+        case 'FinalizeEventPollRequest':
+          return FinalizeEventPollRequest.fromJson(value);
         case 'InboundInvitation':
           return InboundInvitation.fromJson(value);
         case 'InvitationCollection':

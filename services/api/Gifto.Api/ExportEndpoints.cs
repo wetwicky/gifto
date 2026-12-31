@@ -23,7 +23,7 @@ internal static class ExportEndpoints
     private static async Task<IResult> GetAsync(
         HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists, IWishStore wishes,
         IReservationStore reservations, IRelationshipStore relationships, IReportStore reports, IEventStore events,
-        ISharedPurchaseStore purchases, ListSharingService sharing,
+        ISharedPurchaseStore purchases, IEventPollStore polls, ListSharingService sharing,
         TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -114,7 +114,20 @@ internal static class ExportEndpoints
             eventItems.Add(new ExportEvent(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId,
                 item.OrganizerId == id ? item.ParticipantIds : [id], item.Date,
                 item.TargetTenThousandths, item.Currency, item.CreatedAt, item.Yearly,
-                drawAssignments.OrderBy(draw => draw.Occurrence, StringComparer.Ordinal).ToArray()));
+                drawAssignments.OrderBy(draw => draw.Occurrence, StringComparer.Ordinal).ToArray(),
+                item.PollHistory?.Votes.TryGetValue(id, out var ownVotes) == true
+                    ? ownVotes.Select(EventPollEndpoints.DateString).ToArray() : []));
+        }
+        var pollItems = new List<ExportEventPoll>();
+        foreach (var pollId in await polls.FindIdsByParticipantAsync(id, ct))
+        {
+            var current = await polls.FindAsync(pollId, ct);
+            if (current?.Poll.ParticipantIds?.Contains(id) != true) continue;
+            if (!EventPollEndpoints.Valid(current.Poll)) return Results.Conflict();
+            if (!await polls.TryReplaceAsync(current, current.Poll, ct)) return Results.Conflict();
+            pollItems.Add(new ExportEventPoll(current.Poll.Id,
+                current.Poll.Votes.TryGetValue(id, out var ownVotes)
+                    ? ownVotes.Select(EventPollEndpoints.DateString).ToArray() : []));
         }
         var sharedPurchases = new List<ExportSharedPurchase>();
         foreach (var candidate in await purchases.FindForUserAsync(id, ct))
@@ -146,7 +159,8 @@ internal static class ExportEndpoints
             invitations.OrderBy(i => i.CreatedAt).ThenBy(i => i.FromEmail, StringComparer.Ordinal).ToArray(),
             mine, submitted,
             sharedPurchases.OrderBy(p => p.CreatedAt).ThenBy(p => p.Id, StringComparer.Ordinal).ToArray(),
-            eventItems.OrderBy(e => e.Date).ThenBy(e => e.Id, StringComparer.Ordinal).ToArray()));
+            eventItems.OrderBy(e => e.Date).ThenBy(e => e.Id, StringComparer.Ordinal).ToArray(),
+            pollItems.OrderBy(p => p.Id, StringComparer.Ordinal).ToArray()));
     }
 
     private static IResult OnboardingRequired() => Results.Problem(statusCode: 403,
@@ -156,7 +170,8 @@ internal static class ExportEndpoints
 internal sealed record PersonalDataExport([property: JsonNumberHandling(JsonNumberHandling.Strict)] int FormatVersion, DateTimeOffset ExportedAt, ExportProfile Profile,
     IReadOnlyList<ExportList> Lists, IReadOnlyList<ExportConnection> Connections,
     IReadOnlyList<ExportInvitation> Invitations, IReadOnlyList<ExportReservation> Reservations,
-    IReadOnlyList<ExportReport> Reports, IReadOnlyList<ExportSharedPurchase> SharedPurchases, IReadOnlyList<ExportEvent> Events);
+    IReadOnlyList<ExportReport> Reports, IReadOnlyList<ExportSharedPurchase> SharedPurchases, IReadOnlyList<ExportEvent> Events,
+    IReadOnlyList<ExportEventPoll> EventPolls);
 internal sealed record ExportProfile(string Id, string? Email, string? DisplayName, string? DefaultCurrency,
     DateTimeOffset AgeAttestedAt, string TermsVersion, string PrivacyVersion, DateTimeOffset CreatedAt);
 internal sealed record ExportList(string Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
@@ -170,7 +185,9 @@ internal sealed record ExportReport(string Id, string SubjectType, string Subjec
 internal sealed record ExportEvent(string Id, string OrganizerId, string Kind, string? BeneficiaryId,
     IReadOnlyList<string> ParticipantIds, DateOnly Date,
     [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths,
-    string Currency, DateTimeOffset CreatedAt, bool Yearly, IReadOnlyList<ExportDrawAssignment> DrawAssignments);
+    string Currency, DateTimeOffset CreatedAt, bool Yearly, IReadOnlyList<ExportDrawAssignment> DrawAssignments,
+    IReadOnlyList<string> MyPollVotes);
+internal sealed record ExportEventPoll(string Id, IReadOnlyList<string> MyVotes);
 internal sealed record ExportDrawAssignment(string Occurrence, string RecipientId);
 internal sealed record ExportSharedPurchase(string Id, string ListId, string WishId, string ReserverId, string Currency,
     bool Settled, DateTimeOffset CreatedAt, IReadOnlyList<ExportPurchaseParticipant> Participants);

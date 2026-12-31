@@ -99,6 +99,8 @@ builder.Services.AddSingleton<IRelationshipStore>(_ => new CosmosRelationshipSto
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 builder.Services.AddSingleton<IEventStore>(_ => new CosmosEventStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+builder.Services.AddSingleton<IEventPollStore>(_ => new CosmosEventPollStore(
+    builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 builder.Services.AddSingleton<RelationshipService>();
 builder.Services.AddSingleton<ListSharingService>();
 
@@ -126,6 +128,7 @@ app.MapReservations();
 app.MapSharedPurchases();
 app.MapReports();
 app.MapEvents();
+app.MapEventPolls();
 
 app.Run();
 
