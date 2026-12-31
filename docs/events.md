@@ -12,5 +12,15 @@ includes only their own participant ID. Account deletion (#7) must incorporate
 event records before public use. Yearly events retain their original date and
 compute the next occurrence using the current UTC date; the event day remains
 current until that UTC day ends. A February 29 anniversary falls on February 28
-in non-leap years and returns to February 29 in leap years. Date polls and draws
-are separate stories.
+in non-leap years and returns to February 29 in leap years.
+
+An organizer can run one exchange draw per occurrence, without exclusions.
+Every participant is assigned exactly one different participant; each may read
+only their own recipient. A draw is an ETag-conditional event update, so
+concurrent attempts cannot replace it. The organizer's current connection to
+each active participant is checked before drawing. Recipient reads and personal
+exports suppress assignments when the recipient is inactive or their original
+connection to the organizer is gone. Relationship, profile and event checks span
+containers and cannot fence concurrent changes atomically. Account deletion
+(#7) must incorporate draw assignments before public use. Date polls and draw
+exclusions are separate stories.

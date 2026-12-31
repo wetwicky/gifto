@@ -859,6 +859,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get eventYearly => 'Se répète chaque année';
 
   @override
+  String get eventDraw => 'Faire le tirage';
+
+  @override
+  String get eventDrawConfirm =>
+      'Faire le tirage sans exclusions? Cette occurrence ne pourra pas être tirée de nouveau.';
+
+  @override
+  String get eventDrawn => 'Le tirage est terminé.';
+
+  @override
+  String get eventMyRecipient => 'Ma personne pigée';
+
+  @override
+  String get eventDrawUnavailable =>
+      'La personne pigée n\'est pas encore disponible.';
+
+  @override
+  String get eventDrawConflict =>
+      'Le tirage est indisponible ou a déjà été fait. Vérifie les participants et réessaie.';
+
+  @override
   String get eventTarget => 'Montant cible';
 
   @override

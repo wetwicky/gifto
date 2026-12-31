@@ -13,7 +13,8 @@ public sealed record EventDocument(
     string Currency,
     DateTimeOffset CreatedAt,
     IReadOnlyDictionary<string, string>? ParticipantVersions = null,
-    bool Yearly = false);
+    bool Yearly = false,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Draws = null);
 
 public sealed record StoredEvent(EventDocument Event, string ETag);
 
@@ -27,4 +28,7 @@ public interface IEventStore
 
     /// <summary>Fences a response against a concurrent change or deletion.</summary>
     Task<bool> TryFenceAsync(StoredEvent item, CancellationToken cancellationToken);
+
+    Task<bool> TryAssignDrawAsync(StoredEvent item, string occurrence, IReadOnlyDictionary<string, string> assignments,
+        CancellationToken cancellationToken);
 }

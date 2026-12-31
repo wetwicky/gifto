@@ -1580,6 +1580,42 @@ abstract class AppLocalizations {
   /// **'Repeats yearly'**
   String get eventYearly;
 
+  /// Action to draw gift exchange recipients
+  ///
+  /// In en, this message translates to:
+  /// **'Run draw'**
+  String get eventDraw;
+
+  /// Confirm the one-time exchange draw
+  ///
+  /// In en, this message translates to:
+  /// **'Run the draw without exclusions? This occurrence cannot be drawn again.'**
+  String get eventDrawConfirm;
+
+  /// Confirmation that an exchange draw completed
+  ///
+  /// In en, this message translates to:
+  /// **'The draw is complete.'**
+  String get eventDrawn;
+
+  /// Action and dialog title for the user's exchange recipient
+  ///
+  /// In en, this message translates to:
+  /// **'My recipient'**
+  String get eventMyRecipient;
+
+  /// No visible draw is available
+  ///
+  /// In en, this message translates to:
+  /// **'Your recipient is not available yet.'**
+  String get eventDrawUnavailable;
+
+  /// Exchange draw cannot currently be completed or read
+  ///
+  /// In en, this message translates to:
+  /// **'The draw is unavailable or has already been run. Check the participants and try again.'**
+  String get eventDrawConflict;
+
   /// Event target amount input
   ///
   /// In en, this message translates to:

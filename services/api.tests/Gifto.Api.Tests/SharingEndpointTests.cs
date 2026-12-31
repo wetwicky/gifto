@@ -79,6 +79,83 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task ExchangeDrawIsAtomicAndRevealsOnlyTheCallersRecipient()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var sam = Client("sam");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        await Connect(owner, sam, "sam");
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "exchange",
+            beneficiaryId = (string?)null,
+            participantIds = new[] { Id("marie"), Id("alex"), Id("sam") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "CAD",
+            yearly = true,
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetString();
+        var route = $"/v1/events/{id}/draw";
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsync(route, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(route)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(route)).StatusCode);
+        _events.RejectFence = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(route, null)).StatusCode);
+        _events.RejectFence = false;
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(route, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(route, null)).StatusCode);
+        var participants = new[] { "owner", "marie", "alex", "sam" };
+        var clients = new[] { owner, marie, alex, sam };
+        var recipients = new List<string>();
+        for (var i = 0; i < clients.Length; i++)
+        {
+            var result = await Json(clients[i], route);
+            Assert.Equal(2, result.EnumerateObject().Count());
+            var recipient = result.GetProperty("recipientId").GetString()!;
+            Assert.NotEqual(Id(participants[i]), recipient);
+            recipients.Add(recipient);
+            var eventResponse = await Json(clients[i], $"/v1/events/{id}");
+            Assert.False(eventResponse.TryGetProperty("draws", out _));
+            var exportedEvent = Assert.Single((await Json(clients[i], "/v1/me/export"))
+                .GetProperty("events").EnumerateArray());
+            var exportedDraw = Assert.Single(exportedEvent.GetProperty("drawAssignments").EnumerateArray());
+            Assert.Equal(2, exportedDraw.EnumerateObject().Count());
+            Assert.Equal(recipient, exportedDraw.GetProperty("recipientId").GetString());
+            Assert.Equal("2027-03-15", exportedDraw.GetProperty("occurrence").GetString());
+        }
+        Assert.Equal(participants.Select(Id).Order(), recipients.Order());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(route)).StatusCode);
+        _clock.Advance(new DateTimeOffset(2027, 3, 16, 0, 0, 0, TimeSpan.Zero) - _clock.Now);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(route)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(route, null)).StatusCode);
+        var history = Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("events").EnumerateArray())
+            .GetProperty("drawAssignments").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "2027-03-15", "2028-03-15" },
+            history.Select(draw => draw.GetProperty("occurrence").GetString()));
+        var currentRecipients = new List<string>();
+        foreach (var client in clients)
+            currentRecipients.Add((await Json(client, route)).GetProperty("recipientId").GetString()!);
+        var giverIndex = currentRecipients.FindIndex(recipient => recipient != Id("owner"));
+        var recipientId = currentRecipients[giverIndex];
+        var connection = (await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetString() == recipientId);
+        var version = Uri.EscapeDataString(connection.GetProperty("version").GetString()!);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/v1/connections/{recipientId}?version={version}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await clients[giverIndex].GetAsync(route)).StatusCode);
+        var exportedAfterDisconnect = Assert.Single((await Json(clients[giverIndex], "/v1/me/export"))
+            .GetProperty("events").EnumerateArray()).GetProperty("drawAssignments").EnumerateArray();
+        Assert.DoesNotContain(exportedAfterDisconnect,
+            draw => draw.GetProperty("recipientId").GetString() == recipientId);
+    }
+
+    [Fact]
     public async Task EventCreationCapturesCurrencyAndIsVisibleOnlyToConnectedParticipants()
     {
         using var owner = Client("owner");
@@ -1163,6 +1240,18 @@ public sealed class SharingEndpointTests : IDisposable
             if (RejectFence || !_items.TryGetValue(item.Event.Id, out var current) || current.ETag != item.ETag)
                 return Task.FromResult(false);
             _items[item.Event.Id] = item with { ETag = (++_version).ToString() };
+            return Task.FromResult(true);
+        }
+        public Task<bool> TryAssignDrawAsync(StoredEvent item, string occurrence, IReadOnlyDictionary<string, string> assignments, CancellationToken ct)
+        {
+            if (RejectFence || !_items.TryGetValue(item.Event.Id, out var current) ||
+                current.ETag != item.ETag || current.Event.Draws?.ContainsKey(occurrence) == true)
+                return Task.FromResult(false);
+            var draws = current.Event.Draws is null
+                ? new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
+                : new Dictionary<string, IReadOnlyDictionary<string, string>>(current.Event.Draws, StringComparer.Ordinal);
+            draws.Add(occurrence, assignments);
+            _items[item.Event.Id] = new StoredEvent(current.Event with { Draws = draws }, (++_version).ToString());
             return Task.FromResult(true);
         }
     }

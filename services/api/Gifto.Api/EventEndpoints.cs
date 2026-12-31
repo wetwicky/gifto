@@ -22,6 +22,77 @@ internal static class EventEndpoints
             .WithName("getEvent").WithTags("events")
             .WithDescription("Read an event visible to the signed-in participant.")
             .Produces<EventResponse>(200).Produces(401).Produces(403).Produces(404).Produces(409);
+        endpoints.MapPost("/v1/events/{eventId}/draw", DrawAsync)
+            .WithName("runEventDraw").WithTags("events")
+            .WithDescription("Run the exchange draw once per occurrence, as its organizer.")
+            .Produces(204).Produces(401).Produces(403).Produces(404).Produces(409);
+        endpoints.MapGet("/v1/events/{eventId}/draw", GetDrawAsync)
+            .WithName("getMyEventDraw").WithTags("events")
+            .WithDescription("Read only my own exchange recipient.")
+            .Produces<EventDrawResponse>(200).Produces(401).Produces(403).Produces(404).Produces(409);
+    }
+
+    private static async Task<IResult> DrawAsync(
+        string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
+        ListSharingService sharing, IEventStore events, TimeProvider time, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
+        if (refusal is not null) return refusal;
+        if (!Guid.TryParse(eventId, out var parsed)) return Results.NotFound();
+        var current = await events.FindAsync(parsed.ToString("D"), ct);
+        if (current is null || caller is null || current.Event.OrganizerId != caller) return Results.NotFound();
+        var item = current.Event;
+        if (item.Kind != "exchange" || item.ParticipantIds is null ||
+            !item.ParticipantIds.Contains(caller))
+            return Results.Conflict();
+        var occurrence = CurrentOccurrence(item, time);
+        if (occurrence is null || item.Draws?.ContainsKey(occurrence) == true) return Results.Conflict();
+        var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
+        foreach (var id in item.ParticipantIds)
+        {
+            if ((await users.FindAsync(id, ct))?.User.Status != "active") return Results.Conflict();
+            if (id != caller && (item.ParticipantVersions?.TryGetValue(id, out var version) != true ||
+                !connections.Any(connection => connection.Id == id && connection.Version == version)))
+                return Results.Conflict();
+        }
+        var assignments = ExchangeDraw.Create(item.ParticipantIds);
+        if (assignments is null) return Results.Conflict();
+        return await events.TryAssignDrawAsync(current, occurrence, assignments, ct) ? Results.NoContent() : Results.Conflict();
+    }
+
+    private static async Task<IResult> GetDrawAsync(
+        string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
+        ListSharingService sharing, IRelationshipStore relationships, IEventStore events, TimeProvider time, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
+        if (refusal is not null) return refusal;
+        if (!Guid.TryParse(eventId, out var parsed)) return Results.NotFound();
+        var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
+        var current = await events.FindAsync(parsed.ToString("D"), ct);
+        if (current is null || !CanRead(current.Event, caller!, connections)) return Results.NotFound();
+        var item = current.Event;
+        var occurrence = CurrentOccurrence(item, time);
+        if (item.Kind != "exchange" || occurrence is null ||
+            item.Draws?.TryGetValue(occurrence, out var assignments) != true || assignments is null) return Results.NotFound();
+        if (!ExchangeDraw.IsValid(item.ParticipantIds, assignments)) return Results.Conflict();
+        var recipientId = assignments[caller!];
+        var recipient = await users.FindAsync(recipientId, ct);
+        if (recipient?.User.Status != "active" ||
+            recipientId != item.OrganizerId && !await HasOriginalConnectionAsync(item, recipientId, relationships, ct))
+            return Results.Conflict();
+        return await events.TryFenceAsync(current, ct)
+            ? Results.Ok(new EventDrawResponse(recipientId, recipient.User.DisplayName))
+            : Results.Conflict();
+    }
+
+    private static string? CurrentOccurrence(EventDocument item, TimeProvider time)
+    {
+        var date = item.Yearly
+            ? GiftEvent.NextYearlyOccurrence(item.Date, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
+            : item.Date;
+        return date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static async Task<IResult> CreateAsync(
@@ -96,7 +167,7 @@ internal static class EventEndpoints
             .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray()));
     }
 
-    private static bool CanRead(EventDocument item, string caller, IReadOnlyList<Connection> connections)
+    internal static bool CanRead(EventDocument item, string caller, IReadOnlyList<Connection> connections)
     {
         if (item.ParticipantIds is null || !item.ParticipantIds.Contains(caller)) return false;
         if (item.OrganizerId == caller) return true;
@@ -123,7 +194,7 @@ internal static class EventEndpoints
                 : item.Date);
     }
 
-    private static async Task<bool> HasOriginalConnectionAsync(
+    internal static async Task<bool> HasOriginalConnectionAsync(
         EventDocument item, string beneficiaryId, IRelationshipStore relationships, CancellationToken ct)
     {
         if (item.ParticipantVersions?.TryGetValue(beneficiaryId, out var version) != true) return false;
@@ -157,3 +228,4 @@ internal sealed record EventResponse(string Id, string OrganizerId, string Kind,
     [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths, string Currency, DateTimeOffset CreatedAt,
     string? BeneficiaryDisplayName, bool Yearly, DateOnly? NextOccurrence);
 internal sealed record EventCollection(IReadOnlyList<EventResponse> Items);
+internal sealed record EventDrawResponse(string RecipientId, string? RecipientDisplayName);

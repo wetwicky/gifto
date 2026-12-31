@@ -59,12 +59,25 @@ public sealed class CosmosEventStore : IEventStore, IDisposable
     }
 
     public async Task<bool> TryFenceAsync(StoredEvent item, CancellationToken cancellationToken)
+        => await TryReplaceAsync(item, item.Event, cancellationToken);
+
+    public async Task<bool> TryAssignDrawAsync(StoredEvent item, string occurrence, IReadOnlyDictionary<string, string> assignments,
+        CancellationToken cancellationToken)
     {
-        if (!IsEvent(item.Event)) return false;
+        var draws = item.Event.Draws is null
+            ? new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
+            : new Dictionary<string, IReadOnlyDictionary<string, string>>(item.Event.Draws, StringComparer.Ordinal);
+        if (!draws.TryAdd(occurrence, assignments)) return false;
+        return await TryReplaceAsync(item, item.Event with { Draws = draws }, cancellationToken);
+    }
+
+    private async Task<bool> TryReplaceAsync(StoredEvent item, EventDocument updated, CancellationToken cancellationToken)
+    {
+        if (!IsEvent(item.Event) || !IsEvent(updated) || item.Event.Id != updated.Id) return false;
         var container = await ContainerAsync(cancellationToken);
         try
         {
-            await container.ReplaceItemAsync(item.Event, item.Event.Id, new PartitionKey(item.Event.ListId),
+            await container.ReplaceItemAsync(updated, item.Event.Id, new PartitionKey(item.Event.ListId),
                 new ItemRequestOptions { IfMatchEtag = item.ETag }, cancellationToken);
             return true;
         }

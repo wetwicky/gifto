@@ -193,10 +193,14 @@ class ApiClient {
           return CreateSharedPurchaseRequest.fromJson(value);
         case 'EventCollection':
           return EventCollection.fromJson(value);
+        case 'EventDrawResponse':
+          return EventDrawResponse.fromJson(value);
         case 'EventResponse':
           return EventResponse.fromJson(value);
         case 'ExportConnection':
           return ExportConnection.fromJson(value);
+        case 'ExportDrawAssignment':
+          return ExportDrawAssignment.fromJson(value);
         case 'ExportEvent':
           return ExportEvent.fromJson(value);
         case 'ExportInvitation':

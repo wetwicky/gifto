@@ -23,7 +23,7 @@ internal static class ExportEndpoints
     private static async Task<IResult> GetAsync(
         HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists, IWishStore wishes,
         IReservationStore reservations, IRelationshipStore relationships, IReportStore reports, IEventStore events,
-        ISharedPurchaseStore purchases,
+        ISharedPurchaseStore purchases, ListSharingService sharing,
         TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -88,15 +88,33 @@ internal static class ExportEndpoints
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id, StringComparer.Ordinal)
             .Select(r => new ExportReport(r.Id, r.SubjectType, r.SubjectId, r.Reason, r.CreatedAt)).ToArray();
         var eventItems = new List<ExportEvent>();
+        var currentConnections = email is null
+            ? []
+            : await sharing.ConnectionsAsync(id, email, ct);
         foreach (var eventId in await events.FindIdsByParticipantAsync(id, ct))
         {
             var current = await events.FindAsync(eventId, ct);
             if (current?.Event.ParticipantIds is null || !current.Event.ParticipantIds.Contains(id)) continue;
             if (!await events.TryFenceAsync(current, ct)) return Results.Conflict();
             var item = current.Event;
+            var drawAssignments = new List<ExportDrawAssignment>();
+            if (item.Kind == "exchange" && item.Draws is not null &&
+                EventEndpoints.CanRead(item, id, currentConnections))
+            {
+                foreach (var (occurrence, assignments) in item.Draws)
+                {
+                    if (assignments is null || !ExchangeDraw.IsValid(item.ParticipantIds, assignments)) return Results.Conflict();
+                    var recipientId = assignments[id];
+                    if ((await users.FindAsync(recipientId, ct))?.User.Status == "active" &&
+                        (recipientId == item.OrganizerId ||
+                         await EventEndpoints.HasOriginalConnectionAsync(item, recipientId, relationships, ct)))
+                        drawAssignments.Add(new ExportDrawAssignment(occurrence, recipientId));
+                }
+            }
             eventItems.Add(new ExportEvent(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId,
                 item.OrganizerId == id ? item.ParticipantIds : [id], item.Date,
-                item.TargetTenThousandths, item.Currency, item.CreatedAt, item.Yearly));
+                item.TargetTenThousandths, item.Currency, item.CreatedAt, item.Yearly,
+                drawAssignments.OrderBy(draw => draw.Occurrence, StringComparer.Ordinal).ToArray()));
         }
         var sharedPurchases = new List<ExportSharedPurchase>();
         foreach (var candidate in await purchases.FindForUserAsync(id, ct))
@@ -152,7 +170,8 @@ internal sealed record ExportReport(string Id, string SubjectType, string Subjec
 internal sealed record ExportEvent(string Id, string OrganizerId, string Kind, string? BeneficiaryId,
     IReadOnlyList<string> ParticipantIds, DateOnly Date,
     [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths,
-    string Currency, DateTimeOffset CreatedAt, bool Yearly);
+    string Currency, DateTimeOffset CreatedAt, bool Yearly, IReadOnlyList<ExportDrawAssignment> DrawAssignments);
+internal sealed record ExportDrawAssignment(string Occurrence, string RecipientId);
 internal sealed record ExportSharedPurchase(string Id, string ListId, string WishId, string ReserverId, string Currency,
     bool Settled, DateTimeOffset CreatedAt, IReadOnlyList<ExportPurchaseParticipant> Participants);
 internal sealed record ExportPurchaseParticipant(string UserId,
