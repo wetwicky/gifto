@@ -156,6 +156,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       title: Text(l10n.listsTitle),
       actions: [
         IconButton(
+          key: const Key('eventsButton'),
+          tooltip: l10n.eventsTitle,
+          icon: const Icon(Icons.event_outlined),
+          onPressed: () => context.push(AppRoutes.events),
+        ),
+        IconButton(
           key: const Key('sharedListsButton'),
           tooltip: l10n.sharedListsTitle,
           icon: const Icon(Icons.folder_shared_outlined),
