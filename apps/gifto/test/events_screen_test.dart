@@ -92,6 +92,21 @@ void main() {
     expect(find.textContaining('30 CAD'), findsOneWidget);
   });
 
+  testWidgets('shows an unconnected beneficiary and handles missing names', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final events = _Events()
+      ..items = [
+        _event(beneficiaryId: 'other', beneficiaryName: 'Alex'),
+        _event(beneficiaryId: 'missing', beneficiaryName: ' '),
+      ];
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, events);
+    expect(find.text('Birthday — Alex'), findsOneWidget);
+    expect(find.text('Birthday — Unnamed person'), findsOneWidget);
+  });
+
   testWidgets('ignores a creation response after sign out', (tester) async {
     final auth = _Auth();
     final events = _Events()..pendingCreate = Completer<EventReply>();
@@ -295,11 +310,15 @@ class _Events implements EventClient {
   }
 }
 
-generated.EventResponse _event() => generated.EventResponse(
+generated.EventResponse _event({
+  String beneficiaryId = 'marie',
+  String? beneficiaryName = 'Marie',
+}) => generated.EventResponse(
   id: 'event',
   organizerId: 'owner',
   kind: 'birthday',
-  beneficiaryId: 'marie',
+  beneficiaryId: beneficiaryId,
+  beneficiaryDisplayName: beneficiaryName,
   participantIds: ['owner', 'marie'],
   date: DateTime(2027, 3, 15),
   targetTenThousandths: 300000,

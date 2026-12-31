@@ -1538,6 +1538,12 @@ abstract class AppLocalizations {
   /// **'Birthday'**
   String get eventBirthday;
 
+  /// Fallback when an event beneficiary has no available display name
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed person'**
+  String get eventUnnamedPerson;
+
   /// Exchange event type
   ///
   /// In en, this message translates to:

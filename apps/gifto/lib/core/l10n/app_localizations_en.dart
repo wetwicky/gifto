@@ -820,6 +820,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventBirthday => 'Birthday';
 
   @override
+  String get eventUnnamedPerson => 'Unnamed person';
+
+  @override
   String get eventExchange => 'Gift exchange';
 
   @override

@@ -1155,7 +1155,7 @@ components:
           items:
             $ref: '#/components/schemas/EventResponse'
     EventResponse:
-      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt]
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, beneficiaryDisplayName]
       type: object
       properties:
         id:
@@ -1165,6 +1165,8 @@ components:
         kind:
           type: string
         beneficiaryId:
+          type: ['null', string]
+        beneficiaryDisplayName:
           type: ['null', string]
         participantIds:
           type: array

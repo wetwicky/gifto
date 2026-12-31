@@ -775,6 +775,8 @@
   "@eventCreate": {"description": "Action to create an event"},
   "eventBirthday": "Birthday",
   "@eventBirthday": {"description": "Birthday event type"},
+  "eventUnnamedPerson": "Unnamed person",
+  "@eventUnnamedPerson": {"description": "Fallback when an event beneficiary has no available display name"},
   "eventExchange": "Gift exchange",
   "@eventExchange": {"description": "Exchange event type"},
   "eventBeneficiary": "Birthday person",
