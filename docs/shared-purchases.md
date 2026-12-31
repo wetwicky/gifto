@@ -5,8 +5,14 @@ reservation. Its currency is captured
 from the wish amount when present, otherwise from the chosen currency or the
 reserver's preference. Participant amounts use ten-thousandths and are never
 converted. The reserver may add themselves and existing connections; the list
-owner cannot be added. Adding a participant does not send an invitation or
-notification.
+owner cannot be added. Adding a connected participant creates an in-app
+invitation showing the inviter, their assigned amount, currency and creation
+date, but not the wish or other participants. It does not send a push or email
+notification or record acceptance. Removing the participant or cancelling the
+reservation or settling the purchase removes the invitation. Disconnecting hides it; reconnecting does
+not restore it unless the reserver removes and adds the participant again.
+Existing participants without a recorded connection generation must likewise be
+removed and added again to receive an invitation.
 
 The reservation, wish and list are fenced when a purchase is created. Reads and
 participant changes are fenced against the current reservation and purchase

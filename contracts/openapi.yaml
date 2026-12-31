@@ -226,6 +226,21 @@ paths:
         '403': {description: Forbidden}
         '404': {description: Not Found}
         '409': {description: Conflict}
+  /v1/me/shared-purchase-invitations:
+    get:
+      tags: [purchases]
+      description: View my current in-app shared purchase invitations.
+      operationId: getSharedPurchaseInvitations
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvitationCollection'
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '409': {description: Conflict}
   /v1/me/export:
     get:
       tags:
@@ -1125,6 +1140,26 @@ paths:
           description: Conflict
 components:
   schemas:
+    PurchaseInvitationCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseInvitation'
+    PurchaseInvitation:
+      required: [id, inviterDisplayName, amountTenThousandths, currency, createdAt]
+      type: object
+      properties:
+        id: {type: string}
+        inviterDisplayName: {type: ["null", string]}
+        amountTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
     CreateEventRequest:
       required: [kind, beneficiaryId, participantIds, date, targetTenThousandths, currency]
       type: object

@@ -230,6 +230,73 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task PurchaseInvitationsAreScopedRevocableAndDoNotRevealTheGiftOrOtherParticipants()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var sam = Client("sam");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(marie, alex, "alex", "marie");
+        await Connect(marie, sam, "sam", "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var wish = _wishes.Items[list.Id][0];
+        Assert.Equal(HttpStatusCode.Created,
+            (await marie.PostAsync($"/v1/lists/{list.Id}/wishes/{wish.Id}/reservation", null)).StatusCode);
+        var token = _reservations.Items["res:" + wish.Id].Token;
+        var path = $"/v1/lists/{list.Id}/wishes/{wish.Id}/shared-purchase";
+        Assert.Equal(HttpStatusCode.Created,
+            (await marie.PostAsJsonAsync($"{path}?token={token}", new { currency = "CAD" })).StatusCode);
+        foreach (var uid in new[] { "alex", "sam" })
+            Assert.Equal(HttpStatusCode.OK, (await marie.PutAsJsonAsync(
+                $"{path}/participants/{Id(uid)}?token={token}", new { amountTenThousandths = 200_000 })).StatusCode);
+        var inbox = await Json(alex, "/v1/me/shared-purchase-invitations");
+        var item = Assert.Single(inbox.GetProperty("items").EnumerateArray());
+        Assert.Equal("marie", item.GetProperty("inviterDisplayName").GetString());
+        Assert.Equal(200_000, item.GetProperty("amountTenThousandths").GetInt64());
+        Assert.Equal("CAD", item.GetProperty("currency").GetString());
+        Assert.DoesNotContain(wish.Name, inbox.GetRawText());
+        Assert.DoesNotContain(Id("sam"), inbox.GetRawText());
+        Assert.DoesNotContain(token, inbox.GetRawText());
+        Assert.Empty((await Json(owner, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        Assert.Empty((await Json(outsider, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        var purchaseId = _reservations.Items["res:" + wish.Id].PurchaseId!;
+        var stored = (await _purchases.FindAsync(list.Id, purchaseId, default))!.Purchase;
+        _purchases.Seed(stored with { Settled = true });
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        _purchases.Seed(stored with { Participants = stored.Participants.Select(p => p with { ConnectionVersion = null }).ToArray() });
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        _purchases.Seed(stored);
+        _purchases.RejectFence = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await alex.GetAsync("/v1/me/shared-purchase-invitations")).StatusCode);
+        _purchases.RejectFence = false;
+        var connection = Assert.Single((await Json(alex, "/v1/connections")).GetProperty("items").EnumerateArray());
+        var version = Uri.EscapeDataString(connection.GetProperty("version").GetString()!);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await alex.DeleteAsync($"/v1/connections/{Id("marie")}?version={version}")).StatusCode);
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        await Connect(marie, alex, "alex", "marie");
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK,
+            (await marie.PutAsJsonAsync($"{path}/participants/{Id("alex")}?token={token}", new { amountTenThousandths = 100_000 })).StatusCode);
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK, (await marie.DeleteAsync($"{path}/participants/{Id("alex")}?token={token}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await marie.PutAsJsonAsync($"{path}/participants/{Id("alex")}?token={token}", new { amountTenThousandths = 100_000 })).StatusCode);
+        Assert.Equal(100_000, Assert.Single((await Json(alex, "/v1/me/shared-purchase-invitations"))
+            .GetProperty("items").EnumerateArray()).GetProperty("amountTenThousandths").GetInt64());
+        Assert.Equal(HttpStatusCode.OK, (await marie.DeleteAsync($"{path}/participants/{Id("alex")}?token={token}")).StatusCode);
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK,
+            (await marie.PutAsJsonAsync($"{path}/participants/{Id("alex")}?token={token}", new { amountTenThousandths = 100_000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await marie.DeleteAsync($"/v1/lists/{list.Id}/wishes/{wish.Id}/reservation?token={token}")).StatusCode);
+        Assert.Empty((await Json(alex, "/v1/me/shared-purchase-invitations")).GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
     public async Task PurchaseCapturesPreferenceWithoutFollowingLaterChanges()
     {
         using var owner = Client("owner");

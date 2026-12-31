@@ -28,6 +28,10 @@ internal static class SharedPurchaseEndpoints
             .WithName("removeSharedPurchaseParticipant").WithTags("purchases")
             .WithDescription("Remove a participant before the purchase is settled.")
             .Produces<SharedPurchaseResponse>(200).Produces(401).Produces(403).Produces(404).Produces(409);
+        endpoints.MapGet("/v1/me/shared-purchase-invitations", InvitationsAsync)
+            .WithName("getSharedPurchaseInvitations").WithTags("purchases")
+            .WithDescription("View my current in-app shared purchase invitations.")
+            .Produces<PurchaseInvitationCollection>(200).Produces(401).Produces(403).Produces(409);
     }
 
     private static async Task<IResult> CreateAsync(
@@ -93,14 +97,18 @@ internal static class SharedPurchaseEndpoints
         var participant = new UserId(participantId);
         var (decision, updated) = model.SetParticipant(new UserId(user.User.Id), participant, request.AmountTenThousandths);
         if (decision != PurchaseChangeDecision.Allowed) return Decision(decision);
+        string? connectionVersion = null;
         if (participantId != user.User.Id && !model.Participants.ContainsKey(participant))
         {
             var email = string.Equals(principal.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
                 ? InvitationEndpoints.NormalizeEmail(principal.FindFirstValue("email")) : null;
-            if (email is null || !(await sharing.ConnectionsAsync(user.User.Id, email, ct)).Any(c => c.Id == participantId))
-                return Results.NotFound();
+            if (email is null) return Results.NotFound();
+            var connection = (await sharing.ConnectionsAsync(user.User.Id, email, ct))
+                .SingleOrDefault(c => c.Id == participantId);
+            if (connection is null) return Results.NotFound();
+            connectionVersion = connection.Version;
         }
-        return await SaveAsync(access, purchase, updated, store, ct);
+        return await SaveAsync(access, purchase, updated, store, ct, participantId, connectionVersion);
     }
 
     private static async Task<IResult> RemoveParticipantAsync(
@@ -123,16 +131,58 @@ internal static class SharedPurchaseEndpoints
     }
 
     private static async Task<IResult> SaveAsync(Access access, StoredPurchase current, SharedPurchase model,
-        ISharedPurchaseStore store, CancellationToken ct)
+        ISharedPurchaseStore store, CancellationToken ct, string? newParticipantId = null, string? connectionVersion = null)
     {
         var updated = current.Purchase with
         {
             Participants = model.Participants.OrderBy(p => p.Key.Value, StringComparer.Ordinal)
-                .Select(p => new PurchaseParticipant(p.Key.Value, p.Value)).ToArray(),
+                .Select(p => new PurchaseParticipant(p.Key.Value, p.Value,
+                    current.Purchase.Participants.FirstOrDefault(old => old.UserId == p.Key.Value)?.ConnectionVersion ??
+                    (p.Key.Value == newParticipantId ? connectionVersion : null))).ToArray(),
         };
         return await store.TryReplaceAsync(access.List, access.Reservation, current, updated, ct)
             ? Results.Ok(Response(updated))
             : Results.Conflict();
+    }
+
+    private static async Task<IResult> InvitationsAsync(
+        HttpContext context, ClaimsPrincipal principal, IUserStore users, IListStore lists,
+        ListSharingService sharing, ISharedPurchaseStore store, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
+        if (refusal is not null) return refusal;
+        var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
+        var items = new List<PurchaseInvitation>();
+        foreach (var candidate in await store.FindForUserAsync(caller!, ct))
+        {
+            var current = await store.FindAsync(candidate.ListId, candidate.Id, ct);
+            var purchase = current?.Purchase;
+            if (purchase is null || purchase.Id != candidate.Id || purchase.ListId != candidate.ListId || purchase.Settled ||
+                purchase.ListOwnerId == caller || purchase.ReserverId == caller || Restore(purchase) is null)
+                continue;
+            var participant = purchase.Participants.SingleOrDefault(p => p.UserId == caller);
+            if (participant?.ConnectionVersion is null) continue;
+            var connection = connections.SingleOrDefault(c =>
+                c.Id == purchase.ReserverId && c.Version == participant.ConnectionVersion);
+            if (connection is null) continue;
+            var list = await lists.FindAsync(purchase.ListId, ct);
+            var reservation = await store.FindReservationAsync(purchase.ListId, purchase.WishId, ct);
+            if (list is null || reservation is null ||
+                list.List.Type != "list" || list.List.Status != "active" ||
+                list.List.Id != purchase.ListId || list.List.OwnerId != purchase.ListOwnerId ||
+                reservation.Reservation.Type != "reservation" ||
+                reservation.Reservation.Id != "res:" + purchase.WishId ||
+                reservation.Reservation.ListId != purchase.ListId ||
+                reservation.Reservation.WishId != purchase.WishId ||
+                reservation.Reservation.ReserverId != purchase.ReserverId ||
+                reservation.Reservation.PurchaseId != purchase.Id) continue;
+            if (!await store.TryFenceActiveAsync(list, reservation, current!, ct)) return Results.Conflict();
+            items.Add(new PurchaseInvitation(purchase.Id, connection.DisplayName,
+                participant.AmountTenThousandths, purchase.Currency, purchase.CreatedAt));
+        }
+        return Results.Ok(new PurchaseInvitationCollection(items.OrderBy(p => p.CreatedAt)
+            .ThenBy(p => p.Id, StringComparer.Ordinal).ToArray()));
     }
 
     private static IResult Decision(PurchaseChangeDecision decision) => decision switch
@@ -202,3 +252,7 @@ internal sealed record SetPurchaseParticipantRequest(
 internal sealed record SharedPurchaseResponse(string Currency, IReadOnlyList<SharedPurchaseParticipantResponse> Participants, bool Settled);
 internal sealed record SharedPurchaseParticipantResponse(string UserId,
     [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long AmountTenThousandths);
+internal sealed record PurchaseInvitationCollection(IReadOnlyList<PurchaseInvitation> Items);
+internal sealed record PurchaseInvitation(string Id, string? InviterDisplayName,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long AmountTenThousandths,
+    string Currency, DateTimeOffset CreatedAt);

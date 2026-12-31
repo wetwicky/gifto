@@ -55,7 +55,7 @@ public sealed class CosmosSharedPurchaseStoreTests : IDisposable
         var current = (await _purchases.FindAsync(listId, purchase.Id, default))!;
         var latestList = (await _lists.FindAsync(listId, default))!;
         var participant = "alex-" + listId;
-        var updated = current.Purchase with { Participants = [new(participant, 200_000)] };
+        var updated = current.Purchase with { Participants = [new(participant, 200_000, "connection-version")] };
         Assert.True(await _purchases.TryReplaceAsync(latestList, attached!, current, updated, default));
         Assert.False(await _purchases.TryReplaceAsync(latestList, attached!, current, updated, default));
         Assert.Single(await _purchases.FindForUserAsync(participant, default));
@@ -63,6 +63,7 @@ public sealed class CosmosSharedPurchaseStoreTests : IDisposable
 
         var after = (await _purchases.FindAsync(listId, purchase.Id, default))!;
         Assert.Equal(200_000, Assert.Single(after.Purchase.Participants).AmountTenThousandths);
+        Assert.Equal("connection-version", Assert.Single(after.Purchase.Participants).ConnectionVersion);
         Assert.True(await _reservations.TryCancelAsync(listId, wishId, reserver, token, default));
         Assert.False(await _purchases.TryReplaceAsync(
             (await _lists.FindAsync(listId, default))!, attached!, after,
