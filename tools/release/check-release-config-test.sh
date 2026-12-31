@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks tools/release/check-release-config.sh before and after the release build.
-# Usage: check-release-config-test.sh [debug-apk-built-with-defaults]   (needs BUILD_TOOLS for the debug APK)
+# Usage: check-release-config-test.sh [release-apk-built-with-defaults]   (needs BUILD_TOOLS for the real APK)
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$DIR/../.." && pwd)"
@@ -118,15 +118,15 @@ else
 fi
 
 if [ "$#" -gt 0 ]; then
-  DEBUG_APK="$1"
-  : "${BUILD_TOOLS:?BUILD_TOOLS is needed to check a real debug APK}"
+  DEFAULT_APK="$1"
+  : "${BUILD_TOOLS:?BUILD_TOOLS is needed to check a real release APK}"
   if env FIREBASE_PROJECT_ID=gifto-prod API_BASE_URL=https://api.example.test SITE_BASE_URL=https://site.example.test \
-      BUILD_TOOLS="$BUILD_TOOLS" bash "$CHECK" --apk "$DEBUG_APK" > "$WORK/out" 2>&1; then
-    ko "a debug APK built with defaults was accepted"
+      BUILD_TOOLS="$BUILD_TOOLS" bash "$CHECK" --apk "$DEFAULT_APK" > "$WORK/out" 2>&1; then
+    ko "a release APK built with defaults was accepted"
   elif grep -qF "demo-gifto" "$WORK/out"; then
-    ok "fail  a debug APK built with defaults"
+    ok "fail  a release APK built with defaults"
   else
-    ko "a debug APK built with defaults failed for another reason"; sed 's/^/     /' "$WORK/out"
+    ko "a release APK built with defaults failed for another reason"; sed 's/^/     /' "$WORK/out"
   fi
 fi
 
