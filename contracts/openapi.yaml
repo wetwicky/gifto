@@ -1414,7 +1414,7 @@ components:
         occurrence: {type: string}
         recipientId: {type: string}
     ExportEvent:
-      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, yearly, drawAssignments, myPollVotes]
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, yearly, drawAssignments, pollOptions, myPollVotes]
       type: object
       properties:
         id:
@@ -1447,14 +1447,30 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExportDrawAssignment'
+        pollOptions:
+          type: array
+          items: {type: string}
         myPollVotes:
           type: array
           items: {type: string}
     ExportEventPoll:
-      required: [id, myVotes]
+      required: [id, organizerId, participantIds, options, targetTenThousandths, currency, createdAt, myVotes]
       type: object
       properties:
         id: {type: string}
+        organizerId: {type: string}
+        participantIds:
+          type: array
+          items: {type: string}
+        options:
+          type: array
+          items: {type: string}
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
         myVotes:
           type: array
           items: {type: string}

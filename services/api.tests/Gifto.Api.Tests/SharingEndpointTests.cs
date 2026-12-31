@@ -150,6 +150,11 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.False(poll.TryGetProperty("votes", out _));
         var exported = Assert.Single((await Json(marie, "/v1/me/export")).GetProperty("eventPolls").EnumerateArray());
         Assert.Equal(dates[..2], exported.GetProperty("myVotes").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(dates, exported.GetProperty("options").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(new[] { Id("marie") }, exported.GetProperty("participantIds").EnumerateArray().Select(v => v.GetString()));
+        Assert.False(exported.TryGetProperty("votes", out _));
+        var ownerExport = Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("eventPolls").EnumerateArray());
+        Assert.Equal(3, ownerExport.GetProperty("participantIds").GetArrayLength());
         Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsJsonAsync(finalizeRoute, new { date = dates[1] })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(finalizeRoute, new { date = "2027-12-08" })).StatusCode);
         _polls.RejectWrites = true;
@@ -161,6 +166,7 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.Equal(dates[1], finalized.GetProperty("date").GetString());
         var exportedEvent = Assert.Single((await Json(marie, "/v1/me/export")).GetProperty("events").EnumerateArray());
         Assert.Equal(dates[..2], exportedEvent.GetProperty("myPollVotes").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(dates, exportedEvent.GetProperty("pollOptions").EnumerateArray().Select(v => v.GetString()));
     }
 
     [Fact]
