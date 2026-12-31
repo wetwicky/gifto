@@ -16,9 +16,80 @@ tags:
     description: Connection invitations
   - name: reports
     description: Abuse reports
+  - name: events
+    description: Gift events
   - name: purchases
     description: Shared purchases
 paths:
+  /v1/events:
+    post:
+      tags: [events]
+      description: Create a dated event with connected participants.
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+    get:
+      tags: [events]
+      description: Events visible to the signed-in participant.
+      operationId: listEvents
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCollection'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '409':
+          description: Conflict
+  /v1/events/{eventId}:
+    get:
+      tags: [events]
+      description: Read an event visible to the signed-in participant.
+      operationId: getEvent
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
   /v1/lists/{listId}/wishes/{wishId}/shared-purchase:
     post:
       tags: [purchases]
@@ -1054,6 +1125,91 @@ paths:
           description: Conflict
 components:
   schemas:
+    CreateEventRequest:
+      required: [kind, beneficiaryId, participantIds, date, targetTenThousandths, currency]
+      type: object
+      properties:
+        kind:
+          type: ['null', string]
+        beneficiaryId:
+          type: ['null', string]
+        participantIds:
+          type: ['null', array]
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency:
+          type: ['null', string]
+    EventCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventResponse'
+    EventResponse:
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt]
+      type: object
+      properties:
+        id:
+          type: string
+        organizerId:
+          type: string
+        kind:
+          type: string
+        beneficiaryId:
+          type: ['null', string]
+        participantIds:
+          type: array
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportEvent:
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt]
+      type: object
+      properties:
+        id:
+          type: string
+        organizerId:
+          type: string
+        kind:
+          type: string
+        beneficiaryId:
+          type: ['null', string]
+        participantIds:
+          type: array
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
     CreateSharedPurchaseRequest:
       required: [currency]
       type: object
@@ -1288,6 +1444,7 @@ components:
       - reservations
       - reports
       - sharedPurchases
+      - events
       type: object
       properties:
         formatVersion:
@@ -1322,6 +1479,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExportSharedPurchase'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportEvent'
     ReportRequest:
       required: [targetKind, targetId, reason]
       type: object

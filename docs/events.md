@@ -1,11 +1,13 @@
 # Events
 
-The event store is a foundation only; it is not exposed by an API. Event
-documents use their own partitions in the existing `lists` container.
-Participant discovery returns candidates, not authorized results. A future
-API must point-read and authorize each event and fence its version before
-returning it.
+Event documents use their own partitions in the existing `lists` container.
+Participant discovery returns candidates, not authorized results. The API
+point-reads and authorizes each event and fences its version before returning
+it. Participant access requires the same connection generation as at creation;
+disconnecting and reconnecting does not restore access. Profile, relationship
+and event checks span containers and are not atomic.
 
-Before public use, event delivery must define connection-revocation behavior
-and incorporate event data in personal-data export (#41) and account deletion
-(#7). Date polls, recurring events and draws are separate stories.
+The organizer's export includes all participants; another participant's export
+includes only their own participant ID. Account deletion (#7) must incorporate
+event records before public use. Date polls, recurring events and draws are
+separate stories.
