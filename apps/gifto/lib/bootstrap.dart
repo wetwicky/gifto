@@ -1,8 +1,11 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gifto/account/sign_out.dart';
 import 'package:gifto/app.dart';
+import 'package:gifto/core/config/api_config.dart';
 import 'package:gifto/core/config/config_error_app.dart';
+import 'package:gifto/core/config/firebase_config.dart';
 import 'package:gifto/core/config/release_config_guard.dart';
+import 'package:gifto/core/config/site_config.dart';
 import 'package:gifto/core/l10n/language_preference_store.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +23,11 @@ Future<Widget> bootstrapApp({
     isRelease: isRelease,
     projectId: projectId,
     authEmulatorHost: authEmulatorHost,
+    apiKey: firebaseOptions.apiKey,
+    appId: firebaseOptions.appId,
+    messagingSenderId: firebaseOptions.messagingSenderId,
+    apiUrl: apiBaseUrl,
+    siteUrl: siteBaseUrl,
   );
   if (refusal != null) {
     return ConfigErrorApp(message: refusal);
