@@ -34543,9 +34543,6 @@ class GitHub {
                   author {
                     name
                     email
-                    user {
-                      login
-                    }
                   }
                 }
                 pageInfo {
