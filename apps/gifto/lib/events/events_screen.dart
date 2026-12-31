@@ -6,6 +6,7 @@ import 'package:gifto/auth/auth_gateway.dart';
 import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/events/event_client.dart';
+import 'package:gifto/events/event_poll_client.dart';
 import 'package:gifto/invitations/connections_client.dart';
 import 'package:gifto/profile/me_client.dart';
 import 'package:gifto/wishes/wish_amount.dart';
@@ -29,6 +30,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   MeProfile? _profile;
   List<ConnectionItem> _connections = [];
   List<generated.EventResponse>? _events;
+  List<generated.EventPollResponse> _polls = [];
+  final Map<String, Set<String>> _draftVotes = {};
+  final List<DateTime> _options = [];
   final Set<String> _selected = {};
   final Map<String, List<generated.DrawExclusion>> _draftExclusions = {};
   DateTime? _date;
@@ -38,6 +42,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   bool _busy = false;
   bool _editing = false;
   bool _yearly = false;
+  bool _pollMode = false;
   int _generation = 0;
   Timer? _dayRefresh;
 
@@ -80,6 +85,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _profile = null;
       _connections = [];
       _events = null;
+      _polls = [];
+      _draftVotes.clear();
+      _options.clear();
       _selected.clear();
       _draftExclusions.clear();
       _amount.clear();
@@ -91,6 +99,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _editing = false;
       _kind = 'birthday';
       _yearly = false;
+      _pollMode = false;
     });
   }
 
@@ -130,21 +139,31 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       if (!_current(generation)) return;
       final events = await ref.read(eventClientProvider).list(token);
       if (!_current(generation)) return;
+      final polls = await ref.read(eventPollClientProvider).list(token);
+      if (!_current(generation)) return;
       if (profile is MeLoadUnauthorized ||
           connections.result == ConnectionsResult.unauthorized ||
-          events.result == EventResult.unauthorized) {
+          events.result == EventResult.unauthorized ||
+          polls.result == EventResult.unauthorized) {
         await signOut(ref);
         return;
       }
       if (profile is! MeLoaded ||
           connections.result != ConnectionsResult.loaded ||
-          events.result != EventResult.loaded) {
+          events.result != EventResult.loaded ||
+          polls.result != EventResult.loaded) {
         throw StateError('Event data unavailable');
       }
       setState(() {
         _profile = profile.profile;
         _connections = connections.items;
         _events = events.events;
+        _polls = polls.polls;
+        _draftVotes
+          ..clear()
+          ..addEntries(
+            polls.polls.map((poll) => MapEntry(poll.id, poll.myVotes.toSet())),
+          );
         _currency.text = profile.profile.defaultCurrency ?? '';
         _busy = false;
       });
@@ -182,12 +201,30 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     setState(() => _date = date);
   }
 
+  String _dateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
+
+  Future<void> _addOption() async {
+    final generation = _generation;
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+    if (!_current(generation) || date == null) return;
+    if (_options.length < 20 &&
+        !_options.any((item) => _dateKey(item) == _dateKey(date))) {
+      setState(() => _options.add(date));
+    }
+  }
+
   Future<void> _create() async {
     if (_busy || _profile == null || !_current(_generation)) return;
     final l10n = AppLocalizations.of(context);
     final amount = parseWishAmount(_amount.text);
     final currency = _currency.text.trim().toUpperCase();
-    if (_date == null ||
+    if ((_pollMode ? _options.isEmpty : _date == null) ||
         amount == null ||
         !RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
         (_kind == 'birthday' && _beneficiary == null)) {
@@ -203,20 +240,33 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     try {
       final token = await ref.read(authGatewayProvider).freshIdToken();
       if (!_current(generation)) return;
-      result = await ref
-          .read(eventClientProvider)
-          .create(
-            token,
-            generated.CreateEventRequest(
-              kind: _kind,
-              beneficiaryId: _kind == 'birthday' ? _beneficiary : null,
-              participantIds: _selected.toList(),
-              date: _date!,
-              targetTenThousandths: amount,
-              currency: currency,
-              yearly: _yearly,
-            ),
-          );
+      if (_pollMode) {
+        final poll = await ref
+            .read(eventPollClientProvider)
+            .create(
+              token,
+              _selected.toList(),
+              _options.toList(),
+              amount,
+              currency,
+            );
+        result = EventReply(poll.result);
+      } else {
+        result = await ref
+            .read(eventClientProvider)
+            .create(
+              token,
+              generated.CreateEventRequest(
+                kind: _kind,
+                beneficiaryId: _kind == 'birthday' ? _beneficiary : null,
+                participantIds: _selected.toList(),
+                date: _date!,
+                targetTenThousandths: amount,
+                currency: currency,
+                yearly: _yearly,
+              ),
+            );
+      }
     } on Object {
       result = const EventReply(EventResult.failed);
     }
@@ -242,10 +292,77 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _date = null;
       _beneficiary = null;
       _yearly = false;
+      _pollMode = false;
+      _options.clear();
     });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.eventCreated)));
     await _load();
+  }
+
+  Future<void> _pollAction(
+    generated.EventPollResponse poll, {
+    DateTime? chosen,
+  }) async {
+    if (_busy || !_current(_generation)) return;
+    final generation = _generation;
+    final l10n = AppLocalizations.of(context);
+    if (chosen != null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.pollTitle),
+          content: Text(l10n.pollConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.pollChoose),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !_current(generation)) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    EventPollReply result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!_current(generation)) return;
+      final client = ref.read(eventPollClientProvider);
+      result = chosen == null
+          ? await client.vote(
+              token,
+              poll.id,
+              poll.options
+                  .where(
+                    (option) =>
+                        _draftVotes[poll.id]!.contains(_dateKey(option.date)),
+                  )
+                  .map((option) => option.date)
+                  .toList(),
+            )
+          : await client.finalize(token, poll.id, chosen);
+    } on Object {
+      result = const EventPollReply(EventResult.failed);
+    }
+    if (!_current(generation)) return;
+    if (result.result == EventResult.unauthorized) {
+      await signOut(ref);
+    } else if (result.result == EventResult.created) {
+      await _load();
+    } else {
+      setState(() {
+        _busy = false;
+        _error = l10n.eventFailed;
+      });
+    }
   }
 
   Future<void> _draw(generated.EventResponse event, {required bool run}) async {
@@ -516,7 +633,60 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           if (!offline && _events == null && !_busy)
             TextButton(onPressed: _load, child: Text(l10n.retryAction)),
           if (_events != null && !_editing) ...[
-            if (_events!.isEmpty) Text(l10n.eventEmpty),
+            if (_events!.isEmpty && _polls.isEmpty) Text(l10n.eventEmpty),
+            for (final poll in _polls) ...[
+              ListTile(
+                title: Text('${l10n.eventExchange} — ${l10n.pollTitle}'),
+              ),
+              for (final option in poll.options)
+                Row(
+                  children: [
+                    Expanded(
+                      child: CheckboxListTile(
+                        key: Key(
+                          'pollVote-${poll.id}-${_dateKey(option.date)}',
+                        ),
+                        value: _draftVotes[poll.id]!.contains(
+                          _dateKey(option.date),
+                        ),
+                        onChanged: offline || _busy
+                            ? null
+                            : (value) => setState(() {
+                                if (value == true) {
+                                  _draftVotes[poll.id]!.add(
+                                    _dateKey(option.date),
+                                  );
+                                } else {
+                                  _draftVotes[poll.id]!.remove(
+                                    _dateKey(option.date),
+                                  );
+                                }
+                              }),
+                        title: Text(
+                          DateFormat.yMMMd(locale.toString())
+                              .format(option.date),
+                        ),
+                        subtitle: Text(
+                          '${option.count} ${l10n.pollVotes}'
+                          '${option.count > 0 && poll.options.every((other) => option.count >= other.count) ? ' · ${l10n.pollMost}' : ''}',
+                        ),
+                      ),
+                    ),
+                    if (poll.organizerId == _profile?.id)
+                      TextButton(
+                        onPressed: offline || _busy
+                            ? null
+                            : () => _pollAction(poll, chosen: option.date),
+                        child: Text(l10n.pollChoose),
+                      ),
+                  ],
+                ),
+              TextButton(
+                key: Key('savePollVotes-${poll.id}'),
+                onPressed: offline || _busy ? null : () => _pollAction(poll),
+                child: Text(l10n.pollSaveVotes),
+              ),
+            ],
             for (final event in _events!) ...[
               ListTile(
                 title: Text(
@@ -579,6 +749,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   : (value) => setState(() {
                       _kind = value!;
                       _beneficiary = null;
+                      _pollMode = false;
                     }),
             ),
             Text(l10n.eventParticipants),
@@ -637,23 +808,59 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     ? null
                     : (value) => setState(() => _beneficiary = value),
               ),
-            TextButton(
-              key: const Key('eventDate'),
-              onPressed: _busy || offline ? null : _chooseDate,
-              child: Text(
-                _date == null
-                    ? l10n.eventDate
-                    : DateFormat.yMMMd(locale.toString()).format(_date!),
+            if (_kind == 'exchange')
+              CheckboxListTile(
+                key: const Key('pollMode'),
+                value: _pollMode,
+                onChanged: _busy || offline
+                    ? null
+                    : (value) => setState(() {
+                        _pollMode = value ?? false;
+                        _yearly = false;
+                      }),
+                title: Text(l10n.pollCreate),
               ),
-            ),
-            CheckboxListTile(
-              key: const Key('eventYearly'),
-              value: _yearly,
-              onChanged: _busy || offline
-                  ? null
-                  : (value) => setState(() => _yearly = value ?? false),
-              title: Text(l10n.eventYearly),
-            ),
+            if (_pollMode) ...[
+              for (final option in _options)
+                ListTile(
+                  title: Text(
+                    DateFormat.yMMMd(locale.toString()).format(option),
+                  ),
+                  trailing: IconButton(
+                    onPressed: _busy || offline
+                        ? null
+                        : () => setState(() => _options.remove(option)),
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: MaterialLocalizations.of(context)
+                        .deleteButtonTooltip,
+                  ),
+                ),
+              TextButton(
+                key: const Key('addPollDate'),
+                onPressed: _busy || offline || _options.length >= 20
+                    ? null
+                    : _addOption,
+                child: Text(l10n.pollAddDate),
+              ),
+            ] else ...[
+              TextButton(
+                key: const Key('eventDate'),
+                onPressed: _busy || offline ? null : _chooseDate,
+                child: Text(
+                  _date == null
+                      ? l10n.eventDate
+                      : DateFormat.yMMMd(locale.toString()).format(_date!),
+                ),
+              ),
+              CheckboxListTile(
+                key: const Key('eventYearly'),
+                value: _yearly,
+                onChanged: _busy || offline
+                    ? null
+                    : (value) => setState(() => _yearly = value ?? false),
+                title: Text(l10n.eventYearly),
+              ),
+            ],
             TextField(
               key: const Key('eventAmount'),
               controller: _amount,

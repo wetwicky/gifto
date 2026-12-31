@@ -826,6 +826,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventExchange => 'Gift exchange';
 
   @override
+  String get pollTitle => 'Date poll';
+
+  @override
+  String get pollCreate => 'Propose dates instead';
+
+  @override
+  String get pollAddDate => 'Add a proposed date';
+
+  @override
+  String get pollVotes => 'votes';
+
+  @override
+  String get pollMost => 'Most available';
+
+  @override
+  String get pollSaveVotes => 'Save my votes';
+
+  @override
+  String get pollChoose => 'Choose this date';
+
+  @override
+  String get pollConfirm => 'Choose this date? Voting will close.';
+
+  @override
   String get eventBeneficiary => 'Birthday person';
 
   @override

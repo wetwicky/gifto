@@ -24,13 +24,15 @@ public sealed class SharingEndpointTests : IDisposable
     private readonly SharingPurchaseStore _purchases;
     private readonly SharingReportStore _reports = new();
     private readonly MemoryEventStore _events = new();
+    private readonly MemoryEventPollStore _polls;
     private readonly Factory _factory;
     private readonly TestClock _clock = new();
 
     public SharingEndpointTests()
     {
         _purchases = new SharingPurchaseStore(_lists, _reservations);
-        _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _reports, _purchases, _events, _clock);
+        _polls = new MemoryEventPollStore(_events);
+        _factory = new Factory(_users, _relationships, _lists, _wishes, _reservations, _reports, _purchases, _events, _polls, _clock);
     }
     public void Dispose() => _factory.Dispose();
     private static string Id(string uid) => UserIds.ForAuthUid(uid);
@@ -76,6 +78,33 @@ public sealed class SharingEndpointTests : IDisposable
             $"/v1/lists/{list.Id}/sharing/{Id(target)}");
         if (etag is not null) request.Headers.TryAddWithoutValidation("If-Match", etag);
         return client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task FinalizedDatePollSupportsDrawExclusions()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var created = await owner.PostAsJsonAsync("/v1/event-polls", new
+        {
+            participantIds = new[] { Id("marie"), Id("alex") },
+            options = new[] { "2027-12-06" },
+            targetTenThousandths = 0,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = body.RootElement.GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(
+            $"/v1/event-polls/{id}/finalize", new { date = "2027-12-06" })).StatusCode);
+        var rules = new { exclusions = new[] { new { giverId = Id("owner"), recipientId = Id("marie") } } };
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(
+            $"/v1/events/{id}/draw-with-exclusions", rules)).StatusCode);
+        var draw = await Json(owner, $"/v1/events/{id}/draw");
+        Assert.Equal(Id("alex"), draw.GetProperty("recipientId").GetString());
     }
 
     [Fact]
@@ -136,6 +165,95 @@ public sealed class SharingEndpointTests : IDisposable
         Assert.NotEqual(Id("marie"), ownerDraw.GetProperty("recipientId").GetString());
         Assert.NotEqual(Id("owner"), marieDraw.GetProperty("recipientId").GetString());
         Assert.NotEqual(Id("sam"), alexDraw.GetProperty("recipientId").GetString());
+    }
+
+    [Fact]
+    public async Task DatePollRevocationRetainsTotalsAndDoesNotRestoreAccessOnReconnect()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var dates = new[] { "2027-12-06", "2027-12-07" };
+        var created = await owner.PostAsJsonAsync("/v1/event-polls", new
+        {
+            participantIds = new[] { Id("marie") },
+            options = dates,
+            targetTenThousandths = 0,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = body.RootElement.GetProperty("id").GetString()!;
+        var route = $"/v1/event-polls/{id}/votes";
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsJsonAsync(route, new { dates })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsJsonAsync(route, new { dates = new[] { dates[1] } })).StatusCode);
+        var stale = await _polls.FindAsync(id, default);
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsJsonAsync(route, new { dates = new[] { dates[0] } })).StatusCode);
+        Assert.False(await _polls.TryReplaceAsync(stale!, stale!.Poll, default));
+        var connection = Assert.Single((await Json(owner, "/v1/connections")).GetProperty("items").EnumerateArray());
+        var version = Uri.EscapeDataString(connection.GetProperty("version").GetString()!);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/v1/connections/{Id("marie")}?version={version}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PutAsJsonAsync(route, new { dates })).StatusCode);
+        var poll = Assert.Single((await Json(owner, "/v1/event-polls")).GetProperty("items").EnumerateArray());
+        Assert.Equal(new[] { 1, 0 }, poll.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("count").GetInt32()));
+        await Connect(owner, marie, "marie");
+        Assert.Empty((await Json(marie, "/v1/event-polls")).GetProperty("items").EnumerateArray());
+        var export = Assert.Single((await Json(marie, "/v1/me/export")).GetProperty("eventPolls").EnumerateArray());
+        Assert.Equal(dates[0], Assert.Single(export.GetProperty("myVotes").EnumerateArray()).GetString());
+    }
+
+    [Fact]
+    public async Task DatePollVotesArePrivateAndFinalizeIntoAnEvent()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var dates = new[] { "2027-12-06", "2027-12-07", "2027-12-13" };
+        var created = await owner.PostAsJsonAsync("/v1/event-polls", new
+        {
+            participantIds = new[] { Id("marie"), Id("alex") },
+            options = dates,
+            targetTenThousandths = 300000,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetString();
+        var voteRoute = $"/v1/event-polls/{id}/votes";
+        var finalizeRoute = $"/v1/event-polls/{id}/finalize";
+        Assert.Empty((await Json(owner, "/v1/events")).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PutAsJsonAsync(voteRoute, new { dates })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PutAsJsonAsync(voteRoute, new { dates = new[] { dates[0], dates[0] } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PutAsJsonAsync(voteRoute, new { dates = new[] { "2027-12-08" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marie.PutAsJsonAsync(voteRoute, new { dates = new[] { "2027-12-07T00:00:00Z" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await marie.PutAsJsonAsync(voteRoute, new { dates = dates[..2] })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await alex.PutAsJsonAsync(voteRoute, new { dates = new[] { dates[1] } })).StatusCode);
+        var poll = Assert.Single((await Json(marie, "/v1/event-polls")).GetProperty("items").EnumerateArray());
+        Assert.Equal(new[] { 1, 2, 0 }, poll.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("count").GetInt32()));
+        Assert.Equal(dates[..2], poll.GetProperty("myVotes").EnumerateArray().Select(v => v.GetString()));
+        Assert.False(poll.TryGetProperty("votes", out _));
+        var exported = Assert.Single((await Json(marie, "/v1/me/export")).GetProperty("eventPolls").EnumerateArray());
+        Assert.Equal(dates[..2], exported.GetProperty("myVotes").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(dates, exported.GetProperty("options").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(new[] { Id("marie") }, exported.GetProperty("participantIds").EnumerateArray().Select(v => v.GetString()));
+        Assert.False(exported.TryGetProperty("votes", out _));
+        var ownerExport = Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("eventPolls").EnumerateArray());
+        Assert.Equal(3, ownerExport.GetProperty("participantIds").GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsJsonAsync(finalizeRoute, new { date = dates[1] })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(finalizeRoute, new { date = "2027-12-08" })).StatusCode);
+        _polls.RejectWrites = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(finalizeRoute, new { date = dates[1] })).StatusCode);
+        _polls.RejectWrites = false;
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(finalizeRoute, new { date = dates[1] })).StatusCode);
+        Assert.Empty((await Json(marie, "/v1/event-polls")).GetProperty("items").EnumerateArray());
+        var finalized = Assert.Single((await Json(marie, "/v1/events")).GetProperty("items").EnumerateArray());
+        Assert.Equal(dates[1], finalized.GetProperty("date").GetString());
+        var exportedEvent = Assert.Single((await Json(marie, "/v1/me/export")).GetProperty("events").EnumerateArray());
+        Assert.Equal(dates[..2], exportedEvent.GetProperty("myPollVotes").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(dates, exportedEvent.GetProperty("pollOptions").EnumerateArray().Select(v => v.GetString()));
     }
 
     [Fact]
@@ -1251,7 +1369,8 @@ public sealed class SharingEndpointTests : IDisposable
 
     private sealed class Factory(InMemoryUserStore users, InMemoryRelationshipStore relationships,
         SharingListStore lists, SharingWishStore wishes, SharingReservationStore reservations,
-        SharingReportStore reports, SharingPurchaseStore purchases, MemoryEventStore events, TimeProvider clock) : WebApplicationFactory<Program>
+        SharingReportStore reports, SharingPurchaseStore purchases, MemoryEventStore events,
+        MemoryEventPollStore polls, TimeProvider clock) : WebApplicationFactory<Program>
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
@@ -1275,8 +1394,42 @@ public sealed class SharingEndpointTests : IDisposable
             services.Replace(ServiceDescriptor.Singleton<ISharedPurchaseStore>(purchases));
             services.Replace(ServiceDescriptor.Singleton<IReportStore>(reports));
             services.Replace(ServiceDescriptor.Singleton<IEventStore>(events));
+            services.Replace(ServiceDescriptor.Singleton<IEventPollStore>(polls));
             services.Replace(ServiceDescriptor.Singleton(clock));
         });
+    }
+
+    private sealed class MemoryEventPollStore(MemoryEventStore events) : IEventPollStore
+    {
+        private readonly Dictionary<string, StoredEventPoll> _items = new();
+        private int _version;
+        public bool RejectWrites { get; set; }
+        public Task<StoredEventPoll> CreateAsync(EventPollDocument poll, CancellationToken ct)
+        {
+            var stored = new StoredEventPoll(poll, (++_version).ToString());
+            _items.Add(poll.Id, stored);
+            return Task.FromResult(stored);
+        }
+        public Task<StoredEventPoll?> FindAsync(string id, CancellationToken ct) =>
+            Task.FromResult(_items.GetValueOrDefault(id));
+        public Task<IReadOnlyList<string>> FindIdsByParticipantAsync(string userId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>(_items.Values.Where(p => p.Poll.ParticipantIds.Contains(userId))
+                .Select(p => p.Poll.Id).ToArray());
+        public Task<bool> TryReplaceAsync(StoredEventPoll current, EventPollDocument updated, CancellationToken ct)
+        {
+            if (RejectWrites || !_items.TryGetValue(current.Poll.Id, out var item) || item.ETag != current.ETag)
+                return Task.FromResult(false);
+            _items[current.Poll.Id] = new StoredEventPoll(updated, (++_version).ToString());
+            return Task.FromResult(true);
+        }
+        public async Task<bool> TryFinalizeAsync(StoredEventPoll current, EventDocument result, CancellationToken ct)
+        {
+            if (RejectWrites || !_items.TryGetValue(current.Poll.Id, out var item) || item.ETag != current.ETag)
+                return false;
+            _items.Remove(current.Poll.Id);
+            await events.CreateAsync(result, ct);
+            return true;
+        }
     }
 
     private sealed class MemoryEventStore : IEventStore

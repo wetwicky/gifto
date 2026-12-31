@@ -21,6 +21,83 @@ tags:
   - name: purchases
     description: Shared purchases
 paths:
+  /v1/event-polls:
+    post:
+      tags: [events]
+      description: Create an undated exchange with proposed dates.
+      operationId: createEventPoll
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateEventPollRequest'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EventPollResponse'}
+        '400': {description: Bad Request}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '404': {description: Not Found}
+    get:
+      tags: [events]
+      description: Read my undated exchanges and their vote totals.
+      operationId: listEventPolls
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EventPollCollection'}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '409': {description: Conflict}
+  /v1/event-polls/{eventId}/votes:
+    put:
+      tags: [events]
+      description: Replace my votes for proposed dates.
+      operationId: voteEventPoll
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EventPollVoteRequest'}
+      responses:
+        '204': {description: No Content}
+        '400': {description: Bad Request}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '404': {description: Not Found}
+        '409': {description: Conflict}
+  /v1/event-polls/{eventId}/finalize:
+    post:
+      tags: [events]
+      description: Choose a proposed date and create the exchange event.
+      operationId: finalizeEventPoll
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FinalizeEventPollRequest'}
+      responses:
+        '204': {description: No Content}
+        '400': {description: Bad Request}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '404': {description: Not Found}
+        '409': {description: Conflict}
   /v1/events:
     post:
       tags: [events]
@@ -1219,6 +1296,67 @@ components:
           format: int64
         currency: {type: string}
         createdAt: {type: string, format: date-time}
+    CreateEventPollRequest:
+      required: [participantIds, options, targetTenThousandths, currency]
+      type: object
+      properties:
+        participantIds:
+          type: ['null', array]
+          items: {type: string}
+        options:
+          type: ['null', array]
+          items: {type: string}
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency: {type: ['null', string]}
+    EventPollVoteRequest:
+      required: [dates]
+      type: object
+      properties:
+        dates:
+          type: ['null', array]
+          items: {type: string}
+    FinalizeEventPollRequest:
+      required: [date]
+      type: object
+      properties:
+        date: {type: string, format: date}
+    EventPollOption:
+      required: [date, count]
+      type: object
+      properties:
+        date: {type: string, format: date}
+        count: {type: integer, format: int32}
+    EventPollResponse:
+      required: [id, organizerId, participantIds, targetTenThousandths, currency, createdAt, options, myVotes]
+      type: object
+      properties:
+        id: {type: string}
+        organizerId: {type: string}
+        participantIds:
+          type: array
+          items: {type: string}
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
+        options:
+          type: array
+          items: {$ref: '#/components/schemas/EventPollOption'}
+        myVotes:
+          type: array
+          items: {type: string}
+    EventPollCollection:
+      required: [items]
+      type: object
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/EventPollResponse'}
     CreateEventRequest:
       required: [kind, beneficiaryId, participantIds, date, targetTenThousandths, currency]
       type: object
@@ -1312,7 +1450,7 @@ components:
         occurrence: {type: string}
         recipientId: {type: string}
     ExportEvent:
-      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, yearly, drawAssignments]
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, yearly, drawAssignments, pollOptions, myPollVotes]
       type: object
       properties:
         id:
@@ -1345,6 +1483,33 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExportDrawAssignment'
+        pollOptions:
+          type: array
+          items: {type: string}
+        myPollVotes:
+          type: array
+          items: {type: string}
+    ExportEventPoll:
+      required: [id, organizerId, participantIds, options, targetTenThousandths, currency, createdAt, myVotes]
+      type: object
+      properties:
+        id: {type: string}
+        organizerId: {type: string}
+        participantIds:
+          type: array
+          items: {type: string}
+        options:
+          type: array
+          items: {type: string}
+        targetTenThousandths:
+          description: Exact non-negative amount in ten-thousandths of the currency, not ISO minor units. Divide by 10000 for major units; maximum 999999999999.
+          type: integer
+          format: int64
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
+        myVotes:
+          type: array
+          items: {type: string}
     CreateSharedPurchaseRequest:
       required: [currency]
       type: object
@@ -1580,6 +1745,7 @@ components:
       - reports
       - sharedPurchases
       - events
+      - eventPolls
       type: object
       properties:
         formatVersion:
@@ -1618,6 +1784,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExportEvent'
+        eventPolls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportEventPoll'
     ReportRequest:
       required: [targetKind, targetId, reason]
       type: object
