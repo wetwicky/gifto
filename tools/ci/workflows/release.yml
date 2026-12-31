@@ -78,9 +78,44 @@ jobs:
             echo "No release created and no release pull request opened" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
-  build:
+  release-target:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true' || inputs.rebuild_tag != ''
+    if: github.ref == 'refs/heads/main' && (needs.release-please.outputs.release_created == 'true' || inputs.rebuild_tag != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      buildable: ${{ steps.check.outputs.buildable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: check
+        name: Check whether the tagged source supports artifact releases
+        env:
+          RP_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RP_SHA: ${{ needs.release-please.outputs.sha }}
+          REBUILD_TAG: ${{ inputs.rebuild_tag }}
+        run: |
+          set -euo pipefail
+          TAG="${REBUILD_TAG:-$RP_TAG}"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::invalid release tag"; exit 1; }
+          SHA="$(git rev-parse --verify "$TAG^{commit}")"
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::release tag is not on main"; exit 1; }
+          MODE=automatic
+          if [ -n "$REBUILD_TAG" ]; then
+            MODE=recovery
+          elif [ "$SHA" != "$RP_SHA" ]; then
+            echo "::error::release tag does not match the release commit"; exit 1
+          fi
+          BUILDABLE="$(bash tools/release/check-target.sh "$SHA" "$MODE")"
+          echo "buildable=$BUILDABLE" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [release-please, release-target]
+    if: needs.release-target.outputs.buildable == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -133,7 +168,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: 3.50.1
           channel: stable

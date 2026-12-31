@@ -73,6 +73,9 @@ skipped, and the APK is rebuilt, signed and attached to that draft. Recovery ref
 has an APK, a release that is not a draft, and a tag whose commit is not on `main`.
 Recovery builds the tagged commit, so it only works for a tag that contains these release scripts. The 1.1.0
 commit predates them: leave the 1.1.0 draft unpublished and ship the first signed APK with the next release.
+The workflow checks the tagged source before starting artifact jobs. An automatically created
+legacy release gets an explicit notice and no APK; an explicit recovery request for such a tag fails
+with the same explanation. Neither path rewrites the tag or builds newer code under an older version.
 
 ## Pull request titles and commits
 
