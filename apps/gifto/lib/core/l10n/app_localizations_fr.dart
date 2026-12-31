@@ -829,6 +829,70 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get purchaseTitle => 'Achat partagé';
+
+  @override
+  String get purchaseCreate => 'Créer un achat partagé';
+
+  @override
+  String get purchaseCurrencyHint =>
+      'Code de devise facultatif à trois lettres. La devise du souhait prévaut; sinon, votre préférence est utilisée si le champ est vide.';
+
+  @override
+  String get purchaseNoInvitation =>
+      'Ajouter une personne enregistre son montant, mais ne lui envoie pas d\'invitation.';
+
+  @override
+  String get purchaseSelf => 'Vous';
+
+  @override
+  String get purchaseParticipant => 'Personne participante';
+
+  @override
+  String get purchaseAdd => 'Ajouter une personne';
+
+  @override
+  String get purchaseEdit => 'Modifier le montant';
+
+  @override
+  String get purchaseRemove => 'Retirer la personne';
+
+  @override
+  String get purchaseAmount => 'Montant';
+
+  @override
+  String get purchaseAmountInvalid =>
+      'Entrez un montant positif ou nul avec au plus quatre décimales.';
+
+  @override
+  String get purchaseSettled =>
+      'Un règlement a été enregistré. Les personnes participantes ne peuvent plus être modifiées.';
+
+  @override
+  String get purchaseOffline =>
+      'Hors ligne : reconnectez-vous pour gérer cet achat.';
+
+  @override
+  String get purchaseSessionChanged =>
+      'Votre session a changé. Fermez cette fenêtre et réessayez.';
+
+  @override
+  String get purchaseFailed =>
+      'Impossible de charger ou modifier cet achat. Réessayez.';
+
+  @override
+  String get purchaseConflict =>
+      'L\'achat ou la réservation a changé. Rechargez avant de réessayer.';
+
+  @override
+  String get purchaseInvalid =>
+      'Choisissez une devise ou un montant valide et réessayez.';
+
+  @override
+  String get purchaseUnavailable =>
+      'La réservation ou la personne n\'est plus disponible.';
+
+  @override
   String characterCounter(int count, int max) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);

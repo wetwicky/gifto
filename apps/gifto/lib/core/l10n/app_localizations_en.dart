@@ -811,6 +811,69 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get purchaseTitle => 'Shared purchase';
+
+  @override
+  String get purchaseCreate => 'Create shared purchase';
+
+  @override
+  String get purchaseCurrencyHint =>
+      'Optional three-letter currency. The wish currency takes precedence; otherwise your preference is used if blank.';
+
+  @override
+  String get purchaseNoInvitation =>
+      'Adding a participant records their amount; it does not send an invitation.';
+
+  @override
+  String get purchaseSelf => 'You';
+
+  @override
+  String get purchaseParticipant => 'Participant';
+
+  @override
+  String get purchaseAdd => 'Add participant';
+
+  @override
+  String get purchaseEdit => 'Edit amount';
+
+  @override
+  String get purchaseRemove => 'Remove participant';
+
+  @override
+  String get purchaseAmount => 'Amount';
+
+  @override
+  String get purchaseAmountInvalid =>
+      'Enter a non-negative amount with at most four decimal places.';
+
+  @override
+  String get purchaseSettled =>
+      'A settlement has been recorded. Participants cannot be changed.';
+
+  @override
+  String get purchaseOffline => 'Offline: reconnect to manage this purchase.';
+
+  @override
+  String get purchaseSessionChanged =>
+      'Your session changed. Close this dialog and try again.';
+
+  @override
+  String get purchaseFailed =>
+      'Could not load or update this purchase. Try again.';
+
+  @override
+  String get purchaseConflict =>
+      'The purchase or reservation changed. Reload before trying again.';
+
+  @override
+  String get purchaseInvalid =>
+      'Choose a valid currency or amount and try again.';
+
+  @override
+  String get purchaseUnavailable =>
+      'The reservation or participant is no longer available.';
+
+  @override
   String characterCounter(int count, int max) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);

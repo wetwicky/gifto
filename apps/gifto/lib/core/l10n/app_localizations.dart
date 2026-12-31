@@ -1520,6 +1520,114 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{This action is permanent.} =1{Its wish will also be deleted. This action is permanent.} other{Its {count} wishes will also be deleted. This action is permanent.}}'**
   String deleteListConfirmationText(int count);
 
+  /// Title and action for managing a shared purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared purchase'**
+  String get purchaseTitle;
+
+  /// Action to create a shared purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Create shared purchase'**
+  String get purchaseCreate;
+
+  /// Explains how a purchase currency is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional three-letter currency. The wish currency takes precedence; otherwise your preference is used if blank.'**
+  String get purchaseCurrencyHint;
+
+  /// Explains that participants are not notified.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a participant records their amount; it does not send an invitation.'**
+  String get purchaseNoInvitation;
+
+  /// The reserver as a participant.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get purchaseSelf;
+
+  /// Participant selection label.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant'**
+  String get purchaseParticipant;
+
+  /// Action to add a purchase participant.
+  ///
+  /// In en, this message translates to:
+  /// **'Add participant'**
+  String get purchaseAdd;
+
+  /// Action to edit a participant amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit amount'**
+  String get purchaseEdit;
+
+  /// Action to remove a participant.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove participant'**
+  String get purchaseRemove;
+
+  /// Participant amount label.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get purchaseAmount;
+
+  /// Invalid participant amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a non-negative amount with at most four decimal places.'**
+  String get purchaseAmountInvalid;
+
+  /// Explains why a purchase is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'A settlement has been recorded. Participants cannot be changed.'**
+  String get purchaseSettled;
+
+  /// Purchase unavailable while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: reconnect to manage this purchase.'**
+  String get purchaseOffline;
+
+  /// Purchase dialog session changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session changed. Close this dialog and try again.'**
+  String get purchaseSessionChanged;
+
+  /// Purchase request failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or update this purchase. Try again.'**
+  String get purchaseFailed;
+
+  /// Purchase changed concurrently or was settled.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase or reservation changed. Reload before trying again.'**
+  String get purchaseConflict;
+
+  /// Purchase request contained invalid input.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid currency or amount and try again.'**
+  String get purchaseInvalid;
+
+  /// Purchase resource is unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The reservation or participant is no longer available.'**
+  String get purchaseUnavailable;
+
   /// Character counter under a text field.
   ///
   /// In en, this message translates to:
