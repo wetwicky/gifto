@@ -167,6 +167,29 @@ paths:
           description: Not Found
         '409':
           description: Conflict
+  /v1/events/{eventId}/draw-with-exclusions:
+    post:
+      tags: [events]
+      description: Run the exchange draw using explicitly supplied excluded pairings.
+      operationId: runEventDrawWithExclusions
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DrawExclusionRequest'}
+      responses:
+        '204': {description: No Content}
+        '400': {description: Bad Request}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '404': {description: Not Found}
+        '409': {description: Conflict}
+        '422': {description: Unprocessable Entity}
   /v1/events/{eventId}/draw:
     post:
       tags: [events]
@@ -1401,6 +1424,19 @@ components:
         nextOccurrence:
           type: ['null', string]
           format: date
+    DrawExclusion:
+      required: [giverId, recipientId]
+      type: object
+      properties:
+        giverId: {type: string}
+        recipientId: {type: string}
+    DrawExclusionRequest:
+      required: [exclusions]
+      type: object
+      properties:
+        exclusions:
+          type: ['null', array]
+          items: {$ref: '#/components/schemas/DrawExclusion'}
     EventDrawResponse:
       required: [recipientId, recipientDisplayName]
       type: object

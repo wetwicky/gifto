@@ -869,7 +869,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventDrawConfirm =>
-      'Run the draw without exclusions? This occurrence cannot be drawn again.';
+      'This occurrence cannot be drawn again. Add exclusions before running the draw.';
+
+  @override
+  String get eventExclusionHelp =>
+      'Enter pairings you want to exclude, including any previous pairing you know. Previous draws are not revealed.';
+
+  @override
+  String get eventExclusionGiver => 'Gift giver';
+
+  @override
+  String get eventExclusionRecipient => 'Cannot give to';
+
+  @override
+  String get eventExclusionMutual => 'Exclude both directions (couple)';
+
+  @override
+  String get eventExclusionAdd => 'Add exclusion';
+
+  @override
+  String get eventExclusionRemove => 'Remove exclusion';
+
+  @override
+  String get eventExclusionLimit =>
+      'Exclusions support up to 128 participants and 4096 pairings.';
+
+  @override
+  String get eventDrawImpossible =>
+      'No complete draw satisfies these exclusions. Change the exclusions and try again.';
 
   @override
   String get eventDrawn => 'The draw is complete.';

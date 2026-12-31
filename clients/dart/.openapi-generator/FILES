@@ -26,6 +26,8 @@ lib/model/connection_collection.dart
 lib/model/create_event_poll_request.dart
 lib/model/create_event_request.dart
 lib/model/create_shared_purchase_request.dart
+lib/model/draw_exclusion.dart
+lib/model/draw_exclusion_request.dart
 lib/model/event_collection.dart
 lib/model/event_draw_response.dart
 lib/model/event_poll_collection.dart

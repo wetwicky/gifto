@@ -263,7 +263,7 @@ void main() {
     await _pump(tester, auth, events);
     await tester.tap(find.byKey(const Key('runDraw-event')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('without exclusions'), findsOneWidget);
+    expect(find.textContaining('cannot be drawn again'), findsOneWidget);
     expect(events.runDrawCalls, 0);
     await tester.tap(find.text('Run draw').last);
     await tester.pumpAndSettle();
@@ -272,6 +272,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(events.getDrawCalls, 1);
     expect(find.text('Marie'), findsOneWidget);
+  });
+
+  testWidgets(
+    'submits mutual exclusions and retains them after an impossible draw',
+    (tester) async {
+      final auth = _Auth();
+      final events = _Events()
+        ..items = [_event(kind: 'exchange')]
+        ..constrainedResult = EventResult.impossible;
+      addTearDown(auth.dispose);
+      await _pump(tester, auth, events);
+      await tester.tap(find.byKey(const Key('runDraw-event')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('You').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marie').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('exclusionMutual')));
+      await tester.tap(find.byKey(const Key('exclusionMutual')));
+      await tester.ensureVisible(find.byKey(const Key('addExclusion')));
+      await tester.tap(find.byKey(const Key('addExclusion')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmDraw')));
+      await tester.pumpAndSettle();
+      expect(events.runDrawCalls, 0);
+      expect(events.exclusions, [
+        generated.DrawExclusion(giverId: 'owner', recipientId: 'marie'),
+        generated.DrawExclusion(giverId: 'marie', recipientId: 'owner'),
+      ]);
+      expect(find.textContaining('No complete draw'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('runDraw-event')));
+      await tester.pumpAndSettle();
+      expect(find.text('You → Marie'), findsOneWidget);
+      expect(find.text('Marie → You'), findsOneWidget);
+    },
+  );
+
+  testWidgets('hides exclusion editor on sign out', (tester) async {
+    final auth = _Auth();
+    final events = _Events()..items = [_event(kind: 'exchange')];
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, events);
+    await tester.tap(find.byKey(const Key('runDraw-event')));
+    await tester.pumpAndSettle();
+    auth.signOutUser();
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byKey(const Key('confirmDraw')), findsNothing);
+  });
+
+  testWidgets('exclusion editor fits a narrow screen in French', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final auth = _Auth();
+    addTearDown(auth.dispose);
+    await _pump(
+      tester,
+      auth,
+      _Events()..items = [_event(kind: 'exchange')],
+      locale: 'fr',
+      textScale: 1.5,
+    );
+    await tester.tap(find.byKey(const Key('runDraw-event')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('confirmDraw')), findsOneWidget);
   });
 
   testWidgets('a late recipient response is ignored after sign out', (
@@ -473,6 +547,8 @@ class _Events implements EventClient {
   int listCalls = 0;
   int runDrawCalls = 0;
   int getDrawCalls = 0;
+  List<generated.DrawExclusion>? exclusions;
+  EventResult constrainedResult = EventResult.drawn;
   Completer<EventReply>? pendingDraw;
   @override
   Future<EventReply> list(String token) async {
@@ -497,6 +573,16 @@ class _Events implements EventClient {
   Future<EventReply> runDraw(String token, String eventId) async {
     runDrawCalls++;
     return const EventReply(EventResult.drawn);
+  }
+
+  @override
+  Future<EventReply> runDrawWithExclusions(
+    String token,
+    String eventId,
+    List<generated.DrawExclusion> exclusions,
+  ) async {
+    this.exclusions = exclusions;
+    return EventReply(constrainedResult);
   }
 
   @override

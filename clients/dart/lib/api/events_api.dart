@@ -416,6 +416,56 @@ class EventsApi {
     }
   }
 
+  /// Run the exchange draw using explicitly supplied excluded pairings.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [DrawExclusionRequest] drawExclusionRequest (required):
+  Future<Response> runEventDrawWithExclusionsWithHttpInfo(String eventId, DrawExclusionRequest drawExclusionRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/events/{eventId}/draw-with-exclusions'
+      .replaceAll('{eventId}', eventId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = drawExclusionRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Run the exchange draw using explicitly supplied excluded pairings.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [DrawExclusionRequest] drawExclusionRequest (required):
+  Future<void> runEventDrawWithExclusions(String eventId, DrawExclusionRequest drawExclusionRequest, { Future<void>? abortTrigger, }) async {
+    final response = await runEventDrawWithExclusionsWithHttpInfo(eventId, drawExclusionRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Replace my votes for proposed dates.
   ///
   /// Note: This method returns the HTTP [Response].

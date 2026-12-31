@@ -81,6 +81,93 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task FinalizedDatePollSupportsDrawExclusions()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        var created = await owner.PostAsJsonAsync("/v1/event-polls", new
+        {
+            participantIds = new[] { Id("marie"), Id("alex") },
+            options = new[] { "2027-12-06" },
+            targetTenThousandths = 0,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = body.RootElement.GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(
+            $"/v1/event-polls/{id}/finalize", new { date = "2027-12-06" })).StatusCode);
+        var rules = new { exclusions = new[] { new { giverId = Id("owner"), recipientId = Id("marie") } } };
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(
+            $"/v1/events/{id}/draw-with-exclusions", rules)).StatusCode);
+        var draw = await Json(owner, $"/v1/events/{id}/draw");
+        Assert.Equal(Id("alex"), draw.GetProperty("recipientId").GetString());
+    }
+
+    [Fact]
+    public async Task ExcludedDrawRejectsImpossibleOrInvalidRulesAndKeepsAssignmentsPrivate()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var sam = Client("sam");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        await Connect(owner, sam, "sam");
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "exchange",
+            beneficiaryId = (string?)null,
+            participantIds = new[] { Id("marie"), Id("alex"), Id("sam") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = body.RootElement.GetProperty("id").GetString();
+        var route = $"/v1/events/{id}/draw-with-exclusions";
+        var unknown = new { exclusions = new[] { new { giverId = Id("owner"), recipientId = Id("outsider") } } };
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsJsonAsync(route, unknown)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(route, unknown)).StatusCode);
+        var impossible = new
+        {
+            exclusions = new[] { "marie", "alex", "sam" }
+            .Select(person => new { giverId = Id("owner"), recipientId = Id(person) }).ToArray()
+        };
+        var rejected = await owner.PostAsJsonAsync(route, impossible);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        using var problem = JsonDocument.Parse(await rejected.Content.ReadAsStringAsync());
+        Assert.Equal("draw_impossible", problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/v1/events/{id}/draw")).StatusCode);
+        var allowed = new
+        {
+            exclusions = new[]
+        {
+            new { giverId = Id("owner"), recipientId = Id("marie") },
+            new { giverId = Id("marie"), recipientId = Id("owner") },
+            new { giverId = Id("alex"), recipientId = Id("sam") },
+        }
+        };
+        _events.RejectFence = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(route, allowed)).StatusCode);
+        _events.RejectFence = false;
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(route, allowed)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(route, allowed)).StatusCode);
+        var ownerDraw = await Json(owner, $"/v1/events/{id}/draw");
+        var marieDraw = await Json(marie, $"/v1/events/{id}/draw");
+        var alexDraw = await Json(alex, $"/v1/events/{id}/draw");
+        Assert.Equal(2, ownerDraw.EnumerateObject().Count());
+        Assert.NotEqual(Id("marie"), ownerDraw.GetProperty("recipientId").GetString());
+        Assert.NotEqual(Id("owner"), marieDraw.GetProperty("recipientId").GetString());
+        Assert.NotEqual(Id("sam"), alexDraw.GetProperty("recipientId").GetString());
+    }
+
+    [Fact]
     public async Task DatePollRevocationRetainsTotalsAndDoesNotRestoreAccessOnReconnect()
     {
         using var owner = Client("owner");

@@ -74,3 +74,5 @@ remain compatible.
 Work is tracked in [GitHub Issues](https://github.com/wetwicky/gifto/issues). Labels and the issue-to-backlog mapping are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
 Agent conventions are in [AGENTS.md](AGENTS.md).
+
+Release process and limitations are in [docs/releases.md](docs/releases.md).

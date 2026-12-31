@@ -120,4 +120,24 @@ void main() {
       expect(result.recipient?.recipientDisplayName, 'Marie');
     },
   );
+
+  test('sends explicit exclusions and identifies impossible draws', () async {
+    final client = ApiEventClient(
+      'https://api.example.test',
+      MockClient((request) async {
+        expect(request.url.path, '/v1/events/event/draw-with-exclusions');
+        expect(request.headers['authorization'], 'Bearer token');
+        expect(jsonDecode(request.body), {
+          'exclusions': [
+            {'giverId': 'owner', 'recipientId': 'marie'},
+          ],
+        });
+        return http.Response('{"code":"draw_impossible"}', 422);
+      }),
+    );
+    final reply = await client.runDrawWithExclusions('token', 'event', [
+      generated.DrawExclusion(giverId: 'owner', recipientId: 'marie'),
+    ]);
+    expect(reply.result, EventResult.impossible);
+  });
 }

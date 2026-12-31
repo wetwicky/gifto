@@ -887,7 +887,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eventDrawConfirm =>
-      'Faire le tirage sans exclusions? Cette occurrence ne pourra pas être tirée de nouveau.';
+      'Cette occurrence ne pourra pas être tirée de nouveau. Ajoute les exclusions avant le tirage.';
+
+  @override
+  String get eventExclusionHelp =>
+      'Ajoute les paires à exclure, y compris une paire précédente que tu connais. Les anciens tirages ne sont pas révélés.';
+
+  @override
+  String get eventExclusionGiver => 'Personne qui donne';
+
+  @override
+  String get eventExclusionRecipient => 'Ne peut pas donner à';
+
+  @override
+  String get eventExclusionMutual => 'Exclure les deux sens (couple)';
+
+  @override
+  String get eventExclusionAdd => 'Ajouter une exclusion';
+
+  @override
+  String get eventExclusionRemove => 'Retirer l\'exclusion';
+
+  @override
+  String get eventExclusionLimit =>
+      'Les exclusions acceptent au plus 128 participants et 4096 paires.';
+
+  @override
+  String get eventDrawImpossible =>
+      'Aucun tirage complet ne respecte ces exclusions. Modifie-les et réessaie.';
 
   @override
   String get eventDrawn => 'Le tirage est terminé.';

@@ -73,6 +73,7 @@ Class | Method | HTTP request | Description
 *EventsApi* | [**listEventPolls**](doc//EventsApi.md#listeventpolls) | **GET** /v1/event-polls | 
 *EventsApi* | [**listEvents**](doc//EventsApi.md#listevents) | **GET** /v1/events | 
 *EventsApi* | [**runEventDraw**](doc//EventsApi.md#runeventdraw) | **POST** /v1/events/{eventId}/draw | 
+*EventsApi* | [**runEventDrawWithExclusions**](doc//EventsApi.md#runeventdrawwithexclusions) | **POST** /v1/events/{eventId}/draw-with-exclusions | 
 *EventsApi* | [**voteEventPoll**](doc//EventsApi.md#voteeventpoll) | **PUT** /v1/event-polls/{eventId}/votes | 
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /v1/invitations/accept | Accept a received invitation
@@ -119,6 +120,8 @@ Class | Method | HTTP request | Description
  - [CreateEventPollRequest](doc//CreateEventPollRequest.md)
  - [CreateEventRequest](doc//CreateEventRequest.md)
  - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
+ - [DrawExclusion](doc//DrawExclusion.md)
+ - [DrawExclusionRequest](doc//DrawExclusionRequest.md)
  - [EventCollection](doc//EventCollection.md)
  - [EventDrawResponse](doc//EventDrawResponse.md)
  - [EventPollCollection](doc//EventPollCollection.md)
