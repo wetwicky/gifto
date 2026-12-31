@@ -149,6 +149,8 @@ public sealed class SharingEndpointTests : IDisposable
         using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
         var id = json.RootElement.GetProperty("id").GetString();
         Assert.Equal("CAD", json.RootElement.GetProperty("currency").GetString());
+        Assert.False(json.RootElement.GetProperty("yearly").GetBoolean());
+        Assert.Equal("2027-03-15", json.RootElement.GetProperty("nextOccurrence").GetString());
         Assert.Equal("marie", json.RootElement.GetProperty("beneficiaryDisplayName").GetString());
         Assert.Equal(300000, json.RootElement.GetProperty("targetTenThousandths").GetInt64());
         Assert.Equal(3, json.RootElement.GetProperty("participantIds").GetArrayLength());
@@ -170,6 +172,41 @@ public sealed class SharingEndpointTests : IDisposable
             .GetProperty("participantIds").GetArrayLength());
         await Profile("marie", "Marie updated", "deleting");
         Assert.Equal(JsonValueKind.Null, (await Json(alex, $"/v1/events/{id}")).GetProperty("beneficiaryDisplayName").ValueKind);
+    }
+
+    [Fact]
+    public async Task YearlyEventAdvancesForAllParticipantsAndExportsItsOriginalDate()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "birthday",
+            beneficiaryId = Id("marie"),
+            participantIds = new[] { Id("marie") },
+            date = "2027-03-15",
+            targetTenThousandths = 300000,
+            currency = "CAD",
+            yearly = true,
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetString();
+        _clock.Advance(new DateTimeOffset(2027, 3, 16, 0, 0, 0, TimeSpan.Zero) - _clock.Now);
+
+        var occurrence = await Json(marie, $"/v1/events/{id}");
+        Assert.True(occurrence.GetProperty("yearly").GetBoolean());
+        Assert.Equal("2027-03-15", occurrence.GetProperty("date").GetString());
+        Assert.Equal("2028-03-15", occurrence.GetProperty("nextOccurrence").GetString());
+        Assert.Equal("CAD", occurrence.GetProperty("currency").GetString());
+        Assert.Equal(300000, occurrence.GetProperty("targetTenThousandths").GetInt64());
+        Assert.Equal(2, occurrence.GetProperty("participantIds").GetArrayLength());
+        Assert.Equal("2028-03-15", Assert.Single((await Json(owner, "/v1/events"))
+            .GetProperty("items").EnumerateArray()).GetProperty("nextOccurrence").GetString());
+        var exported = Assert.Single((await Json(owner, "/v1/me/export")).GetProperty("events").EnumerateArray());
+        Assert.True(exported.GetProperty("yearly").GetBoolean());
+        Assert.Equal("2027-03-15", exported.GetProperty("date").GetString());
     }
 
     [Fact]

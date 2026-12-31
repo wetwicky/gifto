@@ -22,6 +22,7 @@ class ExportEvent {
     required this.targetTenThousandths,
     required this.currency,
     required this.createdAt,
+    required this.yearly,
   });
 
   String id;
@@ -43,6 +44,8 @@ class ExportEvent {
 
   DateTime createdAt;
 
+  bool yearly;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ExportEvent &&
     other.id == id &&
@@ -53,7 +56,8 @@ class ExportEvent {
     other.date == date &&
     other.targetTenThousandths == targetTenThousandths &&
     other.currency == currency &&
-    other.createdAt == createdAt;
+    other.createdAt == createdAt &&
+    other.yearly == yearly;
 
   @override
   int get hashCode =>
@@ -66,10 +70,11 @@ class ExportEvent {
     (date.hashCode) +
     (targetTenThousandths.hashCode) +
     (currency.hashCode) +
-    (createdAt.hashCode);
+    (createdAt.hashCode) +
+    (yearly.hashCode);
 
   @override
-  String toString() => 'ExportEvent[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt]';
+  String toString() => 'ExportEvent[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt, yearly=$yearly]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -86,6 +91,7 @@ class ExportEvent {
       json[r'targetTenThousandths'] = this.targetTenThousandths;
       json[r'currency'] = this.currency;
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
+      json[r'yearly'] = this.yearly;
     return json;
   }
 
@@ -117,6 +123,8 @@ class ExportEvent {
         assert(json[r'currency'] != null, 'Required key "ExportEvent[currency]" has a null value in JSON.');
         assert(json.containsKey(r'createdAt'), 'Required key "ExportEvent[createdAt]" is missing from JSON.');
         assert(json[r'createdAt'] != null, 'Required key "ExportEvent[createdAt]" has a null value in JSON.');
+        assert(json.containsKey(r'yearly'), 'Required key "ExportEvent[yearly]" is missing from JSON.');
+        assert(json[r'yearly'] != null, 'Required key "ExportEvent[yearly]" has a null value in JSON.');
         return true;
       }());
 
@@ -132,6 +140,7 @@ class ExportEvent {
         targetTenThousandths: mapValueOfType<int>(json, r'targetTenThousandths')!,
         currency: mapValueOfType<String>(json, r'currency')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
+        yearly: mapValueOfType<bool>(json, r'yearly')!,
       );
     }
     return null;
@@ -188,6 +197,7 @@ class ExportEvent {
     'targetTenThousandths',
     'currency',
     'createdAt',
+    'yearly',
   };
 }
 

@@ -21,13 +21,14 @@ public sealed class CosmosEventStoreTests : IDisposable
         var guest = Guid.NewGuid().ToString("D");
         var item = new EventDocument(id, id, "giftEvent", organizer, "birthday", guest,
             [organizer, guest], new DateOnly(2027, 3, 15), 300000, "CAD", DateTimeOffset.UtcNow,
-            new Dictionary<string, string> { [guest] = "connection-generation" });
+            new Dictionary<string, string> { [guest] = "connection-generation" }, true);
 
         var created = await _store.CreateAsync(item, CancellationToken.None);
         var loaded = await _store.FindAsync(id, CancellationToken.None);
         Assert.NotNull(loaded);
         Assert.Equal(created.ETag, loaded.ETag);
         Assert.Equal(item.Date, loaded.Event.Date);
+        Assert.True(loaded.Event.Yearly);
         Assert.Equal(item.Currency, loaded.Event.Currency);
         Assert.Equal(item.TargetTenThousandths, loaded.Event.TargetTenThousandths);
         Assert.Equal(item.ParticipantIds, loaded.Event.ParticipantIds);

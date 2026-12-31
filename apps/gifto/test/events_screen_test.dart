@@ -40,6 +40,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('eventYearly')));
+    await tester.tap(find.byKey(const Key('eventYearly')));
     await tester.enterText(find.byKey(const Key('eventAmount')), '30');
     await tester.enterText(find.byKey(const Key('eventCurrency')), 'EUR');
     await tester.ensureVisible(find.byKey(const Key('saveEvent')));
@@ -50,6 +52,7 @@ void main() {
     expect(events.request?.participantIds, ['marie']);
     expect(events.request?.targetTenThousandths, 300000);
     expect(events.request?.currency, 'EUR');
+    expect(events.request?.yearly, isTrue);
     expect(find.text('Event created.'), findsOneWidget);
   });
 
@@ -90,6 +93,27 @@ void main() {
     await _pump(tester, auth, events, locale: 'fr');
     expect(find.text('Anniversaire — Marie'), findsOneWidget);
     expect(find.textContaining('30 CAD'), findsOneWidget);
+  });
+
+  testWidgets('shows the next yearly occurrence and its recurrence label', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final events = _Events()
+      ..items = [_event(yearly: true, nextOccurrence: DateTime(2028, 3, 15))];
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, events);
+    expect(find.textContaining('Mar 15, 2028'), findsOneWidget);
+    expect(find.textContaining('Repeats yearly'), findsOneWidget);
+    events.items = [
+      _event(yearly: true, nextOccurrence: DateTime(2029, 3, 15)),
+    ];
+    await tester.pump(const Duration(days: 1));
+    await tester.pumpAndSettle();
+    expect(events.listCalls, 2);
+    expect(find.textContaining('Mar 15, 2029'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('shows an unconnected beneficiary and handles missing names', (
@@ -313,6 +337,8 @@ class _Events implements EventClient {
 generated.EventResponse _event({
   String beneficiaryId = 'marie',
   String? beneficiaryName = 'Marie',
+  bool yearly = false,
+  DateTime? nextOccurrence,
 }) => generated.EventResponse(
   id: 'event',
   organizerId: 'owner',
@@ -324,4 +350,6 @@ generated.EventResponse _event({
   targetTenThousandths: 300000,
   currency: 'CAD',
   createdAt: DateTime.utc(2026),
+  yearly: yearly,
+  nextOccurrence: nextOccurrence ?? DateTime(2027, 3, 15),
 );

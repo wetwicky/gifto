@@ -787,6 +787,8 @@
   "@eventYou": {"description": "Current person in event participant list"},
   "eventDate": "Date",
   "@eventDate": {"description": "Event date selector"},
+  "eventYearly": "Repeats yearly",
+  "@eventYearly": {"description": "Yearly event recurrence option and label"},
   "eventTarget": "Target amount",
   "@eventTarget": {"description": "Event target amount input"},
   "eventEmpty": "No events yet.",

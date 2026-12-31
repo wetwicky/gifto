@@ -8,6 +8,27 @@ public sealed class GiftEventTests
     private static readonly UserId Marie = new("marie");
     private static readonly UserId Alex = new("alex");
 
+    [Theory]
+    [InlineData(2027, 3, 14, 2027, 3, 15)]
+    [InlineData(2027, 3, 15, 2027, 3, 15)]
+    [InlineData(2027, 3, 16, 2028, 3, 15)]
+    [InlineData(2030, 4, 1, 2031, 3, 15)]
+    public void YearlyOccurrenceUsesOriginalAnniversary(int year, int month, int day,
+        int expectedYear, int expectedMonth, int expectedDay)
+    {
+        Assert.Equal(new DateOnly(expectedYear, expectedMonth, expectedDay),
+            GiftEvent.NextYearlyOccurrence(new DateOnly(2027, 3, 15), new DateOnly(year, month, day)));
+    }
+
+    [Fact]
+    public void LeapDayReturnsInLeapYearsWithoutDrifting()
+    {
+        var anniversary = new DateOnly(2024, 2, 29);
+        Assert.Equal(new DateOnly(2025, 2, 28), GiftEvent.NextYearlyOccurrence(anniversary, new DateOnly(2025, 2, 28)));
+        Assert.Equal(new DateOnly(2028, 2, 29), GiftEvent.NextYearlyOccurrence(anniversary, new DateOnly(2027, 3, 1)));
+        Assert.Null(GiftEvent.NextYearlyOccurrence(anniversary, new DateOnly(9999, 12, 31)));
+    }
+
     [Fact]
     public void Birthday_CapturesTheDateTargetCurrencyAndParticipants()
     {

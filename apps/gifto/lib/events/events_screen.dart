@@ -36,7 +36,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   String? _error;
   bool _busy = false;
   bool _editing = false;
+  bool _yearly = false;
   int _generation = 0;
+  Timer? _dayRefresh;
 
   @override
   void initState() {
@@ -64,6 +66,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   void dispose() {
     _session.close();
     _offline.close();
+    _dayRefresh?.cancel();
     _amount.dispose();
     _currency.dispose();
     super.dispose();
@@ -71,6 +74,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
   void _clear() {
     _generation++;
+    _dayRefresh?.cancel();
     setState(() {
       _profile = null;
       _connections = [];
@@ -84,6 +88,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _busy = false;
       _editing = false;
       _kind = 'birthday';
+      _yearly = false;
     });
   }
 
@@ -141,6 +146,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         _currency.text = profile.profile.defaultCurrency ?? '';
         _busy = false;
       });
+      _scheduleDayRefresh();
     } on Object {
       if (!_current(generation)) return;
       setState(() {
@@ -148,6 +154,17 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         _error = AppLocalizations.of(context).eventFailed;
       });
     }
+  }
+
+  void _scheduleDayRefresh() {
+    _dayRefresh?.cancel();
+    if (_events?.any((event) => event.yearly) != true) return;
+    final now = DateTime.now().toUtc();
+    final tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
+    _dayRefresh = Timer(tomorrow.difference(now), () {
+      if (!mounted || _editing) return;
+      unawaited(_load());
+    });
   }
 
   Future<void> _chooseDate() async {
@@ -195,6 +212,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               date: _date!,
               targetTenThousandths: amount,
               currency: currency,
+              yearly: _yearly,
             ),
           );
     } on Object {
@@ -221,6 +239,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _amount.clear();
       _date = null;
       _beneficiary = null;
+      _yearly = false;
     });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.eventCreated)));
@@ -252,7 +271,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       : l10n.eventExchange,
                 ),
                 subtitle: Text(
-                  '${DateFormat.yMMMd(locale.toString()).format(event.date)} · '
+                  '${DateFormat.yMMMd(locale.toString()).format(event.nextOccurrence ?? event.date)}'
+                  '${event.yearly ? ' · ${l10n.eventYearly}' : ''} · '
                   '${formatWishAmount(event.targetTenThousandths, french: locale.languageCode == 'fr')} ${event.currency}',
                 ),
               ),
@@ -351,6 +371,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     : DateFormat.yMMMd(locale.toString()).format(_date!),
               ),
             ),
+            CheckboxListTile(
+              key: const Key('eventYearly'),
+              value: _yearly,
+              onChanged: _busy || offline
+                  ? null
+                  : (value) => setState(() => _yearly = value ?? false),
+              title: Text(l10n.eventYearly),
+            ),
             TextField(
               key: const Key('eventAmount'),
               controller: _amount,
@@ -371,7 +399,12 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               ),
             ),
             TextButton(
-              onPressed: _busy ? null : () => setState(() => _editing = false),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      setState(() => _editing = false);
+                      unawaited(_load());
+                    },
               child: Text(l10n.cancelAction),
             ),
             FilledButton(

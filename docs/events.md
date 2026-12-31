@@ -9,5 +9,8 @@ and event checks span containers and are not atomic.
 
 The organizer's export includes all participants; another participant's export
 includes only their own participant ID. Account deletion (#7) must incorporate
-event records before public use. Date polls, recurring events and draws are
-separate stories.
+event records before public use. Yearly events retain their original date and
+compute the next occurrence using the current UTC date; the event day remains
+current until that UTC day ends. A February 29 anniversary falls on February 28
+in non-leap years and returns to February 29 in leap years. Date polls and draws
+are separate stories.

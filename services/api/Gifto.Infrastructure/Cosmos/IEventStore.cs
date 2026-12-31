@@ -13,6 +13,7 @@ public sealed record EventDocument(
     string Currency,
     DateTimeOffset CreatedAt,
     IReadOnlyDictionary<string, string>? ParticipantVersions = null,
+    bool Yearly = false,
     IReadOnlyDictionary<string, string>? DrawAssignments = null);
 
 public sealed record StoredEvent(EventDocument Event, string ETag);

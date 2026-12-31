@@ -96,7 +96,7 @@ internal static class ExportEndpoints
             var item = current.Event;
             eventItems.Add(new ExportEvent(item.Id, item.OrganizerId, item.Kind, item.BeneficiaryId,
                 item.OrganizerId == id ? item.ParticipantIds : [id], item.Date,
-                item.TargetTenThousandths, item.Currency, item.CreatedAt));
+                item.TargetTenThousandths, item.Currency, item.CreatedAt, item.Yearly));
         }
         var sharedPurchases = new List<ExportSharedPurchase>();
         foreach (var candidate in await purchases.FindForUserAsync(id, ct))
@@ -152,7 +152,7 @@ internal sealed record ExportReport(string Id, string SubjectType, string Subjec
 internal sealed record ExportEvent(string Id, string OrganizerId, string Kind, string? BeneficiaryId,
     IReadOnlyList<string> ParticipantIds, DateOnly Date,
     [property: JsonNumberHandling(JsonNumberHandling.Strict), Description(WishAmount.ScaleDescription)] long TargetTenThousandths,
-    string Currency, DateTimeOffset CreatedAt);
+    string Currency, DateTimeOffset CreatedAt, bool Yearly);
 internal sealed record ExportSharedPurchase(string Id, string ListId, string WishId, string ReserverId, string Currency,
     bool Settled, DateTimeOffset CreatedAt, IReadOnlyList<ExportPurchaseParticipant> Participants);
 internal sealed record ExportPurchaseParticipant(string UserId,

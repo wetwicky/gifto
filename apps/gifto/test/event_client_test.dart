@@ -18,6 +18,8 @@ void main() {
     'targetTenThousandths': 300000,
     'currency': 'EUR',
     'createdAt': '2026-12-01T00:00:00Z',
+    'yearly': false,
+    'nextOccurrence': '2027-03-15',
   };
 
   test(
@@ -36,6 +38,7 @@ void main() {
               'date': '2027-03-15',
               'targetTenThousandths': 300000,
               'currency': 'EUR',
+              'yearly': false,
             });
             return http.Response(jsonEncode(event), 201);
           }
@@ -54,6 +57,11 @@ void main() {
         date: DateTime(2027, 3, 15),
         targetTenThousandths: 300000,
         currency: 'EUR',
+      );
+      expect(request.toJson()['yearly'], false);
+      expect(
+        generated.EventResponse.fromJson(event)?.nextOccurrence,
+        DateTime(2027, 3, 15),
       );
       final created = await client.create('token', request);
       expect(created.result, EventResult.created);

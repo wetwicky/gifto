@@ -24,6 +24,19 @@ public sealed class GiftEvent
     public DateOnly Date { get; }
     public WishAmount Target { get; }
 
+    public static DateOnly? NextYearlyOccurrence(DateOnly anniversary, DateOnly today)
+    {
+        if (today <= anniversary) return anniversary;
+        var year = today.Year;
+        var day = Math.Min(anniversary.Day, DateTime.DaysInMonth(year, anniversary.Month));
+        var occurrence = new DateOnly(year, anniversary.Month, day);
+        if (occurrence >= today) return occurrence;
+        if (year == 9999) return null;
+        year++;
+        day = Math.Min(anniversary.Day, DateTime.DaysInMonth(year, anniversary.Month));
+        return new DateOnly(year, anniversary.Month, day);
+    }
+
     public static GiftEvent? Create(UserId organizer, GiftEventKind kind, UserId? beneficiary,
         IEnumerable<UserId> participants, DateOnly date, long targetTenThousandths,
         string? chosenCurrency, string? defaultCurrency)
