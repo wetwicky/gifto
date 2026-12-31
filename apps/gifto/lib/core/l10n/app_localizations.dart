@@ -1550,6 +1550,54 @@ abstract class AppLocalizations {
   /// **'Gift exchange'**
   String get eventExchange;
 
+  /// An exchange event date poll
+  ///
+  /// In en, this message translates to:
+  /// **'Date poll'**
+  String get pollTitle;
+
+  /// Create an undated exchange with date options
+  ///
+  /// In en, this message translates to:
+  /// **'Propose dates instead'**
+  String get pollCreate;
+
+  /// Add an option to a date poll
+  ///
+  /// In en, this message translates to:
+  /// **'Add a proposed date'**
+  String get pollAddDate;
+
+  /// Number of votes for a date
+  ///
+  /// In en, this message translates to:
+  /// **'votes'**
+  String get pollVotes;
+
+  /// A date tied for the most votes
+  ///
+  /// In en, this message translates to:
+  /// **'Most available'**
+  String get pollMost;
+
+  /// Save selected date votes
+  ///
+  /// In en, this message translates to:
+  /// **'Save my votes'**
+  String get pollSaveVotes;
+
+  /// Finalize the event with this date
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this date'**
+  String get pollChoose;
+
+  /// Confirm finalizing an event date poll
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this date? Voting will close.'**
+  String get pollConfirm;
+
   /// Birthday beneficiary selector
   ///
   /// In en, this message translates to:

@@ -14,7 +14,12 @@ public sealed record EventDocument(
     DateTimeOffset CreatedAt,
     IReadOnlyDictionary<string, string>? ParticipantVersions = null,
     bool Yearly = false,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Draws = null);
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Draws = null,
+    EventPollHistory? PollHistory = null);
+
+public sealed record EventPollHistory(
+    IReadOnlyList<DateOnly> Options,
+    IReadOnlyDictionary<string, IReadOnlyList<DateOnly>> Votes);
 
 public sealed record StoredEvent(EventDocument Event, string ETag);
 

@@ -66,10 +66,14 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *EventsApi* | [**createEvent**](doc//EventsApi.md#createevent) | **POST** /v1/events | 
+*EventsApi* | [**createEventPoll**](doc//EventsApi.md#createeventpoll) | **POST** /v1/event-polls | 
+*EventsApi* | [**finalizeEventPoll**](doc//EventsApi.md#finalizeeventpoll) | **POST** /v1/event-polls/{eventId}/finalize | 
 *EventsApi* | [**getEvent**](doc//EventsApi.md#getevent) | **GET** /v1/events/{eventId} | 
 *EventsApi* | [**getMyEventDraw**](doc//EventsApi.md#getmyeventdraw) | **GET** /v1/events/{eventId}/draw | 
+*EventsApi* | [**listEventPolls**](doc//EventsApi.md#listeventpolls) | **GET** /v1/event-polls | 
 *EventsApi* | [**listEvents**](doc//EventsApi.md#listevents) | **GET** /v1/events | 
 *EventsApi* | [**runEventDraw**](doc//EventsApi.md#runeventdraw) | **POST** /v1/events/{eventId}/draw | 
+*EventsApi* | [**voteEventPoll**](doc//EventsApi.md#voteeventpoll) | **PUT** /v1/event-polls/{eventId}/votes | 
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /v1/invitations/accept | Accept a received invitation
 *InvitationsApi* | [**declineInvitation**](doc//InvitationsApi.md#declineinvitation) | **POST** /v1/invitations/decline | Decline a received invitation
@@ -112,14 +116,20 @@ Class | Method | HTTP request | Description
 
  - [Connection](doc//Connection.md)
  - [ConnectionCollection](doc//ConnectionCollection.md)
+ - [CreateEventPollRequest](doc//CreateEventPollRequest.md)
  - [CreateEventRequest](doc//CreateEventRequest.md)
  - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
  - [EventCollection](doc//EventCollection.md)
  - [EventDrawResponse](doc//EventDrawResponse.md)
+ - [EventPollCollection](doc//EventPollCollection.md)
+ - [EventPollOption](doc//EventPollOption.md)
+ - [EventPollResponse](doc//EventPollResponse.md)
+ - [EventPollVoteRequest](doc//EventPollVoteRequest.md)
  - [EventResponse](doc//EventResponse.md)
  - [ExportConnection](doc//ExportConnection.md)
  - [ExportDrawAssignment](doc//ExportDrawAssignment.md)
  - [ExportEvent](doc//ExportEvent.md)
+ - [ExportEventPoll](doc//ExportEventPoll.md)
  - [ExportInvitation](doc//ExportInvitation.md)
  - [ExportList](doc//ExportList.md)
  - [ExportProfile](doc//ExportProfile.md)
@@ -128,6 +138,7 @@ Class | Method | HTTP request | Description
  - [ExportReservation](doc//ExportReservation.md)
  - [ExportSharedPurchase](doc//ExportSharedPurchase.md)
  - [ExportWish](doc//ExportWish.md)
+ - [FinalizeEventPollRequest](doc//FinalizeEventPollRequest.md)
  - [InboundInvitation](doc//InboundInvitation.md)
  - [InvitationCollection](doc//InvitationCollection.md)
  - [InvitationDecisionRequest](doc//InvitationDecisionRequest.md)

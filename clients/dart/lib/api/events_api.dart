@@ -69,6 +69,109 @@ class EventsApi {
     return null;
   }
 
+  /// Create an undated exchange with proposed dates.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateEventPollRequest] createEventPollRequest (required):
+  Future<Response> createEventPollWithHttpInfo(CreateEventPollRequest createEventPollRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/event-polls';
+
+    // ignore: prefer_final_locals
+    Object? postBody = createEventPollRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Create an undated exchange with proposed dates.
+  ///
+  /// Parameters:
+  ///
+  /// * [CreateEventPollRequest] createEventPollRequest (required):
+  Future<EventPollResponse?> createEventPoll(CreateEventPollRequest createEventPollRequest, { Future<void>? abortTrigger, }) async {
+    final response = await createEventPollWithHttpInfo(createEventPollRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'EventPollResponse',) as EventPollResponse;
+    
+    }
+    return null;
+  }
+
+  /// Choose a proposed date and create the exchange event.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [FinalizeEventPollRequest] finalizeEventPollRequest (required):
+  Future<Response> finalizeEventPollWithHttpInfo(String eventId, FinalizeEventPollRequest finalizeEventPollRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/event-polls/{eventId}/finalize'
+      .replaceAll('{eventId}', eventId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = finalizeEventPollRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Choose a proposed date and create the exchange event.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [FinalizeEventPollRequest] finalizeEventPollRequest (required):
+  Future<void> finalizeEventPoll(String eventId, FinalizeEventPollRequest finalizeEventPollRequest, { Future<void>? abortTrigger, }) async {
+    final response = await finalizeEventPollWithHttpInfo(eventId, finalizeEventPollRequest, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Read an event visible to the signed-in participant.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -177,6 +280,51 @@ class EventsApi {
     return null;
   }
 
+  /// Read my undated exchanges and their vote totals.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> listEventPollsWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/event-polls';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Read my undated exchanges and their vote totals.
+  Future<EventPollCollection?> listEventPolls({ Future<void>? abortTrigger, }) async {
+    final response = await listEventPollsWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'EventPollCollection',) as EventPollCollection;
+    
+    }
+    return null;
+  }
+
   /// Events visible to the signed-in participant.
   ///
   /// Note: This method returns the HTTP [Response].
@@ -263,6 +411,56 @@ class EventsApi {
   /// * [String] eventId (required):
   Future<void> runEventDraw(String eventId, { Future<void>? abortTrigger, }) async {
     final response = await runEventDrawWithHttpInfo(eventId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Replace my votes for proposed dates.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [EventPollVoteRequest] eventPollVoteRequest (required):
+  Future<Response> voteEventPollWithHttpInfo(String eventId, EventPollVoteRequest eventPollVoteRequest, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/v1/event-polls/{eventId}/votes'
+      .replaceAll('{eventId}', eventId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = eventPollVoteRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Replace my votes for proposed dates.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  ///
+  /// * [EventPollVoteRequest] eventPollVoteRequest (required):
+  Future<void> voteEventPoll(String eventId, EventPollVoteRequest eventPollVoteRequest, { Future<void>? abortTrigger, }) async {
+    final response = await voteEventPollWithHttpInfo(eventId, eventPollVoteRequest, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
