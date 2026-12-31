@@ -105,6 +105,15 @@ void main() {
     await _pump(tester, auth, events);
     expect(find.textContaining('Mar 15, 2028'), findsOneWidget);
     expect(find.textContaining('Repeats yearly'), findsOneWidget);
+    events.items = [
+      _event(yearly: true, nextOccurrence: DateTime(2029, 3, 15)),
+    ];
+    await tester.pump(const Duration(days: 1));
+    await tester.pumpAndSettle();
+    expect(events.listCalls, 2);
+    expect(find.textContaining('Mar 15, 2029'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('shows an unconnected beneficiary and handles missing names', (
