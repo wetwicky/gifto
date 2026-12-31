@@ -42,12 +42,27 @@ during the release run but not published.
 
 ## Prerequisites for the signed APK
 
-The `build` job runs `tools/release/check-prerequisites.sh` and fails, naming each missing item, unless:
+The Android `applicationId` and the iOS bundle identifier are `io.github.wetwicky.gifto`
+(iOS tests: `io.github.wetwicky.gifto.RunnerTests`). The main Android manifest requests
+`android.permission.INTERNET`.
 
-- the Android `applicationId` is `io.github.wetwicky.gifto`;
-- the repository variables `FIREBASE_PROJECT_ID` (not a `demo-` project), `FIREBASE_API_KEY`,
-  `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `API_BASE_URL` and `SITE_BASE_URL` (both `https://`)
-  are set. They are passed to the build as `--dart-define`.
+The `build` job runs `tools/release/check-release-config.sh` and fails, naming each invalid item.
+It requires the Android `applicationId` above and these repository variables, passed to the build as
+`--dart-define`:
+
+| Repository variable | Required value |
+|---|---|
+| `FIREBASE_PROJECT_ID` | A valid Firebase project id that does not start with `demo-`. |
+| `FIREBASE_API_KEY` | The project's Firebase API key (`AIza` followed by 35 characters). |
+| `FIREBASE_APP_ID` | The Android app id, `1:<number>:android:<hex>`. |
+| `FIREBASE_MESSAGING_SENDER_ID` | The project number, digits other than `000000000000`. |
+| `API_BASE_URL`, `SITE_BASE_URL` | An `https://` origin without a path or a trailing slash, not on a local host. |
+
+These are public client identifiers, stored as GitHub **variables**. `FIREBASE_AUTH_EMULATOR_HOST` must
+not be set. After the build, `tools/release/check-release-config.sh --apk <apk>` checks the package and
+the `INTERNET` permission, and that the compiled app contains the production project and hosts and no
+development values. At startup, a release build also refuses to run with missing or development values.
+Debug and profile builds keep the local defaults.
 
 The `sign` job needs the `release` environment secrets `KS_BASE64`, `KS_PASS` and `KEY_PASS`, and the
 certificate fingerprint recorded in [release-signing.md](release-signing.md).
