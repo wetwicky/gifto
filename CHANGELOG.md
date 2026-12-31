@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.0](https://github.com/wetwicky/gifto/compare/v1.1.0...v1.2.0) (2026-12-31)
+
+
+### Features
+
+* **app:** refuse release startup with incomplete production configuration ([0818d01](https://github.com/wetwicky/gifto/commit/0818d01374d46bab08c7eacacec9ea125d1f9aa8))
+* **app:** use the permanent identifier for Android and iOS ([32e3d6d](https://github.com/wetwicky/gifto/commit/32e3d6dbcf2fab0677f9c4d4500b856e37670173))
+* **release:** compute the Android build number from version.txt ([3b0c78a](https://github.com/wetwicky/gifto/commit/3b0c78a916e662885c05c9c23651edf81cd08209))
+* **release:** enforce production configuration before and after the APK build ([26b00a0](https://github.com/wetwicky/gifto/commit/26b00a09d6ed4c7eba5c5e041c9e1fd79e769ce8))
+* **release:** sign the release APK with the recorded key and check its version ([9dfeffd](https://github.com/wetwicky/gifto/commit/9dfeffdf52456a3dcad8fd6e9beaaccdcca2462b))
+* **release:** use the permanent application id and build an unsigned release APK ([3147ad1](https://github.com/wetwicky/gifto/commit/3147ad1cbadb333138e91659cdec5f3b66b4ac76))
+
+
+### Bug Fixes
+
+* **android:** allow network access in release builds ([fae71dc](https://github.com/wetwicky/gifto/commit/fae71dc1cb87980c64a51c31c1a74372c66d940b))
+* **ci:** drop the author user login lookup from the vendored release-please action ([0dee5e7](https://github.com/wetwicky/gifto/commit/0dee5e745e41774b09ecc43b5cb99bdb3014bd50))
+* **ci:** reject conventional PR titles instead of requiring them ([e623c4b](https://github.com/wetwicky/gifto/commit/e623c4b14245e9adee51d783c370836d00870d2a))
+
 ## [1.1.0](https://github.com/wetwicky/gifto/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 
