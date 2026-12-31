@@ -1574,6 +1574,12 @@ abstract class AppLocalizations {
   /// **'Date'**
   String get eventDate;
 
+  /// Yearly event recurrence option and label
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats yearly'**
+  String get eventYearly;
+
   /// Event target amount input
   ///
   /// In en, this message translates to:

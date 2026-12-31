@@ -36,6 +36,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   String? _error;
   bool _busy = false;
   bool _editing = false;
+  bool _yearly = false;
   int _generation = 0;
 
   @override
@@ -84,6 +85,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _busy = false;
       _editing = false;
       _kind = 'birthday';
+      _yearly = false;
     });
   }
 
@@ -195,6 +197,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               date: _date!,
               targetTenThousandths: amount,
               currency: currency,
+              yearly: _yearly,
             ),
           );
     } on Object {
@@ -221,6 +224,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _amount.clear();
       _date = null;
       _beneficiary = null;
+      _yearly = false;
     });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.eventCreated)));
@@ -252,7 +256,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       : l10n.eventExchange,
                 ),
                 subtitle: Text(
-                  '${DateFormat.yMMMd(locale.toString()).format(event.date)} · '
+                  '${DateFormat.yMMMd(locale.toString()).format(event.nextOccurrence ?? event.date)}'
+                  '${event.yearly ? ' · ${l10n.eventYearly}' : ''} · '
                   '${formatWishAmount(event.targetTenThousandths, french: locale.languageCode == 'fr')} ${event.currency}',
                 ),
               ),
@@ -350,6 +355,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     ? l10n.eventDate
                     : DateFormat.yMMMd(locale.toString()).format(_date!),
               ),
+            ),
+            CheckboxListTile(
+              key: const Key('eventYearly'),
+              value: _yearly,
+              onChanged: _busy || offline
+                  ? null
+                  : (value) => setState(() => _yearly = value ?? false),
+              title: Text(l10n.eventYearly),
             ),
             TextField(
               key: const Key('eventAmount'),

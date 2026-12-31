@@ -12,7 +12,8 @@ public sealed record EventDocument(
     long TargetTenThousandths,
     string Currency,
     DateTimeOffset CreatedAt,
-    IReadOnlyDictionary<string, string>? ParticipantVersions = null);
+    IReadOnlyDictionary<string, string>? ParticipantVersions = null,
+    bool Yearly = false);
 
 public sealed record StoredEvent(EventDocument Event, string ETag);
 
