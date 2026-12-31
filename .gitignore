@@ -40,6 +40,8 @@ Desktop.ini
 # Common dependency and build directories
 node_modules/
 dist/
+# The vendored release-please action ships its runtime in dist/ and must be committed.
+!.github/actions/release-please/dist/
 build/
 out/
 coverage/
