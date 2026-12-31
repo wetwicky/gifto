@@ -19,8 +19,7 @@ If the upstream release-please action fails, the workflow retries with the vendo
 ## Version
 
 One product version for the whole repository. `version.txt` is the single source of truth; release-please
-updates it and `CHANGELOG.md` in the release PR. The baseline is 1.0.0, so the first release is 1.1.0
-unless only fixes land before it. `apps/gifto/pubspec.yaml` is not rewritten: the release build passes
+updates it and `CHANGELOG.md` in the release PR. After the 1.0.0 baseline, the first release commit is 1.1.0. `apps/gifto/pubspec.yaml` is not rewritten: the release build passes
 `--build-name` and `--build-number`.
 
 The Android build number (versionCode) is `major * 10000 + minor * 100 + patch`, computed by
@@ -57,6 +56,8 @@ Because the tag and the draft exist before `build` runs, a missing prerequisite 
 APK. Once the prerequisite exists, rerun the workflow with `rebuild_tag` set to `vX.Y.Z`: release-please is
 skipped, and the APK is rebuilt, signed and attached to that draft. Recovery refuses a draft that already
 has an APK, a release that is not a draft, and a tag whose commit is not on `main`.
+Recovery builds the tagged commit, so it only works for a tag that contains these release scripts. The 1.1.0
+commit predates them: leave the 1.1.0 draft unpublished and ship the first signed APK with the next release.
 
 ## Pull request titles and commits
 
