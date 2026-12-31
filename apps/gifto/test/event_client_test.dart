@@ -92,4 +92,32 @@ void main() {
     body = '{"items":[{}]}';
     expect((await client.list('token')).result, EventResult.failed);
   });
+
+  test(
+    'draw endpoints authenticate and return only the callers recipient',
+    () async {
+      final client = ApiEventClient(
+        'https://api.example.test',
+        MockClient((request) async {
+          expect(request.url.path, '/v1/events/event/draw');
+          expect(request.headers['authorization'], 'Bearer token');
+          if (request.method == 'POST') return http.Response('', 204);
+          return http.Response(
+            jsonEncode({
+              'recipientId': 'marie',
+              'recipientDisplayName': 'Marie',
+            }),
+            200,
+          );
+        }),
+      );
+      expect(
+        (await client.runDraw('token', 'event')).result,
+        EventResult.drawn,
+      );
+      final result = await client.getMyDraw('token', 'event');
+      expect(result.result, EventResult.loaded);
+      expect(result.recipient?.recipientDisplayName, 'Marie');
+    },
+  );
 }

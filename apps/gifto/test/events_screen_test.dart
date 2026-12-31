@@ -190,6 +190,52 @@ void main() {
     expect(events.request?.targetTenThousandths, 1234);
   });
 
+  testWidgets('organizer confirms a draw and sees only their own recipient', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final events = _Events()..items = [_event(kind: 'exchange')];
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, events);
+    await tester.tap(find.byKey(const Key('runDraw-event')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('without exclusions'), findsOneWidget);
+    expect(events.runDrawCalls, 0);
+    await tester.tap(find.text('Run draw').last);
+    await tester.pumpAndSettle();
+    expect(events.runDrawCalls, 1);
+    await tester.tap(find.byKey(const Key('viewDraw-event')));
+    await tester.pumpAndSettle();
+    expect(events.getDrawCalls, 1);
+    expect(find.text('Marie'), findsOneWidget);
+  });
+
+  testWidgets('a late recipient response is ignored after sign out', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final events = _Events()
+      ..items = [_event(kind: 'exchange')]
+      ..pendingDraw = Completer<EventReply>();
+    addTearDown(auth.dispose);
+    await _pump(tester, auth, events);
+    await tester.tap(find.byKey(const Key('viewDraw-event')));
+    await tester.pump();
+    auth.signOutUser();
+    await tester.pump();
+    events.pendingDraw!.complete(
+      EventReply(
+        EventResult.loaded,
+        recipient: generated.EventDrawResponse(
+          recipientId: 'marie',
+          recipientDisplayName: 'Marie',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Marie'), findsNothing);
+  });
+
   testWidgets('French event form remains usable on a narrow screen', (
     tester,
   ) async {
@@ -314,6 +360,9 @@ class _Events implements EventClient {
   Completer<EventReply>? pendingCreate;
   List<generated.EventResponse> items = [];
   int listCalls = 0;
+  int runDrawCalls = 0;
+  int getDrawCalls = 0;
+  Completer<EventReply>? pendingDraw;
   @override
   Future<EventReply> list(String token) async {
     listCalls++;
@@ -332,9 +381,29 @@ class _Events implements EventClient {
         ? EventReply(EventResult.created, events: [_event()])
         : pendingCreate!.future;
   }
+
+  @override
+  Future<EventReply> runDraw(String token, String eventId) async {
+    runDrawCalls++;
+    return const EventReply(EventResult.drawn);
+  }
+
+  @override
+  Future<EventReply> getMyDraw(String token, String eventId) async {
+    getDrawCalls++;
+    return pendingDraw?.future ??
+        EventReply(
+          EventResult.loaded,
+          recipient: generated.EventDrawResponse(
+            recipientId: 'marie',
+            recipientDisplayName: 'Marie',
+          ),
+        );
+  }
 }
 
 generated.EventResponse _event({
+  String kind = 'birthday',
   String beneficiaryId = 'marie',
   String? beneficiaryName = 'Marie',
   bool yearly = false,
@@ -342,7 +411,7 @@ generated.EventResponse _event({
 }) => generated.EventResponse(
   id: 'event',
   organizerId: 'owner',
-  kind: 'birthday',
+  kind: kind,
   beneficiaryId: beneficiaryId,
   beneficiaryDisplayName: beneficiaryName,
   participantIds: ['owner', 'marie'],

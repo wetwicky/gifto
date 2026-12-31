@@ -29,4 +29,22 @@ public sealed class ExchangeDrawTests
         Assert.Null(ExchangeDraw.Create(["one", "one"]));
         Assert.Null(ExchangeDraw.Create(["one", " "]));
     }
+
+    [Fact]
+    public void InvalidStoredAssignmentsAreRejected()
+    {
+        var participants = new[] { "one", "two", "three" };
+        Assert.False(ExchangeDraw.IsValid(participants, new Dictionary<string, string>
+        {
+            ["one"] = "two",
+            ["two"] = "two",
+            ["three"] = "one",
+        }));
+        Assert.False(ExchangeDraw.IsValid(participants, new Dictionary<string, string>
+        {
+            ["one"] = "two",
+            ["two"] = "three",
+            ["three"] = "two",
+        }));
+    }
 }

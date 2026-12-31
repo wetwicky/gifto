@@ -246,6 +246,83 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     await _load();
   }
 
+  Future<void> _draw(generated.EventResponse event, {required bool run}) async {
+    if (_busy || !_current(_generation)) return;
+    final generation = _generation;
+    final l10n = AppLocalizations.of(context);
+    if (run) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.eventDraw),
+          content: Text(l10n.eventDrawConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.eventDraw),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !_current(generation)) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    EventReply result;
+    try {
+      final token = await ref.read(authGatewayProvider).freshIdToken();
+      if (!_current(generation)) return;
+      final client = ref.read(eventClientProvider);
+      result = run
+          ? await client.runDraw(token, event.id)
+          : await client.getMyDraw(token, event.id);
+    } on Object {
+      result = const EventReply(EventResult.failed);
+    }
+    if (!mounted || !_current(generation)) return;
+    if (result.result == EventResult.unauthorized) {
+      await signOut(ref);
+      return;
+    }
+    setState(() => _busy = false);
+    if (result.result == EventResult.drawn) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.eventDrawn)));
+    } else if (result.result == EventResult.loaded &&
+        result.recipient != null) {
+      final name = result.recipient!.recipientDisplayName;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.eventMyRecipient),
+          content: Text(
+            name?.trim().isNotEmpty == true ? name! : l10n.eventUnnamedPerson,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            ),
+          ],
+        ),
+      );
+    } else {
+      setState(() {
+        _error = switch (result.result) {
+          EventResult.unavailable => l10n.eventDrawUnavailable,
+          EventResult.conflict => l10n.eventDrawConflict,
+          _ => l10n.eventFailed,
+        };
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -263,7 +340,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             TextButton(onPressed: _load, child: Text(l10n.retryAction)),
           if (_events != null && !_editing) ...[
             if (_events!.isEmpty) Text(l10n.eventEmpty),
-            for (final event in _events!)
+            for (final event in _events!) ...[
               ListTile(
                 title: Text(
                   event.kind == 'birthday'
@@ -276,6 +353,27 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   '${formatWishAmount(event.targetTenThousandths, french: locale.languageCode == 'fr')} ${event.currency}',
                 ),
               ),
+              if (event.kind == 'exchange')
+                Wrap(
+                  children: [
+                    if (event.organizerId == _profile?.id)
+                      TextButton(
+                        key: Key('runDraw-${event.id}'),
+                        onPressed: offline || _busy
+                            ? null
+                            : () => _draw(event, run: true),
+                        child: Text(l10n.eventDraw),
+                      ),
+                    TextButton(
+                      key: Key('viewDraw-${event.id}'),
+                      onPressed: offline || _busy
+                          ? null
+                          : () => _draw(event, run: false),
+                      child: Text(l10n.eventMyRecipient),
+                    ),
+                  ],
+                ),
+            ],
             FilledButton(
               key: const Key('createEvent'),
               onPressed: offline || _busy

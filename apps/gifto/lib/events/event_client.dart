@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 enum EventResult {
   loaded,
   created,
+  drawn,
   invalid,
   unauthorized,
   verifyEmail,
@@ -18,15 +19,18 @@ enum EventResult {
 }
 
 class EventReply {
-  const EventReply(this.result, {this.events = const []});
+  const EventReply(this.result, {this.events = const [], this.recipient});
 
   final EventResult result;
   final List<generated.EventResponse> events;
+  final generated.EventDrawResponse? recipient;
 }
 
 abstract class EventClient {
   Future<EventReply> list(String token);
   Future<EventReply> create(String token, generated.CreateEventRequest request);
+  Future<EventReply> runDraw(String token, String eventId);
+  Future<EventReply> getMyDraw(String token, String eventId);
 }
 
 final eventClientProvider = Provider<EventClient>((ref) {
@@ -82,6 +86,36 @@ class ApiEventClient implements EventClient {
       final event = generated.EventResponse.fromJson(body);
       if (event == null) return const EventReply(EventResult.failed);
       return EventReply(EventResult.created, events: [event]);
+    } on Object {
+      return const EventReply(EventResult.failed);
+    }
+  }
+
+  @override
+  Future<EventReply> runDraw(String token, String eventId) async {
+    try {
+      final response = await _api(token)
+          .runEventDrawWithHttpInfo(eventId)
+          .timeout(const Duration(seconds: 10));
+      return EventReply(
+        response.statusCode == 204 ? EventResult.drawn : _refusal(response),
+      );
+    } on Object {
+      return const EventReply(EventResult.failed);
+    }
+  }
+
+  @override
+  Future<EventReply> getMyDraw(String token, String eventId) async {
+    try {
+      final response = await _api(token)
+          .getMyEventDrawWithHttpInfo(eventId)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return EventReply(_refusal(response));
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      final recipient = generated.EventDrawResponse.fromJson(body);
+      if (recipient == null) return const EventReply(EventResult.failed);
+      return EventReply(EventResult.loaded, recipient: recipient);
     } on Object {
       return const EventReply(EventResult.failed);
     }

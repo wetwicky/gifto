@@ -59,11 +59,11 @@ public sealed class CosmosEventStoreTests : IDisposable
             ["organizer", "guest"], new DateOnly(2027, 1, 1), 0, "CAD", DateTimeOffset.UtcNow);
         var created = await _store.CreateAsync(item, CancellationToken.None);
         var assignments = new Dictionary<string, string> { ["organizer"] = "guest", ["guest"] = "organizer" };
-        Assert.True(await _store.TryAssignDrawAsync(created, assignments, CancellationToken.None));
-        Assert.False(await _store.TryAssignDrawAsync(created, assignments, CancellationToken.None));
+        Assert.True(await _store.TryAssignDrawAsync(created, "2027-01-01", assignments, CancellationToken.None));
+        Assert.False(await _store.TryAssignDrawAsync(created, "2027-01-01", assignments, CancellationToken.None));
         var loaded = await _store.FindAsync(id, CancellationToken.None);
         Assert.NotNull(loaded);
-        Assert.Equal("guest", loaded.Event.DrawAssignments!["organizer"]);
-        Assert.False(await _store.TryAssignDrawAsync(loaded, assignments, CancellationToken.None));
+        Assert.Equal("guest", loaded.Event.Draws!["2027-01-01"]["organizer"]);
+        Assert.False(await _store.TryAssignDrawAsync(loaded, "2027-01-01", assignments, CancellationToken.None));
     }
 }

@@ -24,7 +24,7 @@ internal static class EventEndpoints
             .Produces<EventResponse>(200).Produces(401).Produces(403).Produces(404).Produces(409);
         endpoints.MapPost("/v1/events/{eventId}/draw", DrawAsync)
             .WithName("runEventDraw").WithTags("events")
-            .WithDescription("Run the exchange draw once, as its organizer.")
+            .WithDescription("Run the exchange draw once per occurrence, as its organizer.")
             .Produces(204).Produces(401).Produces(403).Produces(404).Produces(409);
         endpoints.MapGet("/v1/events/{eventId}/draw", GetDrawAsync)
             .WithName("getMyEventDraw").WithTags("events")
@@ -34,7 +34,7 @@ internal static class EventEndpoints
 
     private static async Task<IResult> DrawAsync(
         string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
-        ListSharingService sharing, IEventStore events, CancellationToken ct)
+        ListSharingService sharing, IEventStore events, TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
@@ -43,9 +43,11 @@ internal static class EventEndpoints
         var current = await events.FindAsync(parsed.ToString("D"), ct);
         if (current is null || caller is null || current.Event.OrganizerId != caller) return Results.NotFound();
         var item = current.Event;
-        if (item.Kind != "exchange" || item.DrawAssignments is not null || item.ParticipantIds is null ||
+        if (item.Kind != "exchange" || item.ParticipantIds is null ||
             !item.ParticipantIds.Contains(caller))
             return Results.Conflict();
+        var occurrence = CurrentOccurrence(item, time);
+        if (occurrence is null || item.Draws?.ContainsKey(occurrence) == true) return Results.Conflict();
         var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
         foreach (var id in item.ParticipantIds)
         {
@@ -56,12 +58,12 @@ internal static class EventEndpoints
         }
         var assignments = ExchangeDraw.Create(item.ParticipantIds);
         if (assignments is null) return Results.Conflict();
-        return await events.TryAssignDrawAsync(current, assignments, ct) ? Results.NoContent() : Results.Conflict();
+        return await events.TryAssignDrawAsync(current, occurrence, assignments, ct) ? Results.NoContent() : Results.Conflict();
     }
 
     private static async Task<IResult> GetDrawAsync(
         string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
-        ListSharingService sharing, IRelationshipStore relationships, IEventStore events, CancellationToken ct)
+        ListSharingService sharing, IRelationshipStore relationships, IEventStore events, TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
@@ -71,9 +73,11 @@ internal static class EventEndpoints
         var current = await events.FindAsync(parsed.ToString("D"), ct);
         if (current is null || !CanRead(current.Event, caller!, connections)) return Results.NotFound();
         var item = current.Event;
-        if (item.Kind != "exchange" || item.DrawAssignments is null) return Results.NotFound();
-        if (!ExchangeDraw.IsValid(item.ParticipantIds, item.DrawAssignments)) return Results.Conflict();
-        var recipientId = item.DrawAssignments[caller!];
+        var occurrence = CurrentOccurrence(item, time);
+        if (item.Kind != "exchange" || occurrence is null ||
+            item.Draws?.TryGetValue(occurrence, out var assignments) != true || assignments is null) return Results.NotFound();
+        if (!ExchangeDraw.IsValid(item.ParticipantIds, assignments)) return Results.Conflict();
+        var recipientId = assignments[caller!];
         var recipient = await users.FindAsync(recipientId, ct);
         if (recipient?.User.Status != "active" ||
             recipientId != item.OrganizerId && !await HasOriginalConnectionAsync(item, recipientId, relationships, ct))
@@ -81,6 +85,14 @@ internal static class EventEndpoints
         return await events.TryFenceAsync(current, ct)
             ? Results.Ok(new EventDrawResponse(recipientId, recipient.User.DisplayName))
             : Results.Conflict();
+    }
+
+    private static string? CurrentOccurrence(EventDocument item, TimeProvider time)
+    {
+        var date = item.Yearly
+            ? GiftEvent.NextYearlyOccurrence(item.Date, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
+            : item.Date;
+        return date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static async Task<IResult> CreateAsync(
@@ -155,7 +167,7 @@ internal static class EventEndpoints
             .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray()));
     }
 
-    private static bool CanRead(EventDocument item, string caller, IReadOnlyList<Connection> connections)
+    internal static bool CanRead(EventDocument item, string caller, IReadOnlyList<Connection> connections)
     {
         if (item.ParticipantIds is null || !item.ParticipantIds.Contains(caller)) return false;
         if (item.OrganizerId == caller) return true;
@@ -182,7 +194,7 @@ internal static class EventEndpoints
                 : item.Date);
     }
 
-    private static async Task<bool> HasOriginalConnectionAsync(
+    internal static async Task<bool> HasOriginalConnectionAsync(
         EventDocument item, string beneficiaryId, IRelationshipStore relationships, CancellationToken ct)
     {
         if (item.ParticipantVersions?.TryGetValue(beneficiaryId, out var version) != true) return false;

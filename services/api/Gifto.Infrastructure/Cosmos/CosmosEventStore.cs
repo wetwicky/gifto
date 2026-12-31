@@ -61,10 +61,15 @@ public sealed class CosmosEventStore : IEventStore, IDisposable
     public async Task<bool> TryFenceAsync(StoredEvent item, CancellationToken cancellationToken)
         => await TryReplaceAsync(item, item.Event, cancellationToken);
 
-    public async Task<bool> TryAssignDrawAsync(StoredEvent item, IReadOnlyDictionary<string, string> assignments,
+    public async Task<bool> TryAssignDrawAsync(StoredEvent item, string occurrence, IReadOnlyDictionary<string, string> assignments,
         CancellationToken cancellationToken)
-        => item.Event.DrawAssignments is null &&
-            await TryReplaceAsync(item, item.Event with { DrawAssignments = assignments }, cancellationToken);
+    {
+        var draws = item.Event.Draws is null
+            ? new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
+            : new Dictionary<string, IReadOnlyDictionary<string, string>>(item.Event.Draws, StringComparer.Ordinal);
+        if (!draws.TryAdd(occurrence, assignments)) return false;
+        return await TryReplaceAsync(item, item.Event with { Draws = draws }, cancellationToken);
+    }
 
     private async Task<bool> TryReplaceAsync(StoredEvent item, EventDocument updated, CancellationToken cancellationToken)
     {

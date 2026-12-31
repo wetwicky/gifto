@@ -67,7 +67,9 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *EventsApi* | [**createEvent**](doc//EventsApi.md#createevent) | **POST** /v1/events | 
 *EventsApi* | [**getEvent**](doc//EventsApi.md#getevent) | **GET** /v1/events/{eventId} | 
+*EventsApi* | [**getMyEventDraw**](doc//EventsApi.md#getmyeventdraw) | **GET** /v1/events/{eventId}/draw | 
 *EventsApi* | [**listEvents**](doc//EventsApi.md#listevents) | **GET** /v1/events | 
+*EventsApi* | [**runEventDraw**](doc//EventsApi.md#runeventdraw) | **POST** /v1/events/{eventId}/draw | 
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /v1/invitations/accept | Accept a received invitation
 *InvitationsApi* | [**declineInvitation**](doc//InvitationsApi.md#declineinvitation) | **POST** /v1/invitations/decline | Decline a received invitation
@@ -113,8 +115,10 @@ Class | Method | HTTP request | Description
  - [CreateEventRequest](doc//CreateEventRequest.md)
  - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
  - [EventCollection](doc//EventCollection.md)
+ - [EventDrawResponse](doc//EventDrawResponse.md)
  - [EventResponse](doc//EventResponse.md)
  - [ExportConnection](doc//ExportConnection.md)
+ - [ExportDrawAssignment](doc//ExportDrawAssignment.md)
  - [ExportEvent](doc//ExportEvent.md)
  - [ExportInvitation](doc//ExportInvitation.md)
  - [ExportList](doc//ExportList.md)

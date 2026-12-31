@@ -841,6 +841,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventYearly => 'Repeats yearly';
 
   @override
+  String get eventDraw => 'Run draw';
+
+  @override
+  String get eventDrawConfirm =>
+      'Run the draw without exclusions? This occurrence cannot be drawn again.';
+
+  @override
+  String get eventDrawn => 'The draw is complete.';
+
+  @override
+  String get eventMyRecipient => 'My recipient';
+
+  @override
+  String get eventDrawUnavailable => 'Your recipient is not available yet.';
+
+  @override
+  String get eventDrawConflict =>
+      'The draw is unavailable or has already been run. Check the participants and try again.';
+
+  @override
   String get eventTarget => 'Target amount';
 
   @override
