@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// Open the personal data export
+  ///
+  /// In en, this message translates to:
+  /// **'Export my data'**
+  String get exportAction;
+
+  /// Personal data export in progress
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing export...'**
+  String get exportWorking;
+
+  /// Warning before sharing personal data
+  ///
+  /// In en, this message translates to:
+  /// **'Your export contains private information. Choose a safe place to save it.'**
+  String get exportPrivacy;
+
+  /// Personal data export requires a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to export your data.'**
+  String get exportOffline;
+
+  /// Personal data export failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export your data. Check your account and connection, then try again.'**
+  String get exportFailed;
+
   /// Confirmed reservation
   ///
   /// In en, this message translates to:

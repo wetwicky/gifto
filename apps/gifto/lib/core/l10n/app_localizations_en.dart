@@ -10,6 +10,23 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get exportAction => 'Export my data';
+
+  @override
+  String get exportWorking => 'Preparing export...';
+
+  @override
+  String get exportPrivacy =>
+      'Your export contains private information. Choose a safe place to save it.';
+
+  @override
+  String get exportOffline => 'Connect to the internet to export your data.';
+
+  @override
+  String get exportFailed =>
+      'Could not export your data. Check your account and connection, then try again.';
+
+  @override
   String get reservationCreated => 'Wish reserved.';
 
   @override
