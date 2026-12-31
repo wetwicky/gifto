@@ -91,6 +91,8 @@ builder.Services.AddSingleton<IWishStore>(sp =>
 builder.Services.AddSingleton<IListDeletionService, ListDeletionService>();
 builder.Services.AddSingleton<IReservationStore>(_ => new CosmosReservationStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
+builder.Services.AddSingleton<ISharedPurchaseStore>(_ => new CosmosSharedPurchaseStore(
+    builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 builder.Services.AddSingleton<IReportStore>(_ => new CosmosReportStore(
     builder.Configuration.GetSection(CosmosOptions.SectionName).Get<CosmosOptions>() ?? new CosmosOptions()));
 builder.Services.AddSingleton<IRelationshipStore>(_ => new CosmosRelationshipStore(
@@ -119,6 +121,7 @@ app.MapWishes();
 app.MapInvitations();
 app.MapSharing();
 app.MapReservations();
+app.MapSharedPurchases();
 app.MapReports();
 
 app.Run();
