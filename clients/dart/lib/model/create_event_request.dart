@@ -19,6 +19,7 @@ class CreateEventRequest {
     required this.date,
     required this.targetTenThousandths,
     required this.currency,
+    this.yearly = false,
   });
 
   String? kind;
@@ -34,6 +35,8 @@ class CreateEventRequest {
 
   String? currency;
 
+  bool yearly;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is CreateEventRequest &&
     other.kind == kind &&
@@ -41,7 +44,8 @@ class CreateEventRequest {
     _deepEquality.equals(other.participantIds, participantIds) &&
     other.date == date &&
     other.targetTenThousandths == targetTenThousandths &&
-    other.currency == currency;
+    other.currency == currency &&
+    other.yearly == yearly;
 
   @override
   int get hashCode =>
@@ -51,10 +55,11 @@ class CreateEventRequest {
     (participantIds == null ? 0 : participantIds!.hashCode) +
     (date.hashCode) +
     (targetTenThousandths.hashCode) +
-    (currency == null ? 0 : currency!.hashCode);
+    (currency == null ? 0 : currency!.hashCode) +
+    (yearly.hashCode);
 
   @override
-  String toString() => 'CreateEventRequest[kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency]';
+  String toString() => 'CreateEventRequest[kind=$kind, beneficiaryId=$beneficiaryId, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, yearly=$yearly]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -80,6 +85,7 @@ class CreateEventRequest {
     } else {
       json[r'currency'] = null;
     }
+      json[r'yearly'] = this.yearly;
     return json;
   }
 
@@ -114,6 +120,7 @@ class CreateEventRequest {
         date: mapDateTime(json, r'date', r'')!,
         targetTenThousandths: mapValueOfType<int>(json, r'targetTenThousandths')!,
         currency: mapValueOfType<String>(json, r'currency'),
+        yearly: mapValueOfType<bool>(json, r'yearly') ?? false,
       );
     }
     return null;

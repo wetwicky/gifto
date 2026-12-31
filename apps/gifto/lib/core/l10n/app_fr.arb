@@ -256,6 +256,7 @@
   "eventParticipants": "Participants",
   "eventYou": "Toi",
   "eventDate": "Date",
+  "eventYearly": "Se répète chaque année",
   "eventTarget": "Montant cible",
   "eventEmpty": "Aucun événement pour le moment.",
   "eventFailed": "Impossible de charger ou d'enregistrer les événements. Réessaie.",

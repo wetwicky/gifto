@@ -856,6 +856,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get eventDate => 'Date';
 
   @override
+  String get eventYearly => 'Se répète chaque année';
+
+  @override
   String get eventTarget => 'Montant cible';
 
   @override

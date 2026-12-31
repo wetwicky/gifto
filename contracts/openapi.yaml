@@ -1181,6 +1181,9 @@ components:
           format: int64
         currency:
           type: ['null', string]
+        yearly:
+          type: boolean
+          default: false
     EventCollection:
       required: [items]
       type: object
@@ -1190,7 +1193,7 @@ components:
           items:
             $ref: '#/components/schemas/EventResponse'
     EventResponse:
-      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, beneficiaryDisplayName]
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, beneficiaryDisplayName, yearly, nextOccurrence]
       type: object
       properties:
         id:
@@ -1219,8 +1222,13 @@ components:
         createdAt:
           type: string
           format: date-time
+        yearly:
+          type: boolean
+        nextOccurrence:
+          type: ['null', string]
+          format: date
     ExportEvent:
-      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt]
+      required: [id, organizerId, kind, beneficiaryId, participantIds, date, targetTenThousandths, currency, createdAt, yearly]
       type: object
       properties:
         id:
@@ -1247,6 +1255,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        yearly:
+          type: boolean
     CreateSharedPurchaseRequest:
       required: [currency]
       type: object

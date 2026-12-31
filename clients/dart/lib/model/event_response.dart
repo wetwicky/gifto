@@ -23,6 +23,8 @@ class EventResponse {
     required this.targetTenThousandths,
     required this.currency,
     required this.createdAt,
+    required this.yearly,
+    required this.nextOccurrence,
   });
 
   String id;
@@ -46,6 +48,10 @@ class EventResponse {
 
   DateTime createdAt;
 
+  bool yearly;
+
+  DateTime? nextOccurrence;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is EventResponse &&
     other.id == id &&
@@ -57,7 +63,9 @@ class EventResponse {
     other.date == date &&
     other.targetTenThousandths == targetTenThousandths &&
     other.currency == currency &&
-    other.createdAt == createdAt;
+    other.createdAt == createdAt &&
+    other.yearly == yearly &&
+    other.nextOccurrence == nextOccurrence;
 
   @override
   int get hashCode =>
@@ -71,10 +79,12 @@ class EventResponse {
     (date.hashCode) +
     (targetTenThousandths.hashCode) +
     (currency.hashCode) +
-    (createdAt.hashCode);
+    (createdAt.hashCode) +
+    (yearly.hashCode) +
+    (nextOccurrence == null ? 0 : nextOccurrence!.hashCode);
 
   @override
-  String toString() => 'EventResponse[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, beneficiaryDisplayName=$beneficiaryDisplayName, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt]';
+  String toString() => 'EventResponse[id=$id, organizerId=$organizerId, kind=$kind, beneficiaryId=$beneficiaryId, beneficiaryDisplayName=$beneficiaryDisplayName, participantIds=$participantIds, date=$date, targetTenThousandths=$targetTenThousandths, currency=$currency, createdAt=$createdAt, yearly=$yearly, nextOccurrence=$nextOccurrence]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -96,6 +106,12 @@ class EventResponse {
       json[r'targetTenThousandths'] = this.targetTenThousandths;
       json[r'currency'] = this.currency;
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
+      json[r'yearly'] = this.yearly;
+    if (this.nextOccurrence != null) {
+      json[r'nextOccurrence'] = _dateFormatter.format(this.nextOccurrence!);
+    } else {
+      json[r'nextOccurrence'] = null;
+    }
     return json;
   }
 
@@ -128,6 +144,9 @@ class EventResponse {
         assert(json[r'currency'] != null, 'Required key "EventResponse[currency]" has a null value in JSON.');
         assert(json.containsKey(r'createdAt'), 'Required key "EventResponse[createdAt]" is missing from JSON.');
         assert(json[r'createdAt'] != null, 'Required key "EventResponse[createdAt]" has a null value in JSON.');
+        assert(json.containsKey(r'yearly'), 'Required key "EventResponse[yearly]" is missing from JSON.');
+        assert(json[r'yearly'] != null, 'Required key "EventResponse[yearly]" has a null value in JSON.');
+        assert(json.containsKey(r'nextOccurrence'), 'Required key "EventResponse[nextOccurrence]" is missing from JSON.');
         return true;
       }());
 
@@ -144,6 +163,8 @@ class EventResponse {
         targetTenThousandths: mapValueOfType<int>(json, r'targetTenThousandths')!,
         currency: mapValueOfType<String>(json, r'currency')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
+        yearly: mapValueOfType<bool>(json, r'yearly')!,
+        nextOccurrence: mapDateTime(json, r'nextOccurrence', r''),
       );
     }
     return null;
@@ -201,6 +222,8 @@ class EventResponse {
     'targetTenThousandths',
     'currency',
     'createdAt',
+    'yearly',
+    'nextOccurrence',
   };
 }
 
