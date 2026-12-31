@@ -1,17 +1,80 @@
 # Releases
 
-Run the release workflow manually on `main`. Like Gardeno, release-please
-prepares a release PR and, after that PR is merged and the workflow is run
-again, creates a tag and a draft GitHub release. Review its changelog before
-publication; merge-commit titles can appear alongside their underlying commits.
-The repository must permit GitHub Actions to create pull requests. That setting
-is currently disabled, so an administrator must enable it before the workflow
-can create the release PR.
+Releases are prepared by the release workflow, started by hand on `main` only. Like Gardeno, release-please
+prepares a release PR and, after that PR is merged and the workflow is run again, creates a tag `vX.Y.Z`
+and a **draft** GitHub release. Nothing is published automatically: the draft is reviewed, its notes are
+written, and it is published by hand. Nothing is uploaded anywhere else.
 
-The initial repository version is 1.0.0, matching the Flutter version at
-adoption. `version.txt` and the manifest track repository releases; the
-workflow does not update the Flutter version or create, sign, attach, publish,
-or deploy app artifacts. Before adding artifact release, establish a real
-Android application ID, release signing identity and Firebase configuration,
-and define how the Flutter version and build number advance. The existing
-Android release configuration uses a debug signing key and must not be shipped.
+## The two runs
+
+1. **Run 1** opens or updates the release PR (`chore(main): release X.Y.Z`) with the computed version and
+   changelog. Its checks wait for approval. Merge it with a merge commit.
+2. **Run 2** tags `vX.Y.Z`, creates the draft release, then builds, signs and attaches the artifacts.
+3. A run with nothing to release since the last one creates nothing and writes
+   "No release created and no release pull request opened" in the job summary.
+
+If the upstream release-please action fails, the workflow retries with the vendored copy in
+`.github/actions/release-please/` (see its README). If that fails too, the run fails.
+
+## Version
+
+One product version for the whole repository. `version.txt` is the single source of truth; release-please
+updates it and `CHANGELOG.md` in the release PR. The baseline is 1.0.0, so the first release is 1.1.0
+unless only fixes land before it. `apps/gifto/pubspec.yaml` is not rewritten: the release build passes
+`--build-name` and `--build-number`.
+
+The Android build number (versionCode) is `major * 10000 + minor * 100 + patch`, computed by
+`tools/release/version.sh`: 1.1.0 gives 10100. Minor and patch must stay at or below 99.
+The OpenAPI `info.version` is the contract version and is independent of the product version.
+
+## Artifacts
+
+The draft release gets the signed Android APK `gifto-X.Y.Z.apk` and its checksum `gifto-X.Y.Z.apk.sha256`,
+plus a build provenance attestation (`gh attestation verify gifto-X.Y.Z.apk -R wetwicky/gifto`).
+No web archive, Android App Bundle, container image or iOS build is attached. The API is built and tested
+during the release run but not published.
+
+| Job | Does |
+|---|---|
+| `release-please` | Upstream action, then vendored fallback on failure. |
+| `build` | Checks the tag, that its commit is on `main`, and `version.txt`; checks the prerequisites; builds the unsigned release APK; builds and tests the API; uploads the unsigned APK for 1 day. No secret. |
+| `sign` | Uses the `release` environment. Signs with `tools/release/sign-apk.sh`, verifies, writes the checksum, deletes the key. |
+| `publish` | Refuses a release that is not a draft, attaches the APK and checksum, creates the attestation. Never publishes. |
+
+## Prerequisites for the signed APK
+
+The `build` job runs `tools/release/check-prerequisites.sh` and fails, naming each missing item, unless:
+
+- the Android `applicationId` is `io.github.wetwicky.gifto`;
+- the repository variables `FIREBASE_PROJECT_ID` (not a `demo-` project), `FIREBASE_API_KEY`,
+  `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `API_BASE_URL` and `SITE_BASE_URL` (both `https://`)
+  are set. They are passed to the build as `--dart-define`.
+
+The `sign` job needs the `release` environment secrets `KS_BASE64`, `KS_PASS` and `KEY_PASS`, and the
+certificate fingerprint recorded in [release-signing.md](release-signing.md).
+
+Because the tag and the draft exist before `build` runs, a missing prerequisite leaves a draft without an
+APK. Once the prerequisite exists, rerun the workflow with `rebuild_tag` set to `vX.Y.Z`: release-please is
+skipped, and the APK is rebuilt, signed and attached to that draft. Recovery refuses a draft that already
+has an APK, a release that is not a draft, and a tag whose commit is not on `main`.
+
+## Pull request titles and commits
+
+Commits follow Conventional Commits and are checked by `commitlint`. Pull requests are merged with merge
+commits, and GitHub copies the PR title into the merge commit body, so a conventional PR title would be
+counted twice by release-please. `pr-title-guard` therefore fails when the PR title is a Conventional
+Commit header; start titles with the story id, for example `US-GFT-47: configure releases`. The release PR
+branch (`release-please--*`) and `dependabot/*` branches are skipped.
+
+## Workflow file
+
+The proposed release workflow is kept in [`tools/ci/workflows/release.yml`](../tools/ci/workflows/release.yml)
+and must be copied to `.github/workflows/release.yml` by a maintainer, because the automation token cannot
+push workflow files.
+
+## Repository settings
+
+- Allow merge commits with the default merge message; disable squash and rebase merging.
+- Allow GitHub Actions to create and approve pull requests.
+- Environment `release`: required reviewer, deployment branches limited to `main`.
+- Tag ruleset on `v*`: restrict updates and deletions.
