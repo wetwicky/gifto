@@ -45,9 +45,9 @@ names SITE_BASE_URL
 run fail "missing Firebase app id" "${FULL[@]}" FIREBASE_APP_ID=
 names FIREBASE_APP_ID
 
-gradle com.example.gifto
+gradle org.example.placeholder
 run fail "placeholder application id" "${FULL[@]}"
-names com.example.gifto
+names org.example.placeholder
 
 gradle io.github.wetwicky.gifto
 run fail "missing Gradle file" "${FULL[@]}" GRADLE_FILE="$WORK/missing.gradle.kts"

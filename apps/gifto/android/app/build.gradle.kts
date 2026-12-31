@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.gifto"
+    namespace = "io.github.wetwicky.gifto"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
