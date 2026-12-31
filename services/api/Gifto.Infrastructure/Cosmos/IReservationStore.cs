@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Gifto.Infrastructure.Cosmos;
 
 public sealed record ReservationDocument(
@@ -8,7 +10,8 @@ public sealed record ReservationDocument(
     string ReserverId,
     string Visibility,
     DateTimeOffset CreatedAt,
-    string Token);
+    string Token,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PurchaseId = null);
 
 public enum ReservationCreateOutcome
 {

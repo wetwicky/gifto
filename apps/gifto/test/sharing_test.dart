@@ -370,6 +370,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(reservations.changedVisibility, 'nothing');
     expect(find.text('List no longer available'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('purchase:wish')))
+          .onPressed,
+      isNotNull,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SharedListsScreen)),
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(
+      false,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('purchase:wish')))
+          .onPressed,
+      isNull,
+    );
+    (container.read(offlineStatusProvider.notifier) as _Online).setOnline(true);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('visibility choices fit a narrow French screen with large text', (

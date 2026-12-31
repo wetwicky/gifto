@@ -189,6 +189,8 @@ class ApiClient {
           return ConnectionCollection.fromJson(value);
         case 'CreateEventRequest':
           return CreateEventRequest.fromJson(value);
+        case 'CreateSharedPurchaseRequest':
+          return CreateSharedPurchaseRequest.fromJson(value);
         case 'EventCollection':
           return EventCollection.fromJson(value);
         case 'EventResponse':
@@ -203,10 +205,14 @@ class ApiClient {
           return ExportList.fromJson(value);
         case 'ExportProfile':
           return ExportProfile.fromJson(value);
+        case 'ExportPurchaseParticipant':
+          return ExportPurchaseParticipant.fromJson(value);
         case 'ExportReport':
           return ExportReport.fromJson(value);
         case 'ExportReservation':
           return ExportReservation.fromJson(value);
+        case 'ExportSharedPurchase':
+          return ExportSharedPurchase.fromJson(value);
         case 'ExportWish':
           return ExportWish.fromJson(value);
         case 'InboundInvitation':
@@ -249,10 +255,16 @@ class ApiClient {
           return ReservationStatus.fromJson(value);
         case 'ReservationStatusCollection':
           return ReservationStatusCollection.fromJson(value);
+        case 'SetPurchaseParticipantRequest':
+          return SetPurchaseParticipantRequest.fromJson(value);
         case 'SharedListCollection':
           return SharedListCollection.fromJson(value);
         case 'SharedListSummary':
           return SharedListSummary.fromJson(value);
+        case 'SharedPurchaseParticipantResponse':
+          return SharedPurchaseParticipantResponse.fromJson(value);
+        case 'SharedPurchaseResponse':
+          return SharedPurchaseResponse.fromJson(value);
         case 'SharingConnection':
           return SharingConnection.fromJson(value);
         case 'UpdateCurrencyRequest':

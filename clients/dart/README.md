@@ -98,6 +98,10 @@ Class | Method | HTTP request | Description
 *ProfileApi* | [**getMe**](doc//ProfileApi.md#getme) | **GET** /v1/me | 
 *ProfileApi* | [**updateDefaultCurrency**](doc//ProfileApi.md#updatedefaultcurrency) | **PUT** /v1/me/currency | 
 *ProfileApi* | [**updateMe**](doc//ProfileApi.md#updateme) | **PATCH** /v1/me | 
+*PurchasesApi* | [**createSharedPurchase**](doc//PurchasesApi.md#createsharedpurchase) | **POST** /v1/lists/{listId}/wishes/{wishId}/shared-purchase | 
+*PurchasesApi* | [**getSharedPurchase**](doc//PurchasesApi.md#getsharedpurchase) | **GET** /v1/lists/{listId}/wishes/{wishId}/shared-purchase | 
+*PurchasesApi* | [**removeSharedPurchaseParticipant**](doc//PurchasesApi.md#removesharedpurchaseparticipant) | **DELETE** /v1/lists/{listId}/wishes/{wishId}/shared-purchase/participants/{participantId} | 
+*PurchasesApi* | [**setSharedPurchaseParticipant**](doc//PurchasesApi.md#setsharedpurchaseparticipant) | **PUT** /v1/lists/{listId}/wishes/{wishId}/shared-purchase/participants/{participantId} | 
 *ReportsApi* | [**createReport**](doc//ReportsApi.md#createreport) | **POST** /v1/reports | 
 
 
@@ -106,6 +110,7 @@ Class | Method | HTTP request | Description
  - [Connection](doc//Connection.md)
  - [ConnectionCollection](doc//ConnectionCollection.md)
  - [CreateEventRequest](doc//CreateEventRequest.md)
+ - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
  - [EventCollection](doc//EventCollection.md)
  - [EventResponse](doc//EventResponse.md)
  - [ExportConnection](doc//ExportConnection.md)
@@ -113,8 +118,10 @@ Class | Method | HTTP request | Description
  - [ExportInvitation](doc//ExportInvitation.md)
  - [ExportList](doc//ExportList.md)
  - [ExportProfile](doc//ExportProfile.md)
+ - [ExportPurchaseParticipant](doc//ExportPurchaseParticipant.md)
  - [ExportReport](doc//ExportReport.md)
  - [ExportReservation](doc//ExportReservation.md)
+ - [ExportSharedPurchase](doc//ExportSharedPurchase.md)
  - [ExportWish](doc//ExportWish.md)
  - [InboundInvitation](doc//InboundInvitation.md)
  - [InvitationCollection](doc//InvitationCollection.md)
@@ -136,8 +143,11 @@ Class | Method | HTTP request | Description
  - [ReportRequest](doc//ReportRequest.md)
  - [ReservationStatus](doc//ReservationStatus.md)
  - [ReservationStatusCollection](doc//ReservationStatusCollection.md)
+ - [SetPurchaseParticipantRequest](doc//SetPurchaseParticipantRequest.md)
  - [SharedListCollection](doc//SharedListCollection.md)
  - [SharedListSummary](doc//SharedListSummary.md)
+ - [SharedPurchaseParticipantResponse](doc//SharedPurchaseParticipantResponse.md)
+ - [SharedPurchaseResponse](doc//SharedPurchaseResponse.md)
  - [SharingConnection](doc//SharingConnection.md)
  - [UpdateCurrencyRequest](doc//UpdateCurrencyRequest.md)
  - [UpdateMeRequest](doc//UpdateMeRequest.md)
