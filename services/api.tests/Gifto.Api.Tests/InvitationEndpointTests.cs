@@ -501,11 +501,12 @@ public sealed class InvitationEndpointTests : IDisposable
     }
 }
 
-internal sealed class InMemoryRelationshipStore : IRelationshipStore
+internal sealed class InMemoryRelationshipStore : IRelationshipStore, IConditionalRelationshipDelete
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, StoredRelationship> _documents = new();
     private long _version;
+    public Action? BeforeDelete { get; set; }
 
     public IReadOnlyList<RelationshipDocument> Documents
     {
@@ -544,6 +545,22 @@ internal sealed class InMemoryRelationshipStore : IRelationshipStore
             }
 
             _documents[relationship.Id] = new StoredRelationship(relationship, NextETag());
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<bool> TryDeleteAsync(string id, string etag, CancellationToken cancellationToken)
+    {
+        var hook = BeforeDelete;
+        BeforeDelete = null;
+        hook?.Invoke();
+        lock (_gate)
+        {
+            if (!_documents.TryGetValue(id, out var current) || current.ETag != etag)
+            {
+                return Task.FromResult(false);
+            }
+            _documents.Remove(id);
             return Task.FromResult(true);
         }
     }
