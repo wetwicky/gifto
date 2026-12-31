@@ -41,6 +41,8 @@ part 'model/connection.dart';
 part 'model/connection_collection.dart';
 part 'model/create_event_request.dart';
 part 'model/create_shared_purchase_request.dart';
+part 'model/draw_exclusion.dart';
+part 'model/draw_exclusion_request.dart';
 part 'model/event_collection.dart';
 part 'model/event_draw_response.dart';
 part 'model/event_response.dart';

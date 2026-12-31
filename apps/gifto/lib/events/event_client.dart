@@ -15,6 +15,7 @@ enum EventResult {
   onboarding,
   unavailable,
   conflict,
+  impossible,
   failed,
 }
 
@@ -30,6 +31,11 @@ abstract class EventClient {
   Future<EventReply> list(String token);
   Future<EventReply> create(String token, generated.CreateEventRequest request);
   Future<EventReply> runDraw(String token, String eventId);
+  Future<EventReply> runDrawWithExclusions(
+    String token,
+    String eventId,
+    List<generated.DrawExclusion> exclusions,
+  );
   Future<EventReply> getMyDraw(String token, String eventId);
 }
 
@@ -106,6 +112,27 @@ class ApiEventClient implements EventClient {
   }
 
   @override
+  Future<EventReply> runDrawWithExclusions(
+    String token,
+    String eventId,
+    List<generated.DrawExclusion> exclusions,
+  ) async {
+    try {
+      final response = await _api(token)
+          .runEventDrawWithExclusionsWithHttpInfo(
+            eventId,
+            generated.DrawExclusionRequest(exclusions: exclusions),
+          )
+          .timeout(const Duration(seconds: 10));
+      return EventReply(
+        response.statusCode == 204 ? EventResult.drawn : _refusal(response),
+      );
+    } on Object {
+      return const EventReply(EventResult.failed);
+    }
+  }
+
+  @override
   Future<EventReply> getMyDraw(String token, String eventId) async {
     try {
       final response = await _api(token)
@@ -138,6 +165,7 @@ class ApiEventClient implements EventClient {
       403 when code == 'onboarding_required' => EventResult.onboarding,
       404 => EventResult.unavailable,
       409 => EventResult.conflict,
+      422 when code == 'draw_impossible' => EventResult.impossible,
       _ => EventResult.failed,
     };
   }

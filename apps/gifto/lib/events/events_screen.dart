@@ -30,6 +30,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   List<ConnectionItem> _connections = [];
   List<generated.EventResponse>? _events;
   final Set<String> _selected = {};
+  final Map<String, List<generated.DrawExclusion>> _draftExclusions = {};
   DateTime? _date;
   String _kind = 'birthday';
   String? _beneficiary;
@@ -80,6 +81,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       _connections = [];
       _events = null;
       _selected.clear();
+      _draftExclusions.clear();
       _amount.clear();
       _currency.clear();
       _date = null;
@@ -250,25 +252,12 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     if (_busy || !_current(_generation)) return;
     final generation = _generation;
     final l10n = AppLocalizations.of(context);
+    var exclusions = <generated.DrawExclusion>[];
     if (run) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.eventDraw),
-          content: Text(l10n.eventDrawConfirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancelAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.eventDraw),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !_current(generation)) return;
+      final selected = await _chooseExclusions(event, generation, l10n);
+      if (selected == null || !_current(generation)) return;
+      exclusions = selected;
+      _draftExclusions[event.id] = exclusions;
     }
     setState(() {
       _busy = true;
@@ -280,7 +269,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       if (!_current(generation)) return;
       final client = ref.read(eventClientProvider);
       result = run
-          ? await client.runDraw(token, event.id)
+          ? exclusions.isEmpty
+                ? await client.runDraw(token, event.id)
+                : await client.runDrawWithExclusions(
+                    token,
+                    event.id,
+                    exclusions,
+                  )
           : await client.getMyDraw(token, event.id);
     } on Object {
       result = const EventReply(EventResult.failed);
@@ -292,6 +287,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     }
     setState(() => _busy = false);
     if (result.result == EventResult.drawn) {
+      _draftExclusions.remove(event.id);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.eventDrawn)));
     } else if (result.result == EventResult.loaded &&
@@ -317,10 +313,191 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         _error = switch (result.result) {
           EventResult.unavailable => l10n.eventDrawUnavailable,
           EventResult.conflict => l10n.eventDrawConflict,
+          EventResult.impossible => l10n.eventDrawImpossible,
           _ => l10n.eventFailed,
         };
       });
     }
+  }
+
+  Future<List<generated.DrawExclusion>?> _chooseExclusions(
+    generated.EventResponse event,
+    int generation,
+    AppLocalizations l10n,
+  ) {
+    final rules = List<generated.DrawExclusion>.of(
+      _draftExclusions[event.id] ?? [],
+    );
+    String? giver;
+    String? recipient;
+    var mutual = false;
+    String rawName(String id) {
+      if (id == _profile?.id) return l10n.eventYou;
+      for (final connection in _connections) {
+        if (connection.id == id) {
+          return connection.displayName?.trim().isNotEmpty == true
+              ? connection.displayName!
+              : l10n.connectionUnnamed;
+        }
+      }
+      return l10n.eventUnnamedPerson;
+    }
+
+    String name(String id) {
+      final label = rawName(id);
+      final ambiguous =
+          event.participantIds
+              .where((other) => rawName(other) == label)
+              .length >
+          1;
+      return ambiguous ||
+              label == l10n.eventUnnamedPerson ||
+              label == l10n.connectionUnnamed
+          ? '$label ($id)'
+          : label;
+    }
+
+    return showDialog<List<generated.DrawExclusion>>(
+      context: context,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          ref.watch(signedInUserProvider);
+          ref.watch(offlineStatusProvider);
+          if (!_current(generation)) {
+            return AlertDialog(
+              content: Text(l10n.eventOffline),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancelAction),
+                ),
+              ],
+            );
+          }
+          return StatefulBuilder(
+            builder: (context, update) => AlertDialog(
+              title: Text(l10n.eventDraw),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.eventDrawConfirm),
+                    Text(l10n.eventExclusionHelp),
+                    if (event.participantIds.length > 128)
+                      Text(l10n.eventExclusionLimit)
+                    else ...[
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('exclusion-giver-$giver'),
+                        initialValue: giver,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.eventExclusionGiver,
+                        ),
+                        items: [
+                          for (final id in event.participantIds)
+                            DropdownMenuItem(
+                              value: id,
+                              child: Text(
+                                name(id),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) => update(() {
+                          giver = value;
+                          if (recipient == value) recipient = null;
+                        }),
+                      ),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('exclusion-recipient-$giver-$recipient'),
+                        initialValue: recipient,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.eventExclusionRecipient,
+                        ),
+                        items: [
+                          for (final id in event.participantIds.where(
+                            (id) => id != giver,
+                          ))
+                            DropdownMenuItem(
+                              value: id,
+                              child: Text(
+                                name(id),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) => update(() => recipient = value),
+                      ),
+                      CheckboxListTile(
+                        key: const Key('exclusionMutual'),
+                        contentPadding: EdgeInsets.zero,
+                        value: mutual,
+                        onChanged: (value) =>
+                            update(() => mutual = value ?? false),
+                        title: Text(l10n.eventExclusionMutual),
+                      ),
+                      TextButton(
+                        key: const Key('addExclusion'),
+                        onPressed:
+                            giver == null ||
+                                recipient == null ||
+                                rules.length + (mutual ? 2 : 1) > 4096
+                            ? null
+                            : () => update(() {
+                                final pair = generated.DrawExclusion(
+                                  giverId: giver!,
+                                  recipientId: recipient!,
+                                );
+                                if (!rules.contains(pair)) rules.add(pair);
+                                if (mutual) {
+                                  final reverse = generated.DrawExclusion(
+                                    giverId: recipient!,
+                                    recipientId: giver!,
+                                  );
+                                  if (!rules.contains(reverse)) {
+                                    rules.add(reverse);
+                                  }
+                                }
+                                giver = null;
+                                recipient = null;
+                              }),
+                        child: Text(l10n.eventExclusionAdd),
+                      ),
+                      for (final rule in rules)
+                        ListTile(
+                          title: Text(
+                            '${name(rule.giverId)} → ${name(rule.recipientId)}',
+                          ),
+                          trailing: IconButton(
+                            tooltip: l10n.eventExclusionRemove,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => update(() => rules.remove(rule)),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancelAction),
+                ),
+                FilledButton(
+                  key: const Key('confirmDraw'),
+                  onPressed: giver != null || recipient != null
+                      ? null
+                      : () => Navigator.pop(context, rules),
+                  child: Text(l10n.eventDraw),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override

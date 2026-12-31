@@ -1589,8 +1589,56 @@ abstract class AppLocalizations {
   /// Confirm the one-time exchange draw
   ///
   /// In en, this message translates to:
-  /// **'Run the draw without exclusions? This occurrence cannot be drawn again.'**
+  /// **'This occurrence cannot be drawn again. Add exclusions before running the draw.'**
   String get eventDrawConfirm;
+
+  /// Explain explicit exchange exclusions
+  ///
+  /// In en, this message translates to:
+  /// **'Enter pairings you want to exclude, including any previous pairing you know. Previous draws are not revealed.'**
+  String get eventExclusionHelp;
+
+  /// Giver in an excluded pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Gift giver'**
+  String get eventExclusionGiver;
+
+  /// Recipient in an excluded pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot give to'**
+  String get eventExclusionRecipient;
+
+  /// Exclude both directions of a pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude both directions (couple)'**
+  String get eventExclusionMutual;
+
+  /// Add an excluded pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Add exclusion'**
+  String get eventExclusionAdd;
+
+  /// Remove an excluded pairing
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exclusion'**
+  String get eventExclusionRemove;
+
+  /// Limits for an exchange draw with exclusions
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusions support up to 128 participants and 4096 pairings.'**
+  String get eventExclusionLimit;
+
+  /// Exclusions prevent a complete draw
+  ///
+  /// In en, this message translates to:
+  /// **'No complete draw satisfies these exclusions. Change the exclusions and try again.'**
+  String get eventDrawImpossible;
 
   /// Confirmation that an exchange draw completed
   ///

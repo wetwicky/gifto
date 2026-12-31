@@ -26,15 +26,30 @@ internal static class EventEndpoints
             .WithName("runEventDraw").WithTags("events")
             .WithDescription("Run the exchange draw once per occurrence, as its organizer.")
             .Produces(204).Produces(401).Produces(403).Produces(404).Produces(409);
+        endpoints.MapPost("/v1/events/{eventId}/draw-with-exclusions", DrawWithExclusionsAsync)
+            .WithName("runEventDrawWithExclusions").WithTags("events")
+            .WithDescription("Run the exchange draw using explicitly supplied excluded pairings.")
+            .Produces(204).Produces(400).Produces(401).Produces(403).Produces(404).Produces(409).Produces(422);
         endpoints.MapGet("/v1/events/{eventId}/draw", GetDrawAsync)
             .WithName("getMyEventDraw").WithTags("events")
             .WithDescription("Read only my own exchange recipient.")
             .Produces<EventDrawResponse>(200).Produces(401).Produces(403).Produces(404).Produces(409);
     }
 
-    private static async Task<IResult> DrawAsync(
+    private static Task<IResult> DrawAsync(
         string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,
         ListSharingService sharing, IEventStore events, TimeProvider time, CancellationToken ct)
+        => RunDrawAsync(eventId, null, false, context, principal, users, sharing, events, time, ct);
+
+    private static Task<IResult> DrawWithExclusionsAsync(
+        string eventId, DrawExclusionRequest request, HttpContext context, ClaimsPrincipal principal, IUserStore users,
+        ListSharingService sharing, IEventStore events, TimeProvider time, CancellationToken ct)
+        => RunDrawAsync(eventId, request.Exclusions, true, context, principal, users, sharing, events, time, ct);
+
+    private static async Task<IResult> RunDrawAsync(
+        string eventId, IReadOnlyList<DrawExclusion>? exclusions, bool constrained, HttpContext context,
+        ClaimsPrincipal principal, IUserStore users, ListSharingService sharing, IEventStore events,
+        TimeProvider time, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var (caller, email, refusal) = await InvitationEndpoints.CallerAsync(principal, users, ct);
@@ -48,6 +63,7 @@ internal static class EventEndpoints
             return Results.Conflict();
         var occurrence = CurrentOccurrence(item, time);
         if (occurrence is null || item.Draws?.ContainsKey(occurrence) == true) return Results.Conflict();
+        if (constrained && !ExchangeDraw.ValidExclusions(item.ParticipantIds, exclusions)) return Results.BadRequest();
         var connections = await sharing.ConnectionsAsync(caller!, email!, ct);
         foreach (var id in item.ParticipantIds)
         {
@@ -56,10 +72,18 @@ internal static class EventEndpoints
                 !connections.Any(connection => connection.Id == id && connection.Version == version)))
                 return Results.Conflict();
         }
-        var assignments = ExchangeDraw.Create(item.ParticipantIds);
-        if (assignments is null) return Results.Conflict();
+        var assignments = constrained
+            ? ExchangeDraw.CreateExcluding(item.ParticipantIds, exclusions)
+            : ExchangeDraw.Create(item.ParticipantIds);
+        if (assignments is null)
+            return constrained
+                ? Results.Problem(statusCode: 422, title: "No complete draw satisfies the supplied exclusions.",
+                    extensions: new Dictionary<string, object?> { ["code"] = "draw_impossible" })
+                : Results.Conflict();
         return await events.TryAssignDrawAsync(current, occurrence, assignments, ct) ? Results.NoContent() : Results.Conflict();
     }
+
+    internal sealed record DrawExclusionRequest(IReadOnlyList<DrawExclusion>? Exclusions);
 
     private static async Task<IResult> GetDrawAsync(
         string eventId, HttpContext context, ClaimsPrincipal principal, IUserStore users,

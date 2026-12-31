@@ -191,6 +191,10 @@ class ApiClient {
           return CreateEventRequest.fromJson(value);
         case 'CreateSharedPurchaseRequest':
           return CreateSharedPurchaseRequest.fromJson(value);
+        case 'DrawExclusion':
+          return DrawExclusion.fromJson(value);
+        case 'DrawExclusionRequest':
+          return DrawExclusionRequest.fromJson(value);
         case 'EventCollection':
           return EventCollection.fromJson(value);
         case 'EventDrawResponse':

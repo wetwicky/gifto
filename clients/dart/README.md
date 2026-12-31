@@ -70,6 +70,7 @@ Class | Method | HTTP request | Description
 *EventsApi* | [**getMyEventDraw**](doc//EventsApi.md#getmyeventdraw) | **GET** /v1/events/{eventId}/draw | 
 *EventsApi* | [**listEvents**](doc//EventsApi.md#listevents) | **GET** /v1/events | 
 *EventsApi* | [**runEventDraw**](doc//EventsApi.md#runeventdraw) | **POST** /v1/events/{eventId}/draw | 
+*EventsApi* | [**runEventDrawWithExclusions**](doc//EventsApi.md#runeventdrawwithexclusions) | **POST** /v1/events/{eventId}/draw-with-exclusions | 
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | 
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /v1/invitations/accept | Accept a received invitation
 *InvitationsApi* | [**declineInvitation**](doc//InvitationsApi.md#declineinvitation) | **POST** /v1/invitations/decline | Decline a received invitation
@@ -114,6 +115,8 @@ Class | Method | HTTP request | Description
  - [ConnectionCollection](doc//ConnectionCollection.md)
  - [CreateEventRequest](doc//CreateEventRequest.md)
  - [CreateSharedPurchaseRequest](doc//CreateSharedPurchaseRequest.md)
+ - [DrawExclusion](doc//DrawExclusion.md)
+ - [DrawExclusionRequest](doc//DrawExclusionRequest.md)
  - [EventCollection](doc//EventCollection.md)
  - [EventDrawResponse](doc//EventDrawResponse.md)
  - [EventResponse](doc//EventResponse.md)
