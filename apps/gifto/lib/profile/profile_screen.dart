@@ -22,19 +22,26 @@ class ProfileScreen extends ConsumerWidget {
     final email = session.value?.email;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ..._nameArea(context, ref),
-            if (email != null) Text(l10n.homeAccount(email)),
-            const DataExportButton(),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () => signOut(ref),
-              child: Text(l10n.signOut),
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ..._nameArea(context, ref),
+                  if (email != null) Text(l10n.homeAccount(email)),
+                  const DataExportButton(),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    onPressed: () => signOut(ref),
+                    child: Text(l10n.signOut),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
