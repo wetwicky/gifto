@@ -24,6 +24,22 @@ void main() {
     expect(firebaseStarts, 0);
   });
 
+  testWidgets('a release build on a real project with the default client '
+      'configuration refuses to start', (tester) async {
+    await tester.pumpWidget(
+      await bootstrapApp(
+        isRelease: true,
+        projectId: 'gifto-prod',
+        authEmulatorHost: '',
+        startFirebase: () async => fail('Firebase must not start.'),
+      ),
+    );
+
+    expect(find.byKey(const Key('configError')), findsOneWidget);
+    expect(find.textContaining('FIREBASE_API_KEY'), findsOneWidget);
+    expect(find.textContaining('API_BASE_URL'), findsOneWidget);
+  });
+
   test(
     'a debug build on the demo project starts Firebase, then the app',
     () async {
