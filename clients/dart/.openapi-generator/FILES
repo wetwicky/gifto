@@ -11,6 +11,7 @@ lib/api/invitations_api.dart
 lib/api/lists_api.dart
 lib/api/onboarding_api.dart
 lib/api/profile_api.dart
+lib/api/purchases_api.dart
 lib/api/reports_api.dart
 lib/api_client.dart
 lib/api_exception.dart
@@ -23,6 +24,7 @@ lib/auth/oauth.dart
 lib/model/connection.dart
 lib/model/connection_collection.dart
 lib/model/create_event_request.dart
+lib/model/create_shared_purchase_request.dart
 lib/model/event_collection.dart
 lib/model/event_response.dart
 lib/model/export_connection.dart
@@ -30,8 +32,10 @@ lib/model/export_event.dart
 lib/model/export_invitation.dart
 lib/model/export_list.dart
 lib/model/export_profile.dart
+lib/model/export_purchase_participant.dart
 lib/model/export_report.dart
 lib/model/export_reservation.dart
+lib/model/export_shared_purchase.dart
 lib/model/export_wish.dart
 lib/model/inbound_invitation.dart
 lib/model/invitation_collection.dart
@@ -53,8 +57,11 @@ lib/model/personal_data_export.dart
 lib/model/report_request.dart
 lib/model/reservation_status.dart
 lib/model/reservation_status_collection.dart
+lib/model/set_purchase_participant_request.dart
 lib/model/shared_list_collection.dart
 lib/model/shared_list_summary.dart
+lib/model/shared_purchase_participant_response.dart
+lib/model/shared_purchase_response.dart
 lib/model/sharing_connection.dart
 lib/model/update_currency_request.dart
 lib/model/update_me_request.dart

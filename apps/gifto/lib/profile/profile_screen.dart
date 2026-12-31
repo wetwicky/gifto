@@ -5,6 +5,7 @@ import 'package:gifto/core/l10n/app_localizations.dart';
 import 'package:gifto/core/offline/offline_status.dart';
 import 'package:gifto/profile/me_profile.dart';
 import 'package:gifto/profile/currency_dialog.dart';
+import 'package:gifto/profile/data_export.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,18 +22,26 @@ class ProfileScreen extends ConsumerWidget {
     final email = session.value?.email;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ..._nameArea(context, ref),
-            if (email != null) Text(l10n.homeAccount(email)),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () => signOut(ref),
-              child: Text(l10n.signOut),
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ..._nameArea(context, ref),
+                  if (email != null) Text(l10n.homeAccount(email)),
+                  const DataExportButton(),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    onPressed: () => signOut(ref),
+                    child: Text(l10n.signOut),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

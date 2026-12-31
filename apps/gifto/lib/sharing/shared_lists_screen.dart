@@ -10,6 +10,7 @@ import 'package:gifto/sharing/reservation_visibility_dialog.dart';
 import 'package:gifto/reports/report_button.dart';
 import 'package:gifto/core/router/app_routes.dart';
 import 'package:gifto/sharing/reservation_client.dart';
+import 'package:gifto/sharing/purchase_dialog.dart';
 import 'package:gifto/sharing/sharing_client.dart';
 import 'package:gifto/wishes/wishes_client.dart';
 import 'package:go_router/go_router.dart';
@@ -566,6 +567,22 @@ class _SharedListsScreenState extends ConsumerState<SharedListsScreen> {
                                           '${MaterialLocalizations.of(context).formatFullDate(reservation.createdAt.toLocal())} '
                                           '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(reservation.createdAt.toLocal()))}\n'
                                           '${l10n.reservationReference(reservation.wishId)}',
+                                        ),
+                                        TextButton(
+                                          key: Key(
+                                            'purchase:${reservation.wishId}',
+                                          ),
+                                          onPressed: offline || _reserving
+                                              ? null
+                                              : () => showDialog<void>(
+                                                  context: context,
+                                                  builder: (_) =>
+                                                      PurchaseDialog(
+                                                        reservation:
+                                                            reservation,
+                                                      ),
+                                                ),
+                                          child: Text(l10n.purchaseTitle),
                                         ),
                                         TextButton(
                                           key: Key(

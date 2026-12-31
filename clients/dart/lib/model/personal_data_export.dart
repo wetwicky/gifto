@@ -21,6 +21,7 @@ class PersonalDataExport {
     this.invitations = const [],
     this.reservations = const [],
     this.reports = const [],
+    this.sharedPurchases = const [],
     this.events = const [],
   });
 
@@ -40,6 +41,8 @@ class PersonalDataExport {
 
   List<ExportReport> reports;
 
+  List<ExportSharedPurchase> sharedPurchases;
+
   List<ExportEvent> events;
 
   @override
@@ -52,6 +55,7 @@ class PersonalDataExport {
     _deepEquality.equals(other.invitations, invitations) &&
     _deepEquality.equals(other.reservations, reservations) &&
     _deepEquality.equals(other.reports, reports) &&
+    _deepEquality.equals(other.sharedPurchases, sharedPurchases) &&
     _deepEquality.equals(other.events, events);
 
   @override
@@ -65,10 +69,11 @@ class PersonalDataExport {
     (invitations.hashCode) +
     (reservations.hashCode) +
     (reports.hashCode) +
+    (sharedPurchases.hashCode) +
     (events.hashCode);
 
   @override
-  String toString() => 'PersonalDataExport[formatVersion=$formatVersion, exportedAt=$exportedAt, profile=$profile, lists=$lists, connections=$connections, invitations=$invitations, reservations=$reservations, reports=$reports, events=$events]';
+  String toString() => 'PersonalDataExport[formatVersion=$formatVersion, exportedAt=$exportedAt, profile=$profile, lists=$lists, connections=$connections, invitations=$invitations, reservations=$reservations, reports=$reports, sharedPurchases=$sharedPurchases, events=$events]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -80,6 +85,7 @@ class PersonalDataExport {
       json[r'invitations'] = this.invitations;
       json[r'reservations'] = this.reservations;
       json[r'reports'] = this.reports;
+      json[r'sharedPurchases'] = this.sharedPurchases;
       json[r'events'] = this.events;
     return json;
   }
@@ -111,6 +117,8 @@ class PersonalDataExport {
         assert(json[r'reservations'] != null, 'Required key "PersonalDataExport[reservations]" has a null value in JSON.');
         assert(json.containsKey(r'reports'), 'Required key "PersonalDataExport[reports]" is missing from JSON.');
         assert(json[r'reports'] != null, 'Required key "PersonalDataExport[reports]" has a null value in JSON.');
+        assert(json.containsKey(r'sharedPurchases'), 'Required key "PersonalDataExport[sharedPurchases]" is missing from JSON.');
+        assert(json[r'sharedPurchases'] != null, 'Required key "PersonalDataExport[sharedPurchases]" has a null value in JSON.');
         assert(json.containsKey(r'events'), 'Required key "PersonalDataExport[events]" is missing from JSON.');
         assert(json[r'events'] != null, 'Required key "PersonalDataExport[events]" has a null value in JSON.');
         return true;
@@ -125,6 +133,7 @@ class PersonalDataExport {
         invitations: ExportInvitation.listFromJson(json[r'invitations']),
         reservations: ExportReservation.listFromJson(json[r'reservations']),
         reports: ExportReport.listFromJson(json[r'reports']),
+        sharedPurchases: ExportSharedPurchase.listFromJson(json[r'sharedPurchases']),
         events: ExportEvent.listFromJson(json[r'events']),
       );
     }
@@ -181,6 +190,7 @@ class PersonalDataExport {
     'invitations',
     'reservations',
     'reports',
+    'sharedPurchases',
     'events',
   };
 }
