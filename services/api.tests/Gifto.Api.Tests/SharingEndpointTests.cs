@@ -79,6 +79,52 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task ExchangeDrawIsAtomicAndRevealsOnlyTheCallersRecipient()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        using var alex = Client("alex");
+        using var sam = Client("sam");
+        using var outsider = Client("outsider");
+        await Connect(owner, marie, "marie");
+        await Connect(owner, alex, "alex");
+        await Connect(owner, sam, "sam");
+        var created = await owner.PostAsJsonAsync("/v1/events", new
+        {
+            kind = "exchange", beneficiaryId = (string?)null,
+            participantIds = new[] { Id("marie"), Id("alex"), Id("sam") },
+            date = "2027-03-15", targetTenThousandths = 300000, currency = "CAD",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetString();
+        var route = $"/v1/events/{id}/draw";
+        Assert.Equal(HttpStatusCode.NotFound, (await marie.PostAsync(route, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(route)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(route)).StatusCode);
+        _events.RejectFence = true;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(route, null)).StatusCode);
+        _events.RejectFence = false;
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(route, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(route, null)).StatusCode);
+        var participants = new[] { "owner", "marie", "alex", "sam" };
+        var clients = new[] { owner, marie, alex, sam };
+        var recipients = new List<string>();
+        for (var i = 0; i < clients.Length; i++)
+        {
+            var result = await Json(clients[i], route);
+            Assert.Equal(2, result.EnumerateObject().Count());
+            var recipient = result.GetProperty("recipientId").GetString()!;
+            Assert.NotEqual(Id(participants[i]), recipient);
+            recipients.Add(recipient);
+            var eventResponse = await Json(clients[i], $"/v1/events/{id}");
+            Assert.False(eventResponse.TryGetProperty("drawAssignments", out _));
+        }
+        Assert.Equal(participants.Select(Id).Order(), recipients.Order());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(route)).StatusCode);
+    }
+
+    [Fact]
     public async Task EventCreationCapturesCurrencyAndIsVisibleOnlyToConnectedParticipants()
     {
         using var owner = Client("owner");
@@ -1126,6 +1172,14 @@ public sealed class SharingEndpointTests : IDisposable
             if (RejectFence || !_items.TryGetValue(item.Event.Id, out var current) || current.ETag != item.ETag)
                 return Task.FromResult(false);
             _items[item.Event.Id] = item with { ETag = (++_version).ToString() };
+            return Task.FromResult(true);
+        }
+        public Task<bool> TryAssignDrawAsync(StoredEvent item, IReadOnlyDictionary<string, string> assignments, CancellationToken ct)
+        {
+            if (RejectFence || !_items.TryGetValue(item.Event.Id, out var current) ||
+                current.ETag != item.ETag || current.Event.DrawAssignments is not null)
+                return Task.FromResult(false);
+            _items[item.Event.Id] = new StoredEvent(current.Event with { DrawAssignments = assignments }, (++_version).ToString());
             return Task.FromResult(true);
         }
     }
