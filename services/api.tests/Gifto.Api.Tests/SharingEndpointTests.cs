@@ -147,6 +147,54 @@ public sealed class SharingEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task RevokedListAccessCannotCreatePurchaseOrRevealWishCurrency()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, list, "marie", true, ETag(list))).StatusCode);
+        var wish = _wishes.Items[list.Id][0] with { Amount = new WishAmount(500_000, "CAD") };
+        _wishes.Items[list.Id] = [wish];
+        Assert.Equal(HttpStatusCode.Created,
+            (await marie.PostAsync($"/v1/lists/{list.Id}/wishes/{wish.Id}/reservation", null)).StatusCode);
+        var token = _reservations.Items["res:" + wish.Id].Token;
+        var current = _lists.Document(list.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await Change(owner, current, "marie", false, ETag(current))).StatusCode);
+
+        var result = await marie.PostAsJsonAsync(
+            $"/v1/lists/{list.Id}/wishes/{wish.Id}/shared-purchase?token={token}", new { currency = (string?)null });
+
+        Assert.Equal(HttpStatusCode.NotFound, result.StatusCode);
+        Assert.DoesNotContain("CAD", await result.Content.ReadAsStringAsync());
+        Assert.Null(_reservations.Items["res:" + wish.Id].PurchaseId);
+    }
+
+    [Fact]
+    public async Task RevocationBetweenAccessCheckAndPurchaseCreationRequiresRetry()
+    {
+        using var owner = Client("owner");
+        using var marie = Client("marie");
+        await Connect(owner, marie, "marie");
+        var list = List();
+        await Change(owner, list, "marie", true, ETag(list));
+        var wish = _wishes.Items[list.Id][0];
+        Assert.Equal(HttpStatusCode.Created,
+            (await marie.PostAsync($"/v1/lists/{list.Id}/wishes/{wish.Id}/reservation", null)).StatusCode);
+        var token = _reservations.Items["res:" + wish.Id].Token;
+        var reads = 0;
+        _lists.BeforeFind = () =>
+        {
+            if (++reads == 2) _lists.Seed(_lists.Document(list.Id) with { Grants = [] });
+        };
+        var result = await marie.PostAsJsonAsync(
+            $"/v1/lists/{list.Id}/wishes/{wish.Id}/shared-purchase?token={token}", new { currency = "CAD" });
+
+        Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
+        Assert.Null(_reservations.Items["res:" + wish.Id].PurchaseId);
+    }
+
+    [Fact]
     public async Task SettlementAndConcurrentChangesPreventParticipantEdits()
     {
         using var owner = Client("owner");
@@ -969,10 +1017,18 @@ public sealed class SharingEndpointTests : IDisposable
         public int ReplaceCalls { get; private set; }
         public bool RejectReplace { get; set; }
         public Action? BeforeReplace { get; set; }
+        public Action? BeforeFind { get; set; }
         public ListDocument? StaleCandidate { get; set; }
         public void Seed(ListDocument list) { lock (_gate) _data[list.Id] = new(list, $"\"v{++_version}\""); }
         public ListDocument Document(string id) { lock (_gate) return _data[id].List; }
-        public Task<StoredList?> FindAsync(string id, CancellationToken ct) { lock (_gate) return Task.FromResult(_data.GetValueOrDefault(id)); }
+        public Task<StoredList?> FindAsync(string id, CancellationToken ct)
+        {
+            lock (_gate)
+            {
+                BeforeFind?.Invoke();
+                return Task.FromResult(_data.GetValueOrDefault(id));
+            }
+        }
         public Task<IReadOnlyList<StoredList>> ListActiveByOwnerAsync(string id, CancellationToken ct)
         { lock (_gate) return Task.FromResult<IReadOnlyList<StoredList>>(_data.Values.Where(s => s.List.OwnerId == id && s.List.Status == "active").ToList()); }
         public Task<IReadOnlyList<StoredList>> ListActiveGrantedToAsync(string id, CancellationToken ct)

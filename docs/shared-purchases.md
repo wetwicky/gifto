@@ -1,6 +1,7 @@
 # Shared purchases
 
-A reserver can create one purchase per reservation. Its currency is captured
+A reserver with current access to the shared list can create one purchase per
+reservation. Its currency is captured
 from the wish amount when present, otherwise from the chosen currency or the
 reserver's preference. Participant amounts use ten-thousandths and are never
 converted. The reserver may add themselves and existing connections; the list
